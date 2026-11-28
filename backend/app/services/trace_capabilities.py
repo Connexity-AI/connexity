@@ -6,7 +6,7 @@ the ones published in ``docs/traces/trace-schema.md``.
 """
 
 from app.models.enums import TraceCapability
-from app.models.trace import ToolCallEvent, Trace
+from app.models.trace import ToolCallEvent, Trace, UtteranceEvent
 
 
 def derive_capabilities(trace: Trace) -> list[TraceCapability]:
@@ -39,5 +39,10 @@ def derive_capabilities(trace: Trace) -> list[TraceCapability]:
 
     if trace.outputs is not None:
         capabilities.append(TraceCapability.OUTPUTS)
+
+    if any(
+        isinstance(event, UtteranceEvent) and event.latency for event in trace.events
+    ):
+        capabilities.append(TraceCapability.LATENCY_PARTS)
 
     return capabilities

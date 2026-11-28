@@ -171,6 +171,20 @@ class ToolCallStatus(StrEnum):
     NO_RESULT = "no_result"
 
 
+class LatencyPartKind(StrEnum):
+    """Where part of the wait before an agent answer went (105.07)."""
+
+    SPEECH_TO_TEXT = "speech_to_text"
+    MODEL = "model"
+    TOOL = "tool"
+    # The agent talking inside the wait, e.g. "let me check" while a tool runs.
+    AGENT_SPEECH = "agent_speech"
+    # Text to the agent's first sound.
+    VOICE = "voice"
+    # Time no other part accounts for.
+    UNEXPLAINED = "unexplained"
+
+
 class TraceCapability(StrEnum):
     TOOL_CALLS = "tool_calls"
     TOOL_RESULTS = "tool_results"
@@ -179,6 +193,8 @@ class TraceCapability(StrEnum):
     COMPONENTS = "components"
     RECORDING = "recording"
     OUTPUTS = "outputs"
+    # At least one agent answer says where its wait went (105.07).
+    LATENCY_PARTS = "latency_parts"
 
 
 class CategoryKind(StrEnum):

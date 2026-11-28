@@ -55,6 +55,24 @@ Events:
 - A tool invocation and its result are joined into one tool call. With no logged result
   the status is `no_result`; with a result marked unsuccessful it is `error`.
 - Node transitions, keypad presses and anything else in the timeline become markers.
+- **Latency parts** come from the call's log (`public_log_url`), read once per call in
+  the scheduled pull, for new calls and for calls stored before. Retell writes one line
+  per answer it timed: `Latency for response_id: 5 - e2e: 2118 asr: 170 llm: 711 tts:
+  177`, in milliseconds. Each agent turn carries the same number
+  (`metadata.response_id`), so a line ties to its answer exactly.
+  - The answer is the first agent turn after the caller stops that no tool call
+    follows; an agent turn before it that a tool call follows is speech inside the
+    wait.
+  - With a line: speech to text and the model before the first tool, each tool from its
+    own timestamps, agent speech from its word timings, then the model after the last
+    tool and the voice. Whatever is left is unexplained.
+  - With no line (the greeting, and often an answer right after a tool): tools and
+    agent speech only, the rest unexplained. No part is estimated.
+  - Only the numbers are kept, never the log's text. A log that cannot be fetched or
+    read leaves the call without parts, and the pull counts it (`call_latency`).
+- **Turn-taking settings** come from the agent version Connexity keeps:
+  `responsiveness`, `enable_dynamic_responsiveness`, `interruption_sensitivity`,
+  `denoising_mode`, `stt_mode` and `reminder_trigger_ms`.
 - **Events are ordered by start time.** Retell lists overlapping speech in the order it
   finished recognising it, so its own order is not always the order things began. An
   item with no time stays right after the item it followed.

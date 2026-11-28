@@ -10,13 +10,29 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.models.enums import CallCheckStatus, CheckKind, RuleOutcome
+from app.models.enums import CallCheckStatus, CheckKind, LatencyPartKind, RuleOutcome
+from app.models.trace import TurnTaking
 from app.services.grading import GRADING_MIN_AGENT_WORDS
 
 
 class KeyValue(BaseModel):
     key: str
     value: str
+
+
+class LatencyPartPublic(BaseModel):
+    """One part of the wait before an agent answer, in the order it happened."""
+
+    kind: LatencyPartKind = Field(
+        description="speech_to_text, model, tool, agent_speech, voice or unexplained "
+        "(time no part accounts for)"
+    )
+    duration_ms: int
+    at_seconds: float | None = Field(
+        default=None, description="When it started, from the start of the call"
+    )
+    tool: str | None = Field(default=None, description="For a tool part: its name")
+    tool_status: Literal["ok", "failed", "timed out", "no result"] | None = None
 
 
 class CallScreenEntry(BaseModel):
@@ -37,6 +53,11 @@ class CallScreenEntry(BaseModel):
     )
     # What the checks found on this entry.
     finding_ids: list[uuid.UUID] = Field(default_factory=list)
+    latency: list[LatencyPartPublic] = Field(
+        default_factory=list,
+        description="An agent answer: where the wait before it went, in order, as the "
+        "platform reported it; empty when it gave no parts",
+    )
 
 
 class CallScreenFinding(BaseModel):
@@ -135,6 +156,11 @@ class CallScreenPublic(BaseModel):
     )
     version: str | None = None
     has_recording: bool
+    turn_taking: TurnTaking | None = Field(
+        default=None,
+        description="The agent version's turn-taking settings, when the platform gave "
+        "them",
+    )
     entries: list[CallScreenEntry]
     findings: list[CallScreenFinding] = Field(
         description="Worst first: critical, then by time"

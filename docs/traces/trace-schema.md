@@ -131,6 +131,26 @@ Something a party said.
 | `text` | yes | What was said, as transcribed. |
 | `start_ms`, `end_ms` | no | Milliseconds from the start of the call. |
 | `interrupted` | no | `true` if the other party cut it off. |
+| `latency` | no | An agent answer only: where the wait before it went, as an ordered list of parts (below). |
+
+#### Latency parts
+
+An agent answer may say where the time went between the caller stopping and its first
+word, in the order it happened. Each part has:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `kind` | yes | `speech_to_text`, `model`, `tool`, `agent_speech` (the agent talking inside the wait, for example "let me check"), `voice` (text to the agent's first sound) or `unexplained` (time no other part accounts for). |
+| `duration_ms` | yes | How long it took, 0 or more. |
+| `start_ms` | no | When it started, from the start of the call. |
+| `tool_call` | for `tool` only | The `id` of the `tool_call` event it belongs to, in this trace. |
+
+The list may be partial; one `unexplained` part is a valid list. A platform that reports
+no parts sends none, and checks still work from turn and tool timings. Ingest refuses a
+`tool` part with no `tool_call` or one that is not in the trace, another kind of part
+with a `tool_call`, a negative duration, and `latency` on a turn that is not the
+agent's, naming the event and the part. The sample
+[`hosted-platform-full.json`](./examples/hosted-platform-full.json) has one.
 
 ### `tool_call`
 
@@ -164,6 +184,11 @@ voicemail detection, a keypad press, a move between nodes of a flow.
 `prompt`, `model`, `voice`, `skill`, or any other word), a `name`, and optionally the
 provider's `ref`, a `version`, and a `fingerprint` (a hash of the content, for
 components that have no version number).
+
+The `agent` component may carry `turn_taking`, the agent version's settings, all
+optional: `responsiveness` and `interruption_sensitivity` (0 to 1),
+`dynamic_responsiveness` (true or false), `noise_cancellation` and
+`speech_to_text_mode` (the platform's own names), and `silence_reminder_ms`.
 
 Connexity uses this to answer "which version was this call on?" and later to tell
 verified versions from unverified ones. A mapping supplies whatever the provider
@@ -201,6 +226,7 @@ pass silently.
 | `components` | `components` has at least one entry with a `version` or `fingerprint`. |
 | `recording` | `recording_url` is present. |
 | `outputs` | `outputs` is present. |
+| `latency_parts` | At least one agent answer has `latency` parts. |
 
 **Why `reports_tool_calls` exists.** A trace with no `tool_call` events can mean two
 different things: the agent called no tools, or the provider does not expose tool calls.

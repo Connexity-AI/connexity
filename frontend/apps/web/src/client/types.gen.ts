@@ -1515,6 +1515,12 @@ export type CallScreenEntry = {
    * Finding Ids
    */
   finding_ids?: Array<string>;
+  /**
+   * Latency
+   *
+   * An agent answer: where the wait before it went, in order, as the platform reported it; empty when it gave no parts
+   */
+  latency?: Array<LatencyPartPublic>;
 };
 
 /**
@@ -1651,6 +1657,10 @@ export type CallScreenPublic = {
    * Has Recording
    */
   has_recording: boolean;
+  /**
+   * The agent version's turn-taking settings, when the platform gave them
+   */
+  turn_taking?: TurnTaking | null;
   /**
    * Entries
    */
@@ -4063,6 +4073,86 @@ export type KnownInputPublic = {
    * False for contact details, ids and secrets: never a rule's input
    */
   allowed: boolean;
+};
+
+/**
+ * LatencyPart
+ *
+ * One part of the wait before an agent answer, in the order it happened.
+ */
+export type LatencyPart = {
+  kind: LatencyPartKind;
+  /**
+   * Duration Ms
+   *
+   * How long this part took
+   */
+  duration_ms: number;
+  /**
+   * Start Ms
+   *
+   * Milliseconds from the start of the call
+   */
+  start_ms?: number | null;
+  /**
+   * Tool Call
+   *
+   * For a tool part: the id of its tool_call event in this trace
+   */
+  tool_call?: string | null;
+};
+
+/**
+ * LatencyPartKind
+ *
+ * Where part of the wait before an agent answer went (105.07).
+ */
+export const LatencyPartKind = {
+  SPEECH_TO_TEXT: 'speech_to_text',
+  MODEL: 'model',
+  TOOL: 'tool',
+  AGENT_SPEECH: 'agent_speech',
+  VOICE: 'voice',
+  UNEXPLAINED: 'unexplained',
+} as const;
+
+/**
+ * LatencyPartKind
+ *
+ * Where part of the wait before an agent answer went (105.07).
+ */
+export type LatencyPartKind = (typeof LatencyPartKind)[keyof typeof LatencyPartKind];
+
+/**
+ * LatencyPartPublic
+ *
+ * One part of the wait before an agent answer, in the order it happened.
+ */
+export type LatencyPartPublic = {
+  /**
+   * speech_to_text, model, tool, agent_speech, voice or unexplained (time no part accounts for)
+   */
+  kind: LatencyPartKind;
+  /**
+   * Duration Ms
+   */
+  duration_ms: number;
+  /**
+   * At Seconds
+   *
+   * When it started, from the start of the call
+   */
+  at_seconds?: number | null;
+  /**
+   * Tool
+   *
+   * For a tool part: its name
+   */
+  tool?: string | null;
+  /**
+   * Tool Status
+   */
+  tool_status?: 'ok' | 'failed' | 'timed out' | 'no result' | null;
 };
 
 /**
@@ -10031,7 +10121,7 @@ export type TraceInput = {
   events: Array<
     | ({
         type: 'utterance';
-      } & UtteranceEvent)
+      } & UtteranceEventInput)
     | ({
         type: 'tool_call';
       } & ToolCallEvent)
@@ -10128,7 +10218,7 @@ export type TraceOutput = {
   events: Array<
     | ({
         type: 'utterance';
-      } & UtteranceEvent)
+      } & UtteranceEventOutput)
     | ({
         type: 'tool_call';
       } & ToolCallEvent)
@@ -10163,6 +10253,7 @@ export const TraceCapability = {
   COMPONENTS: 'components',
   RECORDING: 'recording',
   OUTPUTS: 'outputs',
+  LATENCY_PARTS: 'latency_parts',
 } as const;
 
 /**
@@ -10200,6 +10291,10 @@ export type TraceComponent = {
    * Hash of the content, for components with no version number
    */
   fingerprint?: string | null;
+  /**
+   * For the agent component: its turn-taking settings
+   */
+  turn_taking?: TurnTaking | null;
 };
 
 /**
@@ -10229,6 +10324,50 @@ export const TraceSource = {
  * TraceSource
  */
 export type TraceSource = (typeof TraceSource)[keyof typeof TraceSource];
+
+/**
+ * TurnTaking
+ *
+ * How the agent version takes turns, as the platform sets it. All optional.
+ */
+export type TurnTaking = {
+  /**
+   * Responsiveness
+   *
+   * How quickly it answers, 0 to 1
+   */
+  responsiveness?: number | null;
+  /**
+   * Dynamic Responsiveness
+   *
+   * Whether it adjusts responsiveness to the caller
+   */
+  dynamic_responsiveness?: boolean | null;
+  /**
+   * Interruption Sensitivity
+   *
+   * How easily the caller cuts it off
+   */
+  interruption_sensitivity?: number | null;
+  /**
+   * Noise Cancellation
+   *
+   * The platform's own name for its mode
+   */
+  noise_cancellation?: string | null;
+  /**
+   * Speech To Text Mode
+   *
+   * The platform's own name for it
+   */
+  speech_to_text_mode?: string | null;
+  /**
+   * Silence Reminder Ms
+   *
+   * Silence before it prompts the caller
+   */
+  silence_reminder_ms?: number | null;
+};
 
 /**
  * UncheckedRulePublic
@@ -10647,7 +10786,7 @@ export type UserUpdateMe = {
  *
  * Something a party said.
  */
-export type UtteranceEvent = {
+export type UtteranceEventInput = {
   /**
    * Id
    *
@@ -10689,6 +10828,67 @@ export type UtteranceEvent = {
    * True if the other party cut it off
    */
   interrupted?: boolean | null;
+  /**
+   * Latency
+   *
+   * For an agent answer: where the wait before it went, in the order it happened. May be partial; none when the platform gives no parts
+   */
+  latency?: Array<LatencyPart> | null;
+};
+
+/**
+ * UtteranceEvent
+ *
+ * Something a party said.
+ */
+export type UtteranceEventOutput = {
+  /**
+   * Id
+   *
+   * Unique within the trace; checks and comments point at it
+   */
+  id: string;
+  /**
+   * Start Ms
+   *
+   * Milliseconds from the start of the call
+   */
+  start_ms?: number | null;
+  /**
+   * Span Id
+   *
+   * Copied from the source when it has one (OpenTelemetry span id)
+   */
+  span_id?: string | null;
+  /**
+   * End Ms
+   *
+   * Milliseconds from the start of the call
+   */
+  end_ms?: number | null;
+  /**
+   * Type
+   */
+  type?: 'utterance';
+  speaker: Speaker;
+  /**
+   * Text
+   *
+   * What was said, as transcribed
+   */
+  text: string;
+  /**
+   * Interrupted
+   *
+   * True if the other party cut it off
+   */
+  interrupted?: boolean | null;
+  /**
+   * Latency
+   *
+   * For an agent answer: where the wait before it went, in the order it happened. May be partial; none when the platform gives no parts
+   */
+  latency?: Array<LatencyPart> | null;
 };
 
 /**

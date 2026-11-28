@@ -18,6 +18,7 @@ from app.models.call_screen import (
     CallScreenFinding,
     CallScreenPublic,
     KeyValue,
+    LatencyPartPublic,
     SimulatedLinePublic,
     SimulatedVerdictPublic,
 )
@@ -33,7 +34,7 @@ from app.models.schemas import ConversationTurn
 from app.models.test_case import TestCase
 from app.models.test_case_result import TestCaseResult
 from app.models.test_run import RuleVerdict, SimulatedFinding
-from app.models.trace import ToolCallEvent, Trace, UtteranceEvent
+from app.models.trace import LatencyPart, ToolCallEvent, Trace, UtteranceEvent
 from app.services.checks.model.spec_rule import SPEC_CHECK_TYPE
 from app.services.checks.registry import get_check
 from app.services.grading import NOT_GRADED_REASON, is_graded
@@ -103,6 +104,18 @@ def _entries(
     """The timeline: each utterance and tool call, and where each event sits in it."""
     entries: list[CallScreenEntry] = []
     index_of: dict[str, int] = {}
+    tools = {e.id: e for e in trace.events if isinstance(e, ToolCallEvent)}
+
+    def part(p: LatencyPart) -> LatencyPartPublic:
+        tool = tools.get(p.tool_call) if p.tool_call else None
+        return LatencyPartPublic(
+            kind=p.kind,
+            duration_ms=p.duration_ms,
+            at_seconds=_seconds(p.start_ms) if p.start_ms is not None else None,
+            tool=tool.name if tool else None,
+            tool_status=_STATUS.get(tool.status) if tool and tool.status else None,  # type: ignore[arg-type]
+        )
+
     for event in trace.events:
         if isinstance(event, UtteranceEvent):
             index_of[event.id] = len(entries)
@@ -115,6 +128,7 @@ def _entries(
                     else None,
                     speaker=event.speaker.value,  # type: ignore[arg-type]
                     text=event.text,
+                    latency=[part(p) for p in event.latency or []],
                 )
             )
         elif isinstance(event, ToolCallEvent):
@@ -233,6 +247,14 @@ def call_screen(*, session: Session, call: Call) -> CallScreenPublic | None:
         agent_words=call.agent_words,
         version=call.agent_version,
         has_recording=bool(call.recording_url),
+        turn_taking=next(
+            (
+                c.turn_taking
+                for c in trace.components or []
+                if c.kind == "agent" and c.turn_taking is not None
+            ),
+            None,
+        ),
         entries=entries,
         findings=findings,
     )

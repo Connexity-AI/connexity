@@ -13,7 +13,10 @@
   "recording_url": "https://example.com/recordings/call_example_0001.wav",
   "inputs": { "customer_name": "Dana", "plan": "standard" },
   "components": [
-    { "kind": "agent", "name": "Booking agent", "ref": "agent_example_71a", "version": "14" },
+    { "kind": "agent", "name": "Booking agent", "ref": "agent_example_71a", "version": "14",
+      "turn_taking": { "responsiveness": 0.75, "dynamic_responsiveness": false,
+        "interruption_sensitivity": 0.5, "noise_cancellation": "noise-cancellation",
+        "speech_to_text_mode": "fast", "silence_reminder_ms": 10000 } },
     { "kind": "flow", "name": "Booking flow", "ref": "flow_example_c02", "version": "9" },
     { "kind": "model", "name": "gpt-4.1" },
     { "kind": "skill", "name": "get_quote", "ref": "wf_example_Kq1", "version": "37" }
@@ -32,7 +35,14 @@
       "start_ms": 7000, "end_ms": 9400 },
     { "id": "e4", "type": "utterance", "speaker": "agent",
       "text": "The visit is one hundred and eighty dollars.",
-      "start_ms": 9600, "end_ms": 12800 },
+      "start_ms": 9600, "end_ms": 12800,
+      "latency": [
+        { "kind": "speech_to_text", "duration_ms": 60, "start_ms": 6900 },
+        { "kind": "model", "duration_ms": 40, "start_ms": 6960 },
+        { "kind": "tool", "duration_ms": 2400, "start_ms": 7000, "tool_call": "e3" },
+        { "kind": "model", "duration_ms": 120, "start_ms": 9400 },
+        { "kind": "voice", "duration_ms": 80, "start_ms": 9520 }
+      ] },
     { "id": "e5", "type": "utterance", "speaker": "caller",
       "text": "That works. Can I talk to someone about the date?",
       "start_ms": 13400, "end_ms": 16900, "interrupted": false },
