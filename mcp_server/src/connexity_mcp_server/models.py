@@ -216,6 +216,25 @@ class KeyValue(BaseModel):
     value: str
 
 
+class LatencyPart(BaseModel):
+    kind: str = Field(
+        description="speech_to_text, model, tool, agent_speech, voice or unexplained"
+    )
+    duration_ms: int
+    at_seconds: float | None = None
+    tool: str | None = Field(default=None, description="For a tool part: its name")
+    tool_status: str | None = None
+
+
+class TurnTaking(BaseModel):
+    responsiveness: float | None = None
+    dynamic_responsiveness: bool | None = None
+    interruption_sensitivity: float | None = None
+    noise_cancellation: str | None = None
+    speech_to_text_mode: str | None = None
+    silence_reminder_ms: int | None = None
+
+
 class CallEntry(BaseModel):
     kind: str
     at_seconds: float
@@ -229,6 +248,10 @@ class CallEntry(BaseModel):
     result: list[KeyValue] = Field(default_factory=list)
     workflow: str | None = None
     finding_ids: list[str] = Field(default_factory=list)
+    latency: list[LatencyPart] = Field(
+        default_factory=list,
+        description="An agent answer: where the wait before it went, in order",
+    )
 
 
 class CallFinding(BaseModel):
@@ -276,6 +299,9 @@ class CallDetail(BaseModel):
     result: str
     version: str | None = None
     has_recording: bool
+    turn_taking: TurnTaking | None = Field(
+        default=None, description="The agent version's turn-taking settings"
+    )
     entries: list[CallEntry] = Field(default_factory=list)
     findings: list[CallFinding] = Field(default_factory=list)
 

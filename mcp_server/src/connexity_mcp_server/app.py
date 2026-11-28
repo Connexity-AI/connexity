@@ -418,7 +418,9 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         worst first, each pointing at its entry and saying whether a rule or a model
         found it. A broken spec rule the classifier found alone judges the whole call:
         a probability, no moment or reason. One an LLM confirmed or found has its
-        reason and, when it named lines, its moment (`entry_indexes`). It says whether the call is graded: one where the agent spoke fewer
+        reason and, when it named lines, its moment (`entry_indexes`). Each agent
+        answer gives its `latency` parts when the platform reported them, and the call
+        the agent version's `turn_taking` settings. It says whether the call is graded: one where the agent spoke fewer
         than 10 words is never judged against the spec, and with nothing found it is
         not_graded and counts in no score. Find the call_id with list_calls."""
         return await _get_call(

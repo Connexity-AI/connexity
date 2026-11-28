@@ -18,12 +18,14 @@ from app.models.call import Call, CallComponent, CallEvent
 from app.models.component_version import STATE_KINDS
 from app.models.enums import CallEventType
 from app.models.trace import (
+    LatencyPart,
     MarkerEvent,
     ToolCallEvent,
     Trace,
     TraceComponent,
     TraceEvent,
     TraceParties,
+    TurnTaking,
     UtteranceEvent,
 )
 from app.services.fingerprint import combined_fingerprint
@@ -58,6 +60,11 @@ def _event_row(
         row.speaker = event.speaker
         row.text = event.text
         row.interrupted = event.interrupted
+        row.latency = (
+            [part.model_dump(mode="json", exclude_none=True) for part in event.latency]
+            if event.latency is not None
+            else None
+        )
     elif isinstance(event, ToolCallEvent):
         row.end_ms = event.end_ms
         row.name = event.name
@@ -83,6 +90,9 @@ def _event_from_row(row: CallEvent) -> TraceEvent:
             speaker=row.speaker,
             text=row.text or "",
             interrupted=row.interrupted,
+            latency=[LatencyPart.model_validate(part) for part in row.latency]
+            if row.latency is not None
+            else None,
         )
     if row.name is None:
         msg = f"{row.type} event {row.id} has no name"
@@ -210,6 +220,14 @@ def store_trace(
         session.add(
             _event_row(event, seq=seq, call_id=call.id, company_id=call.company_id)
         )
+    # A trace that brings its own parts is read; one without them is read again from
+    # its platform's log, since storing replaced the parts it had (105.07).
+    call.latency_read_at = (
+        datetime.now(UTC).replace(tzinfo=None)
+        if any(isinstance(e, UtteranceEvent) and e.latency for e in trace.events)
+        else None
+    )
+    session.add(call)
     for seq, component in enumerate(trace.components or []):
         session.add(
             CallComponent(
@@ -221,6 +239,11 @@ def store_trace(
                 ref=component.ref,
                 version=component.version,
                 fingerprint=component.fingerprint,
+                turn_taking=component.turn_taking.model_dump(
+                    mode="json", exclude_none=True
+                )
+                if component.turn_taking is not None
+                else None,
             )
         )
     session.commit()
@@ -275,6 +298,9 @@ def get_trace(*, session: Session, call: Call) -> Trace | None:
                 ref=row.ref,
                 version=row.version,
                 fingerprint=row.fingerprint,
+                turn_taking=TurnTaking.model_validate(row.turn_taking)
+                if row.turn_taking is not None
+                else None,
             )
             for row in component_rows
         ]
@@ -284,3 +310,58 @@ def get_trace(*, session: Session, call: Call) -> Trace | None:
         outputs=call.outputs,
         extensions=call.extensions,
     )
+
+
+def calls_needing_latency(
+    *, session: Session, agent_ids: list[uuid.UUID], provider: str, limit: int
+) -> list[Call]:
+    """These agents' stored calls of ``provider`` whose latency parts were never read,
+    newest first: each is tried once (105.07)."""
+    if not agent_ids or limit <= 0:
+        return []
+    return list(
+        session.exec(
+            select(Call)
+            .where(
+                col(Call.agent_id).in_(agent_ids),
+                Call.provider == provider,
+                col(Call.deleted_at).is_(None),
+                col(Call.schema_version).is_not(None),
+                col(Call.latency_read_at).is_(None),
+            )
+            .order_by(col(Call.started_at).desc())
+            .limit(limit)
+        ).all()
+    )
+
+
+def set_latency(
+    *,
+    session: Session,
+    call: Call,
+    parts: dict[str, list[LatencyPart]],
+    turn_taking: TurnTaking | None,
+) -> None:
+    """Store a call's latency parts on its answers and its agent's turn-taking
+    settings, and mark the call as read. Nothing else of the trace changes. Commits."""
+    if parts:
+        for row in session.exec(
+            select(CallEvent).where(
+                CallEvent.call_id == call.id, col(CallEvent.key).in_(list(parts))
+            )
+        ).all():
+            row.latency = [
+                p.model_dump(mode="json", exclude_none=True) for p in parts[row.key]
+            ]
+            session.add(row)
+    if turn_taking is not None:
+        for row in session.exec(
+            select(CallComponent).where(
+                CallComponent.call_id == call.id, CallComponent.kind == "agent"
+            )
+        ).all():
+            row.turn_taking = turn_taking.model_dump(mode="json", exclude_none=True)
+            session.add(row)
+    call.latency_read_at = datetime.now(UTC).replace(tzinfo=None)
+    session.add(call)
+    session.commit()

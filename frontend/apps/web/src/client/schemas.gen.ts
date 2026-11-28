@@ -2279,6 +2279,15 @@ export const CallScreenEntrySchema = {
       type: 'array',
       title: 'Finding Ids',
     },
+    latency: {
+      items: {
+        $ref: '#/components/schemas/LatencyPartPublic',
+      },
+      type: 'array',
+      title: 'Latency',
+      description:
+        'An agent answer: where the wait before it went, in order, as the platform reported it; empty when it gave no parts',
+    },
   },
   type: 'object',
   required: ['kind', 'at_seconds'],
@@ -2499,6 +2508,17 @@ export const CallScreenPublicSchema = {
     has_recording: {
       type: 'boolean',
       title: 'Has Recording',
+    },
+    turn_taking: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/TurnTaking',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: "The agent version's turn-taking settings, when the platform gave them",
     },
     entries: {
       items: {
@@ -5853,6 +5873,112 @@ export const KnownInputPublicSchema = {
   type: 'object',
   required: ['name', 'long', 'calls', 'allowed'],
   title: 'KnownInputPublic',
+} as const;
+
+export const LatencyPartSchema = {
+  properties: {
+    kind: {
+      $ref: '#/components/schemas/LatencyPartKind',
+    },
+    duration_ms: {
+      type: 'integer',
+      minimum: 0,
+      title: 'Duration Ms',
+      description: 'How long this part took',
+    },
+    start_ms: {
+      anyOf: [
+        {
+          type: 'integer',
+          minimum: 0,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Start Ms',
+      description: 'Milliseconds from the start of the call',
+    },
+    tool_call: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 64,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Tool Call',
+      description: 'For a tool part: the id of its tool_call event in this trace',
+    },
+  },
+  additionalProperties: false,
+  type: 'object',
+  required: ['kind', 'duration_ms'],
+  title: 'LatencyPart',
+  description: 'One part of the wait before an agent answer, in the order it happened.',
+} as const;
+
+export const LatencyPartKindSchema = {
+  type: 'string',
+  enum: ['speech_to_text', 'model', 'tool', 'agent_speech', 'voice', 'unexplained'],
+  title: 'LatencyPartKind',
+  description: 'Where part of the wait before an agent answer went (105.07).',
+} as const;
+
+export const LatencyPartPublicSchema = {
+  properties: {
+    kind: {
+      $ref: '#/components/schemas/LatencyPartKind',
+      description:
+        'speech_to_text, model, tool, agent_speech, voice or unexplained (time no part accounts for)',
+    },
+    duration_ms: {
+      type: 'integer',
+      title: 'Duration Ms',
+    },
+    at_seconds: {
+      anyOf: [
+        {
+          type: 'number',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'At Seconds',
+      description: 'When it started, from the start of the call',
+    },
+    tool: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Tool',
+      description: 'For a tool part: its name',
+    },
+    tool_status: {
+      anyOf: [
+        {
+          type: 'string',
+          enum: ['ok', 'failed', 'timed out', 'no result'],
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Tool Status',
+    },
+  },
+  type: 'object',
+  required: ['kind', 'duration_ms'],
+  title: 'LatencyPartPublic',
+  description: 'One part of the wait before an agent answer, in the order it happened.',
 } as const;
 
 export const LiveVersionPublicSchema = {
@@ -14561,7 +14687,7 @@ export const Trace_InputSchema = {
       items: {
         oneOf: [
           {
-            $ref: '#/components/schemas/UtteranceEvent',
+            $ref: '#/components/schemas/UtteranceEvent-Input',
           },
           {
             $ref: '#/components/schemas/ToolCallEvent',
@@ -14575,7 +14701,7 @@ export const Trace_InputSchema = {
           mapping: {
             marker: '#/components/schemas/MarkerEvent',
             tool_call: '#/components/schemas/ToolCallEvent',
-            utterance: '#/components/schemas/UtteranceEvent',
+            utterance: '#/components/schemas/UtteranceEvent-Input',
           },
         },
       },
@@ -14787,7 +14913,7 @@ export const Trace_OutputSchema = {
       items: {
         oneOf: [
           {
-            $ref: '#/components/schemas/UtteranceEvent',
+            $ref: '#/components/schemas/UtteranceEvent-Output',
           },
           {
             $ref: '#/components/schemas/ToolCallEvent',
@@ -14801,7 +14927,7 @@ export const Trace_OutputSchema = {
           mapping: {
             marker: '#/components/schemas/MarkerEvent',
             tool_call: '#/components/schemas/ToolCallEvent',
-            utterance: '#/components/schemas/UtteranceEvent',
+            utterance: '#/components/schemas/UtteranceEvent-Output',
           },
         },
       },
@@ -14847,7 +14973,16 @@ export const Trace_OutputSchema = {
 
 export const TraceCapabilitySchema = {
   type: 'string',
-  enum: ['tool_calls', 'tool_results', 'timing', 'inputs', 'components', 'recording', 'outputs'],
+  enum: [
+    'tool_calls',
+    'tool_results',
+    'timing',
+    'inputs',
+    'components',
+    'recording',
+    'outputs',
+    'latency_parts',
+  ],
   title: 'TraceCapability',
 } as const;
 
@@ -14903,6 +15038,17 @@ export const TraceComponentSchema = {
       title: 'Fingerprint',
       description: 'Hash of the content, for components with no version number',
     },
+    turn_taking: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/TurnTaking',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: 'For the agent component: its turn-taking settings',
+    },
   },
   additionalProperties: false,
   type: 'object',
@@ -14947,6 +15093,94 @@ export const TraceSourceSchema = {
   type: 'string',
   enum: ['production', 'test_call', 'simulation'],
   title: 'TraceSource',
+} as const;
+
+export const TurnTakingSchema = {
+  properties: {
+    responsiveness: {
+      anyOf: [
+        {
+          type: 'number',
+          maximum: 1,
+          minimum: 0,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Responsiveness',
+      description: 'How quickly it answers, 0 to 1',
+    },
+    dynamic_responsiveness: {
+      anyOf: [
+        {
+          type: 'boolean',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Dynamic Responsiveness',
+      description: 'Whether it adjusts responsiveness to the caller',
+    },
+    interruption_sensitivity: {
+      anyOf: [
+        {
+          type: 'number',
+          maximum: 1,
+          minimum: 0,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Interruption Sensitivity',
+      description: 'How easily the caller cuts it off',
+    },
+    noise_cancellation: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 64,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Noise Cancellation',
+      description: "The platform's own name for its mode",
+    },
+    speech_to_text_mode: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 64,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Speech To Text Mode',
+      description: "The platform's own name for it",
+    },
+    silence_reminder_ms: {
+      anyOf: [
+        {
+          type: 'integer',
+          minimum: 0,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Silence Reminder Ms',
+      description: 'Silence before it prompts the caller',
+    },
+  },
+  additionalProperties: false,
+  type: 'object',
+  title: 'TurnTaking',
+  description: 'How the agent version takes turns, as the platform sets it. All optional.',
 } as const;
 
 export const UncheckedRulePublicSchema = {
@@ -15512,7 +15746,7 @@ export const UserUpdateMeSchema = {
   title: 'UserUpdateMe',
 } as const;
 
-export const UtteranceEventSchema = {
+export const UtteranceEvent_InputSchema = {
   properties: {
     id: {
       type: 'string',
@@ -15586,6 +15820,123 @@ export const UtteranceEventSchema = {
       ],
       title: 'Interrupted',
       description: 'True if the other party cut it off',
+    },
+    latency: {
+      anyOf: [
+        {
+          items: {
+            $ref: '#/components/schemas/LatencyPart',
+          },
+          type: 'array',
+          maxItems: 50,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Latency',
+      description:
+        'For an agent answer: where the wait before it went, in the order it happened. May be partial; none when the platform gives no parts',
+    },
+  },
+  additionalProperties: false,
+  type: 'object',
+  required: ['id', 'speaker', 'text'],
+  title: 'UtteranceEvent',
+  description: 'Something a party said.',
+} as const;
+
+export const UtteranceEvent_OutputSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      maxLength: 64,
+      minLength: 1,
+      title: 'Id',
+      description: 'Unique within the trace; checks and comments point at it',
+    },
+    start_ms: {
+      anyOf: [
+        {
+          type: 'integer',
+          minimum: 0,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Start Ms',
+      description: 'Milliseconds from the start of the call',
+    },
+    span_id: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 64,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Span Id',
+      description: 'Copied from the source when it has one (OpenTelemetry span id)',
+    },
+    end_ms: {
+      anyOf: [
+        {
+          type: 'integer',
+          minimum: 0,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'End Ms',
+      description: 'Milliseconds from the start of the call',
+    },
+    type: {
+      type: 'string',
+      enum: ['utterance'],
+      const: 'utterance',
+      title: 'Type',
+      default: 'utterance',
+    },
+    speaker: {
+      $ref: '#/components/schemas/Speaker',
+    },
+    text: {
+      type: 'string',
+      title: 'Text',
+      description: 'What was said, as transcribed',
+    },
+    interrupted: {
+      anyOf: [
+        {
+          type: 'boolean',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Interrupted',
+      description: 'True if the other party cut it off',
+    },
+    latency: {
+      anyOf: [
+        {
+          items: {
+            $ref: '#/components/schemas/LatencyPart',
+          },
+          type: 'array',
+          maxItems: 50,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Latency',
+      description:
+        'For an agent answer: where the wait before it went, in the order it happened. May be partial; none when the platform gives no parts',
     },
   },
   additionalProperties: false,

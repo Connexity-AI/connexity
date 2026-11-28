@@ -31,6 +31,13 @@ class Call(SQLModel, table=True):
     __tablename__ = "call"
     __table_args__ = (
         UniqueConstraint("external_id", "agent_id", name="uq_call_external_id_agent"),
+        # The scheduled pull's latency pass: the few calls whose log is not read yet.
+        Index(
+            "ix_call_latency_unread",
+            "agent_id",
+            "started_at",
+            postgresql_where=text("latency_read_at IS NULL"),
+        ),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -79,6 +86,9 @@ class Call(SQLModel, table=True):
     executions_checked_at: datetime | None = Field(default=None)
     # When the checks last ran over this call. Empty means never, or a check broke.
     checked_at: datetime | None = Field(default=None)
+    # When Connexity last tried to read this call's latency parts from its platform
+    # (Retell's log, 105.07): each stored call is tried once.
+    latency_read_at: datetime | None = Field(default=None)
     # When the scheduled pull read this call again for its post-call analysis
     # (`app/services/call_pull.py`). Once per call at most.
     reread_at: datetime | None = Field(
@@ -137,6 +147,10 @@ class CallEvent(SQLModel, table=True):
     )
     text: str | None = Field(default=None, sa_column=Column("text", Text))
     interrupted: bool | None = Field(default=None)
+    # An agent answer's latency parts, as the trace's ``latency`` list (105.07).
+    latency: list[dict[str, Any]] | None = Field(
+        default=None, sa_column=Column("latency", JSONB(none_as_null=True))
+    )
 
     # tool_call and marker
     name: str | None = Field(default=None, max_length=255)
@@ -178,6 +192,10 @@ class CallComponent(SQLModel, table=True):
     ref: str | None = Field(default=None, max_length=255)
     version: str | None = Field(default=None, max_length=255)
     fingerprint: str | None = Field(default=None, max_length=255)
+    # The agent component's turn-taking settings, as the trace's ``turn_taking``.
+    turn_taking: dict[str, Any] | None = Field(
+        default=None, sa_column=Column("turn_taking", JSONB(none_as_null=True))
+    )
 
 
 class CallPublic(SQLModel):

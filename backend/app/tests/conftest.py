@@ -149,6 +149,15 @@ def _no_backend_execution_reads() -> Generator[None, None, None]:
 
 
 @pytest.fixture(autouse=True)
+def _no_call_logs() -> Generator[None, None, None]:
+    """Tests do not fetch Retell call logs: by default every log is out of reach, as
+    an unreachable address is. A test about latency parts patches the same function
+    with its own log."""
+    with patch("app.services.call_latency.fetch_log", AsyncMock(return_value=None)):
+        yield
+
+
+@pytest.fixture(autouse=True)
 def _simulation_model_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """Simulations run on Connexity's own model key, and a run without it is refused.
     Tests set an invented one, so they never depend on the developer's `.env`; a test

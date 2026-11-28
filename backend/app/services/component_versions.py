@@ -29,7 +29,7 @@ from app.models.component_version import (
 from app.models.enums import Platform
 from app.models.execution import CallExecution
 from app.models.integration import Integration
-from app.models.trace import Trace, TraceComponent
+from app.models.trace import Trace, TraceComponent, TurnTaking
 from app.services.fingerprint import (
     combined_fingerprint,
     fingerprint,
@@ -68,6 +68,39 @@ def _link(kind: str, ref: str, version: str) -> dict[str, str]:
     return {"kind": kind, "ref": ref, "version": version}
 
 
+def turn_taking_of(content: object) -> TurnTaking | None:
+    """A Retell agent version's turn-taking settings, in the standard's names (105.07).
+    None when it has none of them."""
+    if not isinstance(content, dict):
+        return None
+
+    def number(key: str) -> float | None:
+        value = content.get(key)
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            return None
+        return float(value) if 0 <= value <= 1 else None
+
+    def text(key: str) -> str | None:
+        value = content.get(key)
+        return value[:64] if isinstance(value, str) and value else None
+
+    reminder = content.get("reminder_trigger_ms")
+    dynamic = content.get("enable_dynamic_responsiveness")
+    settings = TurnTaking(
+        responsiveness=number("responsiveness"),
+        dynamic_responsiveness=dynamic if isinstance(dynamic, bool) else None,
+        interruption_sensitivity=number("interruption_sensitivity"),
+        noise_cancellation=text("denoising_mode"),
+        speech_to_text_mode=text("stt_mode"),
+        silence_reminder_ms=int(reminder)
+        if isinstance(reminder, int | float)
+        and not isinstance(reminder, bool)
+        and reminder >= 0
+        else None,
+    )
+    return settings if settings.model_dump(exclude_none=True) else None
+
+
 def _as_component(row: ComponentVersion) -> TraceComponent:
     return TraceComponent(
         kind=row.kind,
@@ -75,6 +108,7 @@ def _as_component(row: ComponentVersion) -> TraceComponent:
         ref=row.ref,
         version=row.version or None,
         fingerprint=row.fingerprint,
+        turn_taking=turn_taking_of(row.content) if row.kind == "agent" else None,
     )
 
 

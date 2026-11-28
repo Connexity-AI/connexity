@@ -47,6 +47,7 @@ from app.models.call_pull import CallPullAccount, CallPullLease
 from app.models.enums import IntegrationProvider
 from app.models.integration import Integration
 from app.services.billing_state import records_calls
+from app.services.call_latency import read_latency
 from app.services.call_sync import emit, store_retell_calls
 from app.services.checks import engine as checks_engine
 from app.services.checks.engine import check_calls_needing_it
@@ -88,6 +89,8 @@ class PullRun(BaseModel):
     calls_reread: int = 0
     calls_checked: int = 0
     model_checks_answered: int = 0
+    # Calls whose latency parts were read from their log this run (105.07).
+    latency_read: int = 0
     reads: int = 0
     skipped: dict[str, int] = {}
 
@@ -500,6 +503,14 @@ async def run_pull(*, session: Session) -> PullRun:
             run.accounts_pulled += 1
         run.calls_reread = await _reread(session, accounts, budget, now)
         run.reads = budget.reads
+        # Each Retell call's log, read once for its latency parts: new calls, and the
+        # calls stored before (105.07). Before the checks, so they see the parts.
+        latency = await read_latency(
+            session=session,
+            agent_ids=[agent.id for account in accounts for agent in account.agents],
+            deadline=budget.deadline,
+        )
+        run.latency_read = latency.read
         # Calls stored before a check existed, or checked by an older version of it.
         # Checks are code with no network: they share the run's time, not its reads.
         if _backlog_due():
@@ -530,6 +541,7 @@ async def run_pull(*, session: Session) -> PullRun:
             calls_reread=run.calls_reread,
             calls_checked=run.calls_checked,
             model_checks_answered=run.model_checks_answered,
+            latency_read=run.latency_read,
             reads=budget.reads,
             skipped=run.skipped,
             duration_ms=int((time.monotonic() - started) * 1000),

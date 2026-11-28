@@ -29,6 +29,7 @@ from app.models.trace import (
     TraceParties,
     UtteranceEvent,
 )
+from app.services.mappings.retell_latency import LogRead, latency_parts, parse_log
 
 PROVIDER = "retell"
 
@@ -155,8 +156,20 @@ def _word_span(item: dict[str, Any]) -> tuple[int | None, int | None]:
     return start, end
 
 
-def _events(items: list[Any]) -> list[TraceEvent]:
-    """Timeline items -> events, ordered by start time, tool results joined to calls."""
+def _response_id(item: dict[str, Any]) -> int | None:
+    """The number Retell's log times an agent turn by (``metadata.response_id``)."""
+    metadata = item.get("metadata")
+    value = metadata.get("response_id") if isinstance(metadata, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _events(
+    items: list[Any], response_ids: dict[str, int] | None = None
+) -> list[TraceEvent]:
+    """Timeline items -> events, ordered by start time, tool results joined to calls.
+
+    ``response_ids`` is filled with each agent turn's response number, by event id.
+    """
     results: dict[str, dict[str, Any]] = {}
     for item in items:
         if isinstance(item, dict) and item.get("role") == "tool_call_result":
@@ -180,6 +193,7 @@ def _events(items: list[Any]) -> list[TraceEvent]:
                         "speaker": _SPEAKERS[role],
                         "text": str(item.get("content") or ""),
                         "end_ms": end,
+                        "response_id": _response_id(item),
                     },
                 )
             )
@@ -285,6 +299,8 @@ def _events(items: list[Any]) -> list[TraceEvent]:
         used_ids.add(event_id)
 
         if draft["kind"] == "utterance":
+            if response_ids is not None and draft["response_id"] is not None:
+                response_ids[event_id] = draft["response_id"]
             events.append(
                 UtteranceEvent(
                     id=event_id,
@@ -350,6 +366,32 @@ def _outputs(payload: dict[str, Any]) -> dict[str, JsonValue] | None:
     if isinstance(collected, dict) and collected:
         outputs["collected_dynamic_variables"] = _as_json(collected)
     return outputs or None
+
+
+def with_latency(
+    trace: Trace, payload: dict[str, Any], log: str
+) -> tuple[Trace, LogRead]:
+    """``trace`` with each agent answer's latency parts, from the call's log text.
+
+    Only the log's latency lines are read. A log with none, or in a shape not known,
+    leaves the trace as it was.
+    """
+    lines, read = parse_log(log)
+    timeline = payload.get("transcript_with_tool_calls")
+    if not isinstance(timeline, list):
+        timeline = payload.get("transcript_object")
+    response_ids: dict[str, int] = {}
+    _events(timeline if isinstance(timeline, list) else [], response_ids)
+    parts = latency_parts(trace.events, response_ids, lines)
+    if not parts:
+        return trace, read
+    events = [
+        event.model_copy(update={"latency": parts[event.id]})
+        if isinstance(event, UtteranceEvent) and event.id in parts
+        else event
+        for event in trace.events
+    ]
+    return trace.model_copy(update={"events": events}), read
 
 
 def retell_call_to_trace(payload: dict[str, Any]) -> Trace:

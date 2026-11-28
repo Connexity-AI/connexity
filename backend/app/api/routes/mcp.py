@@ -747,6 +747,12 @@ def get_call(
             "Do not repeat a caller's name, address or other personal details back "
             "unless the person asks about this call.",
             SPEC_FINDING_RULE,
+            "An agent turn's `latency` is where the wait before it went, in the order "
+            "it happened: speech_to_text, model, tool (by name), agent_speech (the "
+            "agent talking inside the wait), voice, and unexplained (time no part "
+            "accounts for). They are the platform's own numbers and may be partial. "
+            "An answer with no parts is not a slow one; `turn_taking` is the agent "
+            "version's settings when the platform gave them.",
         ],
         next_steps=next_steps,
         guide=GUIDE_CALLS,
