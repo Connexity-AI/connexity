@@ -5,6 +5,7 @@ payload are never sent, and secret-looking values in tool calls are masked.
 """
 
 import uuid
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Literal
 
@@ -33,6 +34,28 @@ class LatencyPartPublic(BaseModel):
     )
     tool: str | None = Field(default=None, description="For a tool part: its name")
     tool_status: Literal["ok", "failed", "timed out", "no result"] | None = None
+
+
+class SlowResponsePublic(BaseModel):
+    """A slow response finding's wait, drawn as the latency bar (105.06)."""
+
+    silence_ms: int = Field(
+        description="From the caller's last word to the agent's first sound"
+    )
+    wait_ms: int = Field(
+        description="From the caller's last word to the agent's real answer"
+    )
+    cause: str = Field(
+        description="tool:<name>, model, speech_to_text, voice or unknown"
+    )
+    parts: list[LatencyPartPublic] = Field(
+        default_factory=list, description="The wait's parts in order"
+    )
+    from_platform: bool = Field(
+        description="The parts are the platform's own numbers; false: drawn from tool "
+        "timestamps, the rest unexplained"
+    )
+    tools: list[str] = Field(default_factory=list, description="Tools in the wait")
 
 
 class CallScreenEntry(BaseModel):
@@ -97,6 +120,9 @@ class CallScreenFinding(BaseModel):
     entry_indexes: list[int] = Field(
         default_factory=list,
         description="Every timeline entry it rests on; its moment is the last",
+    )
+    slow: SlowResponsePublic | None = Field(
+        default=None, description="For a slow response: its wait, part by part"
     )
 
 
@@ -168,4 +194,45 @@ class CallScreenPublic(BaseModel):
     simulated: SimulatedLinePublic | None = Field(
         default=None,
         description="Set on a simulated call: no recording, no timing, no caller",
+    )
+
+
+def slow_response_public(
+    detail: Mapping[str, object] | None,
+) -> SlowResponsePublic | None:
+    """A slow response finding's detail as the screens read it; None when it is not
+    one."""
+    detail = detail or {}
+    silence, wait = detail.get("silence_ms"), detail.get("wait_ms")
+    if not isinstance(silence, int) or not isinstance(wait, int):
+        return None
+    parts = []
+    for part in detail.get("parts") or []:  # type: ignore[union-attr]
+        if not isinstance(part, dict):
+            continue
+        try:
+            kind = LatencyPartKind(part.get("kind"))
+        except ValueError:
+            continue
+        ms = part.get("ms")
+        parts.append(
+            LatencyPartPublic(
+                kind=kind,
+                duration_ms=ms if isinstance(ms, int) else 0,
+                tool=part.get("tool") if isinstance(part.get("tool"), str) else None,
+                tool_status=part.get("status")  # type: ignore[arg-type]
+                if part.get("status") in ("ok", "failed", "timed out", "no result")
+                else None,
+            )
+        )
+    tools = detail.get("tools")
+    return SlowResponsePublic(
+        silence_ms=silence,
+        wait_ms=wait,
+        cause=str(detail.get("cause") or "unknown"),
+        parts=parts,
+        from_platform=detail.get("parts_from") == "platform",
+        tools=[t for t in tools if isinstance(t, str)]
+        if isinstance(tools, list)
+        else [],
     )

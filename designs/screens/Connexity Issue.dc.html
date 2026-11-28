@@ -60,7 +60,7 @@
 </sc-if>
 </div>
 </div>
-<sc-if value="{{ isSpec }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ hasTypeLine }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:4px;margin:-12px 0 0 30px">
 <span style="font-size:13px;line-height:18px;color:var(--ink2)">{{ typeLine }}</span>
 <sc-for list="{{ clars }}" as="c" hint-placeholder-count="0"><div style="display:flex;flex-wrap:wrap;column-gap:8px;font-size:13px;line-height:18px"><span style="color:var(--ink2);text-wrap:pretty">{{ c.text }}</span><span style="color:var(--ink3)">{{ c.by }}</span></div></sc-for>
@@ -88,7 +88,7 @@
 <sc-if value="{{ hasUncounted }}" hint-placeholder-val="{{ false }}">
 <button onClick="{{ openUc }}" title="Show what isn’t counted" style="align-self:flex-start;margin-top:-12px;padding:0;border:0;background:transparent;color:var(--ink2);font-size:13px;line-height:18px;text-align:left;text-decoration:underline;text-decoration-color:var(--bc);text-underline-offset:3px;cursor:pointer" style-hover="color:var(--ink)">{{ ucSummary }}</button>
 </sc-if>
-<sc-if value="{{ isSpec }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ hasFoundLine }}" hint-placeholder-val="{{ false }}">
 <p style="margin:0;font-size:13px;line-height:18px;color:var(--ink3);text-wrap:pretty">{{ foundLine }}</p>
 </sc-if>
 <sc-if value="{{ notSpec }}" hint-placeholder-val="{{ true }}">
@@ -156,7 +156,24 @@
 <span>Time</span><span>Caller</span><span style="text-align:right">Duration</span><span>Result</span><span>Moment</span><span style="text-align:right">Probability</span><span></span>
 </div>
 </sc-if>
+<sc-if value="{{ slowCols }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:136px 96px 72px 104px 120px 56px minmax(0,1fr) 16px;gap:16px;align-items:center;height:40px;padding:0 24px;border-top:1px solid var(--border);font-size:13px;color:var(--ink2)">
+<span>Time</span><span>Caller</span><span style="text-align:right">Duration</span><span>Result</span><span>Moment</span><span style="text-align:right">Gap</span><span>Wait</span><span></span>
+</div>
+</sc-if>
 <sc-for list="{{ occ }}" as="o" hint-placeholder-count="6">
+<sc-if value="{{ o.slow }}">
+<a href="{{ o.href }}" title="{{ o.title }}" style="display:grid;grid-template-columns:136px 96px 72px 104px 120px 56px minmax(0,1fr) 16px;gap:16px;align-items:center;min-height:44px;padding:0 24px;border-top:1px solid var(--border);color:var(--ink);text-decoration:none" style-hover="background:var(--wash);opacity:1">
+<span style="white-space:nowrap">{{ o.when }}</span>
+<span style="color:var(--ink2);white-space:nowrap">{{ o.caller }}</span>
+<span style="color:var(--ink2);text-align:right">{{ o.dur }}</span>
+<span style="display:flex"><span style="display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:var(--crit-bg);color:var(--crit);font-size:13px;font-weight:500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16h.01"></path><path d="M12 8v4"></path><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"></path></svg>Failed</span></span>
+<span style="color:var(--ink2);white-space:nowrap">{{ o.at }}<span style="color:var(--ink3)">{{ o.times }}</span></span>
+<span style="text-align:right">{{ o.gap }}</span>
+<div style="min-width:0"><dc-import name="Connexity Latency Bar" parts="{{ o.parts }}" scale="{{ o.scale }}" mini="{{ true }}" hint-size="100%,8px"></dc-import></div>
+<span style="display:flex;color:var(--ink3)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></span>
+</a>
+</sc-if>
 <sc-if value="{{ o.rich }}">
 <a href="{{ o.href }}" title="{{ o.title }}" style="display:grid;grid-template-columns:136px 96px 72px 104px minmax(0,1fr) 88px 16px;gap:16px;align-items:center;min-height:56px;padding:8px 24px;border-top:1px solid var(--border);color:var(--ink);text-decoration:none" style-hover="background:var(--wash);opacity:1">
 <span style="white-space:nowrap">{{ o.when }}</span>
@@ -259,15 +276,30 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;issue&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;I-1110&quot;,&quot;I-1111&quot;,&quot;I-1112&quot;,&quot;I-1104&quot;,&quot;I-1042&quot;,&quot;I-1053&quot;,&quot;I-0988&quot;,&quot;I-1043&quot;,&quot;I-1098&quot;,&quot;I-1099&quot;],&quot;default&quot;:&quot;I-1110&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;listState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;closed&quot;,&quot;loading&quot;,&quot;open&quot;],&quot;default&quot;:&quot;closed&quot;,&quot;tsType&quot;:&quot;'closed' | 'loading' | 'open'&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;issue&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;I-1120&quot;,&quot;I-1110&quot;,&quot;I-1111&quot;,&quot;I-1112&quot;,&quot;I-1104&quot;,&quot;I-1042&quot;,&quot;I-1053&quot;,&quot;I-0988&quot;,&quot;I-1043&quot;,&quot;I-1098&quot;,&quot;I-1099&quot;],&quot;default&quot;:&quot;I-1120&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;listState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;closed&quot;,&quot;loading&quot;,&quot;open&quot;],&quot;default&quot;:&quot;closed&quot;,&quot;tsType&quot;:&quot;'closed' | 'loading' | 'open'&quot;}}">
 class Component extends DCLogic {
   static THEMES = {
-    dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b' },
-    light: { '--s0':'#f5f4f2','--s1':'#ffffff','--s2':'#ffffff','--border':'#e3e1dd','--bc':'#85837e','--ink':'#17181a','--ink2':'#5e6065','--ink3':'#6e7075','--accent':'#17181a','--on-accent':'#f5f4f2','--brand':'#e8552a','--crit':'#a3173f','--crit-bg':'#fbe4ea','--warn':'#7a4d07','--warn-bg':'#fbf0d9','--pass':'#1c5c38','--pass-bg':'#e2f2e8','--unch':'#45474b','--unch-bg':'#ecebe8','--wash':'#efeeea' }
+    dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b','--lat-stt':'oklch(0.74 0.09 230)','--lat-model':'oklch(0.72 0.1 295)','--lat-tool':'oklch(0.76 0.09 175)','--lat-speech':'oklch(0.8 0.06 95)','--lat-voice':'oklch(0.76 0.08 40)','--lat-none':'oklch(0.62 0 0)','--lat-ink':'#121314' },
+    light: { '--s0':'#f5f4f2','--s1':'#ffffff','--s2':'#ffffff','--border':'#e3e1dd','--bc':'#85837e','--ink':'#17181a','--ink2':'#5e6065','--ink3':'#6e7075','--accent':'#17181a','--on-accent':'#f5f4f2','--brand':'#e8552a','--crit':'#a3173f','--crit-bg':'#fbe4ea','--warn':'#7a4d07','--warn-bg':'#fbf0d9','--pass':'#1c5c38','--pass-bg':'#e2f2e8','--unch':'#45474b','--unch-bg':'#ecebe8','--wash':'#efeeea','--lat-stt':'oklch(0.84 0.07 230)','--lat-model':'oklch(0.83 0.08 295)','--lat-tool':'oklch(0.85 0.07 175)','--lat-speech':'oklch(0.88 0.06 95)','--lat-voice':'oklch(0.85 0.07 40)','--lat-none':'oklch(0.87 0 0)','--lat-ink':'#17181a' }
   };
   // steps: [name, done|current|later, detail, href]; series: 30 days ending 12 Nov; occ: [when, last4, seconds, result, moment s]. spec issues: occ is [when, last4, seconds, result, probability|null, moment s|null, reason|null]; how: classifier (default) | confirmed | llm; clars: [sentence, A|Y, d Mon]
   // rows (I-1110+): every finding and dismissed flag, computed into the calls list, count and chart. { t, l4, dur, res, p, mo, why, fp:{ by, on, why, rests: clar index, appr }, dis: model's reason }
+  // slow issues: occ is [when, last4, seconds, result, moment s of the longest, gap s, parts, slow answers on the call]; recent: chart ends 27 Nov
   static D = {
+    'I-1120': { slow:true, recent:true, title:'Slow response: schedule_appointment', agentId:'dental', agent:'Dental reception', sev:'c', status:'o', calls:6, of:'240', first:'20 Nov', last:'Today 11:02', milestone:'71',
+      tip:'schedule_appointment waits for the practice system to confirm the slot before it returns. On these calls it took 2.1 to 5.6 s, and the agent said nothing while it ran.',
+      steps:[['Found','done','20 Nov \u00b7 call \u2022\u2022\u2022\u2022 6618','call'],['In the spec','later','Not yet',null],['Tested','later','Not yet',null],['Fixed in a version','later','Not yet',null],['Confirmed on real calls','later','After the fix ships',null]],
+      series:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,1,2], marks:[],
+      occ:[
+        ['Today 11:02','4093',174,'failed',106,7.4,[['stt',0.7],['model',1.2],['tool',3.9,'schedule_appointment','ok'],['model',1.4],['voice',0.2]],2],
+        ['Today 08:37','7215',142,'failed',64,9.1,[['stt',0.8],['model',1.3],['tool',5.6,'schedule_appointment','ok'],['model',1.2],['voice',0.2]],1],
+        ['Yesterday 15:20','3381',201,'failed',88,6.2,[['stt',0.6],['model',1.1],['tool',3.2,'schedule_appointment','ok'],['model',1.1],['voice',0.2]],2],
+        ['24 Nov 10:48','5527',119,'failed',71,5.3,[['stt',0.7],['model',1.0],['tool',2.4,'schedule_appointment','ok'],['model',1.0],['voice',0.2]],1],
+        ['22 Nov 16:05','8840',156,'failed',97,8.0,[['stt',0.7],['model',1.4],['tool',4.3,'schedule_appointment','failed'],['model',1.3],['voice',0.3]],1],
+        ['20 Nov 09:12','6618',133,'failed',59,4.8,[['stt',0.6],['model',1.0],['tool',2.1,'schedule_appointment','ok'],['model',0.9],['voice',0.2]],1]
+      ],
+      callId:'C-20508', incidents:[],
+      history:[['Marked critical','Connexity','20 Nov','A slow response fails the call'],['Opened','Connexity','20 Nov','First seen on call \u2022\u2022\u2022\u2022 6618']] },
     'I-1110': { spec:true, how:'confirmed', cat:'transfer', title:'Whenever the agent tells a caller someone will call them back, notify the technician first', agentId:'car', agent:'Car service booking', sev:'c', status:'o', of:'310', first:'18 Nov', last:'Today 08:52', milestone:'64',
       clars:[['Telling the caller the technician will call about 30 minutes before the appointment is a notice, not a callback promise','A','27 Nov']],
       steps:[['Found','done','18 Nov · call •••• 5528','call'],['In the spec','done','Whenever the agent tells a caller someone will call them back, notify the technician first','spec'],['Tested','later','Not yet',null],['Fixed in a version','later','Not yet',null],['Confirmed on real calls','later','After the fix ships',null]],
@@ -416,7 +448,7 @@ class Component extends DCLogic {
       };
     });
     const max = Math.max(...series), yMax = Math.max(2, Math.ceil(max / 2) * 2);
-    const start = R ? new Date(2026, 9, 29) : new Date(2026, 9, 14);
+    const start = R || d.recent ? new Date(2026, 9, 29) : new Date(2026, 9, 14);
     const barColor = d.sev === 'c' ? 'var(--crit)' : 'var(--warn)';
     const days = series.map((v, i) => {
       const dt = new Date(start); dt.setDate(start.getDate() + i);
@@ -428,7 +460,8 @@ class Component extends DCLogic {
     const history = (st.accepted ? [['Archived', 'you', st.accepted.when, st.accepted.why, false, st.accepted.dur]] : []).concat(d.history)
       .map(([what, who, when, why, link, dur, plain]) => ({ what, hasLink: !!link, meta: plain ? ` · ${why} · ${when}` : (who ? ` by ${who}, ${when}` : `, ${when}`) + (dur ? ` · ${dur}` : '') + ` · “${why}”` }));
     const noReason = !st.reason.trim();
-    const how = d.spec ? (d.how || 'classifier') : null, rich = how === 'confirmed' || how === 'llm';
+    const how = d.spec ? (d.how || 'classifier') : null, rich = how === 'confirmed' || how === 'llm', slow = !!d.slow;
+    const slowScale = slow ? Math.max(...d.occ.map(o => o[6].reduce((a, p) => a + p[1], 0))) : 0;
     const fpRows = R ? R.filter(r => r.fp && !r.back) : [], disRows = R ? R.filter(r => r.dis && !r.back) : [];
     const mdy = s => { const [dd, mm] = s.split(' '); return mm + ' ' + dd; };
     const ucParts = [];
@@ -442,13 +475,14 @@ class Component extends DCLogic {
     return {
       rootStyle: { ...C.THEMES[this.props.theme === 'light' ? 'light' : 'dark'], background:'var(--s0)', color:'var(--ink)', fontFamily:"'Figtree', system-ui, sans-serif", fontSize:15, lineHeight:'22px', fontVariantNumeric:'tabular-nums', minHeight:'100vh', WebkitFontSmoothing:'antialiased' },
       title: d.title, agent: d.agent, agentHref: profile + '&tab=issues',
-      isSpec: !!d.spec, notSpec: !d.spec, momentCols: rich && occSrc.length > 0, oneCol: !rich && occSrc.length > 0, noCalls: occSrc.length === 0, hasCalls: occSrc.length > 0,
+      isSpec: !!d.spec, notSpec: !d.spec, momentCols: rich && occSrc.length > 0, oneCol: !rich && !slow && occSrc.length > 0, slowCols: slow && occSrc.length > 0,
+      hasTypeLine: !!d.spec || slow, hasFoundLine: !!d.spec || slow, noCalls: occSrc.length === 0, hasCalls: occSrc.length > 0,
       hasUncounted: ucParts.length > 0, ucSummary: ucParts.join(' · '), ucOpen: st.ucOpen, ucLoading: !!st.ucLoading, ucReady: !st.ucLoading, ucRef: this.ucRef,
       ucChev: { flex:'none', color:'var(--ink3)', transform: st.ucOpen ? 'rotate(90deg)' : 'none', transition:'transform 120ms' },
       toggleUc: () => { if (st.ucOpen) this.setState({ ucOpen:false, confirm:null }); else this.openList(); },
       openUc: () => { this.openList(); setTimeout(() => { const el = this.ucRef.current; if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, behavior:'smooth' }); }, 30); },
       groups: [group('fp', 'Marked as false positives', fpRows, 'Undo'), group('dis', 'Dismissed by the model', disRows, 'Bring back')].filter(g => g.show),
-      foundLine: d.spec ? { classifier:'Found by a classifier that reads the whole call. It gives no moment or reason.', confirmed:'Found by a classifier, confirmed by an LLM that gives the moment and the reason.', llm:'Found by an LLM that reads the whole call and gives the moment and the reason.' }[how] : '', typeLine: d.spec ? 'Spec rule broken · ' + C.CATS[d.cat] : '',
+      foundLine: d.spec ? { classifier:'Found by a classifier that reads the whole call. It gives no moment or reason.', confirmed:'Found by a classifier, confirmed by an LLM that gives the moment and the reason.', llm:'Found by an LLM that reads the whole call and gives the moment and the reason.' }[how] : slow ? 'Found by a rule: the agent\u2019s first sound came more than 3 seconds after the caller stopped. The cause is the part of the wait that took longest.' : '', typeLine: d.spec ? 'Spec rule broken · ' + C.CATS[d.cat] : slow ? 'Slow response' : '',
       clars: (d.clars || []).map(([t, w, dt]) => { const [dd, mm] = dt.split(' '); return { text: 'Clarified: ' + t, by: 'answered by ' + (w === 'Y' ? 'your assistant' : 'Alex') + ' on ' + mm + ' ' + dd }; }),
       isCrit: d.sev === 'c', isWarn: d.sev === 'w',
       stOpen: status === 'o', stReop: status === 'r', stRes: status === 'd', stKnown: status === 'k', resText: 'Resolved in version ' + (d.version || ''),
@@ -467,7 +501,8 @@ class Component extends DCLogic {
       tip: d.tip,
       stopped: status === 'k', stoppedNote: 'Stopped: archived on ' + (arch ? arch.when : ''),
       steps, days, marks, yMax, yMid: yMax / 2,
-      occ: rich ? occSrc.map(([when, last4, dur, res, prob, mo, why]) => ({ rich:true, plain:false, when, caller: '•••• ' + last4, dur: mmss(dur), isFailed: res === 'failed', isDegraded: res === 'degraded',
+      occ: slow ? occSrc.map(([when, last4, dur, res, mo, gap, parts, times]) => ({ slow:true, rich:false, plain:false, when, caller: '\u2022\u2022\u2022\u2022 ' + last4, dur: mmss(dur), at: 'at ' + mmss(mo), times: times > 1 ? ` · ${times} times` : '', gap: gap.toFixed(1) + ' s', parts, scale: slowScale, href: callHref(mo), title: 'Open the call at this moment' }))
+      : rich ? occSrc.map(([when, last4, dur, res, prob, mo, why]) => ({ rich:true, plain:false, when, caller: '•••• ' + last4, dur: mmss(dur), isFailed: res === 'failed', isDegraded: res === 'degraded',
         at: mo != null ? 'at ' + mmss(mo) : '\u2014', reason: why || '', prob: prob != null ? prob.toFixed(2) : '',
         href: mo != null ? callHref(mo) : 'Connexity Call.dc.html?call=' + d.callId, title: mo != null ? 'Open the call at this moment' : 'Open the call' }))
       : occSrc.map(([when, last4, dur, res, at, times]) => ({ rich:false, plain:true, when, caller: '•••• ' + last4, dur: mmss(dur), isFailed: res === 'failed', isDegraded: res === 'degraded', at: d.spec ? at.toFixed(2) : 'at ' + mmss(at), times: !d.spec && times > 1 ? ` · ${times} times` : '', href: d.spec ? 'Connexity Call.dc.html?call=' + d.callId : callHref(at), title: d.spec ? 'Open the call' : 'Open the call at this moment' })),

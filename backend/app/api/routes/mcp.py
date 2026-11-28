@@ -181,6 +181,7 @@ from app.services.call_read import MAX_CALLS as MAX_READ_CALLS
 from app.services.call_read import read_calls
 from app.services.call_screen import call_screen
 from app.services.checks.base import Check, ModelCheck
+from app.services.checks.code.slow_response import SLOW_RESPONSE
 from app.services.checks.engine import current_mode
 from app.services.checks.model.spec_rule import BAR as SPEC_BAR
 from app.services.checks.model.spec_rule import SPEC_CHECK_TYPE
@@ -747,6 +748,7 @@ def get_call(
             "Do not repeat a caller's name, address or other personal details back "
             "unless the person asks about this call.",
             SPEC_FINDING_RULE,
+            SLOW_RESPONSE_RULE,
             "An agent turn's `latency` is where the wait before it went, in the order "
             "it happened: speech_to_text, model, tool (by name), agent_speech (the "
             "agent talking inside the wait), voice, and unexplained (time no part "
@@ -890,6 +892,15 @@ FALSE_POSITIVE_RULE = (
     "check has no spec rule, or the rule is critical; otherwise the marking is refused."
 )
 
+SLOW_RESPONSE_RULE = (
+    "A slow response (`slow_response`) is found by a rule in code: the agent's first "
+    "sound came more than 3 seconds after the caller stopped, and it had not asked the "
+    "caller to wait. Its cause is the part of the wait that took longest (a tool, the "
+    "model, speech to text or the voice); when the time no part accounts for is "
+    "longer, or the platform gave no parts, it is unknown. `parts_from` timings means "
+    "the parts were drawn from tool timestamps, not the platform's numbers."
+)
+
 _ISSUE_RULES = [
     "Give the size as 'in N of M calls' (tiles.calls_affected of tiles.calls_total, "
     "the last 30 days), and say how it was found: found_by code_based means "
@@ -901,6 +912,7 @@ _ISSUE_RULES = [
     "(`found_how` confirmed or llm) gives each call's moment, when it named lines, and "
     "its `reason`.",
     SPEC_FINDING_RULE,
+    SLOW_RESPONSE_RULE,
     FALSE_POSITIVE_RULE,
     "Archiving is the person's decision. Before `archive_issue` or `unarchive_issue`, "
     "say which issue, its size and the duration, and wait for the person's yes; put "
@@ -1070,6 +1082,8 @@ def get_issue(
     spec_rule = issue.check_type == SPEC_CHECK_TYPE
     if spec_rule:
         next_steps.extend(_spec_issue_steps(issue))
+    elif issue.check_type == SLOW_RESPONSE:
+        next_steps.extend(_slow_response_steps(issue))
     else:
         next_steps.append(
             "If a finding looks wrong, read its call, ask the person, and with their "
@@ -1094,6 +1108,38 @@ def get_issue(
             "a question with `raise_clarifications` and these calls as evidence."
         )
     return _issue_answer(session, issue, next_steps, since_version, not_counted, offset)
+
+
+def _slow_response_steps(issue: Issue) -> list[str]:
+    """What usually fixes a slow response, for its cause."""
+    cause = issue.key or "unknown"
+    if cause.startswith("tool:"):
+        tool = cause.removeprefix("tool:")
+        fix = (
+            f"The tool `{tool}` takes longest. Look at its backend's speed, and on the "
+            "voice platform at the tool's 'speak during execution' and 'speak after "
+            "execution' settings, so the caller is not left in silence while it runs."
+        )
+    else:
+        fix = {
+            "model": "The model takes longest: try a faster model, or a shorter prompt.",
+            "speech_to_text": "Speech to text takes longest: look at its mode on the "
+            "voice platform.",
+            "voice": "The voice takes longest: look at the voice provider and the voice.",
+        }.get(
+            cause,
+            "No part explains most of the wait. Look at the agent's turn-taking "
+            "settings, starting with responsiveness (`turn_taking` in `get_call`), and "
+            "the platform's own call log for these calls.",
+        )
+    return [
+        "Read some of the calls (`list_calls` with this issue_id): each finding gives "
+        "the silence, the parts of the wait in order and the tools that ran.",
+        fix,
+        "After a change, `mark_issue_fixed` with the version that carries it.",
+        "If a finding looks wrong, read its call, ask the person, and with their yes "
+        "mark it with `mark_false_positives` (`approved` true, their reason).",
+    ]
 
 
 def _spec_issue_steps(issue: Issue) -> list[str]:

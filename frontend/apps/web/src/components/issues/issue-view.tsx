@@ -19,6 +19,7 @@ import { cn } from '@workspace/ui/lib/utils';
 import { archiveIssueAction } from '@/actions/issues';
 import { answered } from '@/components/agents/spec-tab';
 import { clock, parseTime, timeLabel } from '@/components/calls/format';
+import { LatencyBar } from '@/components/calls/latency-bar';
 import { lastSeen } from '@/components/issues/issues-view';
 import { NotCounted, notCountedSummary } from '@/components/issues/not-counted';
 import { isErrorApiResult } from '@/utils/api';
@@ -468,6 +469,12 @@ export const IssueView: FC<Props> = ({ issue }) => {
       {issue.whole_call && (
         <p className="m-0 text-label text-ink-muted text-pretty">{FOUND_HOW[foundHow]}</p>
       )}
+      {issue.check_type === 'slow_response' && (
+        <p className="m-0 text-label text-ink-muted text-pretty">
+          Found by a rule: the agent’s first sound came more than 3 seconds after the caller
+          stopped. The cause is the part of the wait that took longest.
+        </p>
+      )}
 
       <Card
         title="Progress"
@@ -537,7 +544,13 @@ export const IssueView: FC<Props> = ({ issue }) => {
           <span>Caller</span>
           <span className="text-right">Duration</span>
           <span>Result</span>
-          <span>{issue.whole_call && !withReasons ? 'Probability' : 'Moment'}</span>
+          <span>
+            {issue.check_type === 'slow_response'
+              ? 'Silence'
+              : issue.whole_call && !withReasons
+                ? 'Probability'
+                : 'Moment'}
+          </span>
           {withReasons && <span className="text-right">Probability</span>}
           <span />
         </div>
@@ -593,6 +606,15 @@ export const IssueView: FC<Props> = ({ issue }) => {
                   {call.probability != null ? call.probability.toFixed(2) : ''}
                 </span>
               </>
+            ) : call.slow ? (
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="whitespace-nowrap text-ink-secondary">
+                  {(call.slow.silence_ms / 1000).toFixed(1)} s
+                </span>
+                <span className="min-w-0 flex-1">
+                  <LatencyBar parts={call.slow.parts ?? []} mini />
+                </span>
+              </span>
             ) : (
               <span className="whitespace-nowrap text-ink-secondary">
                 {call.moment ? (

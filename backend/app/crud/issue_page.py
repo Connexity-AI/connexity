@@ -114,6 +114,28 @@ def issue_spec_findings(
     return seen
 
 
+def longest_slow_responses(
+    *, session: Session, issue_id: uuid.UUID, call_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, dict[str, object]]:
+    """For a slow response issue: on each call, the detail of its longest silence."""
+    if not call_ids:
+        return {}
+    longest: dict[uuid.UUID, dict[str, object]] = {}
+    silences: dict[uuid.UUID, int] = {}
+    for call_id, detail in session.exec(
+        select(Finding.call_id, Finding.detail).where(
+            Finding.issue_id == issue_id,
+            counted_finding(),
+            col(Finding.call_id).in_(call_ids),
+        )
+    ).all():
+        silence = (detail or {}).get("silence_ms")
+        if isinstance(silence, int) and silence > silences.get(call_id, -1):
+            silences[call_id] = silence
+            longest[call_id] = dict(detail or {})
+    return longest
+
+
 def newest_finding(*, session: Session, issue_id: uuid.UUID) -> Finding | None:
     return session.exec(
         select(Finding)

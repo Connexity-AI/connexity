@@ -29,6 +29,7 @@ is in [`checks-and-incidents.md`](./checks-and-incidents.md).
 | `tool_call_failed` | Tool call failed | Code-based | Tools and integrations | Critical | The tool's name |
 | `booking_details_missing` | Booking with missing or placeholder details | Code-based | Booking | Critical | The booking tool's name |
 | `booking_duplicated` | Two bookings for one slot | Code-based | Booking | Critical | The booking tool's name |
+| `slow_response` | Slow response | Code-based | Responsiveness | Critical | The cause: `tool:<name>`, `model`, `speech_to_text`, `voice` or `unknown`; one issue per cause, titled "Slow response: <cause>" |
 | `action_claimed_without_tool` | Action claimed without a tool call | Classifier | Tools and integrations | Critical | None: one issue per agent |
 | `spec_rule_broken` | Spec rule broken | Classifier | The rule's category | Critical | The spec rule's key: one issue per rule, titled by the rule. An LLM confirms flags or judges a rule alone where the rule's type says so. Only a critical rule fails the call; any other is a Warning |
 
@@ -61,6 +62,32 @@ A booking tool was called twice or more in one call, without error, with the sam
 - **The finding** points at both bookings.
 - **Limits:** a second booking at a different time (a change of mind) is not flagged,
   though it also leaves two appointments.
+
+## Slow response
+
+The caller stopped and the agent's first sound came more than 3 seconds later (roadmap
+105.06, `plans/2026-11-28-slow-response.md`). It covers issue library rows 7 (slow
+response) and 6 (agent stopped responding): an agent that stops in the middle of a call
+leaves the same gap, longer.
+
+- **How:** code over the call's word timings, from the caller's last word to the
+  agent's first sound after it. Silence after the agent's own words is never
+  measured. Speech inside the wait ("let me check" while a tool runs) ends the silence;
+  the wait runs on to the real answer.
+- **Slow:** over 3 seconds (Decided, Dmytro 2026-11-26), unless the agent's previous
+  turn asked the caller to wait. The phrases, English only: "one moment", "just a
+  moment", "let me check", "let me look", "let me see", "hold on", "bear with me",
+  "give me a second", "one second", "just a second", "please hold".
+- **Critical:** one slow answer fails the call (Decided, Dmytro 2026-11-26).
+- **The cause:** the longest of speech to text, the model, each tool (by name) and the
+  voice, each summed over the wait, from the answer's latency parts (105.07). When the
+  unexplained time is longer than that part, or the answer has no parts, the cause is
+  unknown (Decided, Dmytro 2026-11-28: "Keep the row's rule").
+- **The finding** points at the caller's last turn and the answer. It carries the
+  silence, the whole wait, the parts in order (drawn from tool timestamps when the
+  platform gave none), the tools in the wait and the agent's turn-taking settings.
+- **Measured with the built check on 300 random stored calls (2026-11-28):** 98 slow
+  answers on 56 calls (19%); 74 cause unknown, 20 a tool, 4 the model.
 
 ## Action claimed without a tool call
 

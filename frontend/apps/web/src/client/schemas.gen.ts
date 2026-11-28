@@ -2410,6 +2410,17 @@ export const CallScreenFindingSchema = {
       title: 'Entry Indexes',
       description: 'Every timeline entry it rests on; its moment is the last',
     },
+    slow: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/SlowResponsePublic',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: 'For a slow response: its wait, part by part',
+    },
   },
   type: 'object',
   required: ['id', 'at_seconds', 'text', 'category', 'severity', 'found_by'],
@@ -4876,6 +4887,17 @@ export const IssueAffectedCallPublicSchema = {
       ],
       title: 'Reason',
       description: 'For a broken spec rule an LLM confirmed or found: why, in its words',
+    },
+    slow: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/SlowResponsePublic',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: 'For a slow response: its longest wait on this call, part by part',
     },
   },
   type: 'object',
@@ -12752,6 +12774,52 @@ export const SimulatedVerdictPublicSchema = {
   type: 'object',
   required: ['key', 'outcome'],
   title: 'SimulatedVerdictPublic',
+} as const;
+
+export const SlowResponsePublicSchema = {
+  properties: {
+    silence_ms: {
+      type: 'integer',
+      title: 'Silence Ms',
+      description: "From the caller's last word to the agent's first sound",
+    },
+    wait_ms: {
+      type: 'integer',
+      title: 'Wait Ms',
+      description: "From the caller's last word to the agent's real answer",
+    },
+    cause: {
+      type: 'string',
+      title: 'Cause',
+      description: 'tool:<name>, model, speech_to_text, voice or unknown',
+    },
+    parts: {
+      items: {
+        $ref: '#/components/schemas/LatencyPartPublic',
+      },
+      type: 'array',
+      title: 'Parts',
+      description: "The wait's parts in order",
+    },
+    from_platform: {
+      type: 'boolean',
+      title: 'From Platform',
+      description:
+        "The parts are the platform's own numbers; false: drawn from tool timestamps, the rest unexplained",
+    },
+    tools: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Tools',
+      description: 'Tools in the wait',
+    },
+  },
+  type: 'object',
+  required: ['silence_ms', 'wait_ms', 'cause', 'from_platform'],
+  title: 'SlowResponsePublic',
+  description: "A slow response finding's wait, drawn as the latency bar (105.06).",
 } as const;
 
 export const SpeakerSchema = {

@@ -235,6 +235,19 @@ class TurnTaking(BaseModel):
     silence_reminder_ms: int | None = None
 
 
+class SlowResponse(BaseModel):
+    silence_ms: int = Field(
+        description="From the caller's last word to the agent's first sound"
+    )
+    wait_ms: int = Field(description="To the agent's real answer")
+    cause: str = Field(description="tool:<name>, model, speech_to_text, voice or unknown")
+    parts: list[LatencyPart] = Field(default_factory=list)
+    from_platform: bool = Field(
+        description="false: drawn from tool timestamps, the rest unexplained"
+    )
+    tools: list[str] = Field(default_factory=list, description="Tools in the wait")
+
+
 class CallEntry(BaseModel):
     kind: str
     at_seconds: float
@@ -286,6 +299,9 @@ class CallFinding(BaseModel):
     entry_indexes: list[int] = Field(
         default_factory=list,
         description="Every timeline entry it rests on; entry_index is the last",
+    )
+    slow: SlowResponse | None = Field(
+        default=None, description="A slow response: its wait, part by part"
     )
 
 
@@ -821,6 +837,9 @@ class IssueAffectedCall(BaseModel):
     reason: str | None = Field(
         default=None,
         description="A broken spec rule an LLM confirmed or found: why, in its words",
+    )
+    slow: SlowResponse | None = Field(
+        default=None, description="A slow response: its longest wait on this call"
     )
 
 

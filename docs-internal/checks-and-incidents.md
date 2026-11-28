@@ -351,6 +351,17 @@ rate and no outcome dashboard.
 - **An issue whose findings are all marked keeps its state** (Decided, Dmytro
   2026-11-27).
 
+**Slow response (built in 105.06, `plans/2026-11-28-slow-response.md`).**
+
+- A code check over word timings: more than 3 seconds from the caller's last word to
+  the agent's first sound is a critical finding, unless the agent asked the caller to
+  wait (a fixed phrase list).
+- One issue per cause, the longest part of the wait from 105.07's latency parts, or
+  unknown when the unexplained time is longer (Decided, Dmytro 2026-11-28).
+- The screens draw the wait as a latency bar, in time order (`latency-bar.tsx`, design
+  28).
+- No model, no spec.
+
 **Adding a check.** Dmytro names it in the Issue library. Then:
 
 1. Pick the kind: code-based if code over the trace can decide it; a classifier if it
