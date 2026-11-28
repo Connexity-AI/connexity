@@ -3018,6 +3018,18 @@ export type FirstScanPublic = {
    * Calls the last 30 days held; more than `checked` when the limit was reached
    */
   of: number;
+  /**
+   * Minutes Checked
+   *
+   * Observed minutes the included first scan read
+   */
+  minutes_checked?: number;
+  /**
+   * Minutes Of
+   *
+   * Observed minutes the last 30 days held; more than `minutes_checked` when the limit was reached
+   */
+  minutes_of?: number;
 };
 
 /**

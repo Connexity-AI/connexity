@@ -408,6 +408,8 @@ class RetellCallSummary(BaseModel):
     call_id: str
     agent_id: str
     start_timestamp: int
+    # Epoch milliseconds; a finished call has one.
+    end_timestamp: int | None = None
     finished: bool
     # Registered or ongoing: it may still end and be worth storing.
     in_progress: bool
@@ -482,6 +484,9 @@ async def list_retell_call_summaries(
                 call_id=str(item["call_id"]),
                 agent_id=str(item.get("agent_id") or ""),
                 start_timestamp=started,
+                end_timestamp=item.get("end_timestamp")
+                if isinstance(item.get("end_timestamp"), int)
+                else None,
                 in_progress=str(item.get("call_status") or "").lower()
                 in _RETELL_IN_PROGRESS,
                 finished=_is_finished_retell_call(

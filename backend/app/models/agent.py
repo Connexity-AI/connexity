@@ -115,6 +115,16 @@ class Agent(AgentBase, table=True):
         description="Calls the window held before the included first scan's limit "
         "cut it; unset when no limit applied",
     )
+    scan_minutes: int | None = Field(
+        default=None,
+        description="Observed minutes of the calls the first scan reads; unset for a "
+        "scan started before the limit was in minutes",
+    )
+    scan_window_minutes: int | None = Field(
+        default=None,
+        description="Observed minutes the window held before the included first "
+        "scan's limit cut it; unset when no limit applied",
+    )
     # Set when the agent's workspace was deleted. The row stays with its name only, so
     # kept usage totals still name the agent.
     deleted_at: datetime | None = Field(

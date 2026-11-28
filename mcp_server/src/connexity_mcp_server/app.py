@@ -405,7 +405,9 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         """The first scan: bring the added agents' calls from the last 30 days into
         Connexity. Each call does one step of up to about a minute and says how far it
         has got; keep calling it until it says finished. Safe to repeat: it carries on
-        where it stopped and skips calls already stored."""
+        where it stopped and skips calls already stored. For an agency with no
+        subscription the scan is included, up to a limit in observed minutes that
+        its answer's rules give."""
         return await _scan_calls(client=backend_client, workspace_id=workspace_id)
 
     @mcp_server.tool(annotations=READ_ONLY)

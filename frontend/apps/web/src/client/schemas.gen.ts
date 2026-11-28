@@ -4355,6 +4355,19 @@ export const FirstScanPublicSchema = {
       title: 'Of',
       description: 'Calls the last 30 days held; more than `checked` when the limit was reached',
     },
+    minutes_checked: {
+      type: 'integer',
+      title: 'Minutes Checked',
+      description: 'Observed minutes the included first scan read',
+      default: 0,
+    },
+    minutes_of: {
+      type: 'integer',
+      title: 'Minutes Of',
+      description:
+        'Observed minutes the last 30 days held; more than `minutes_checked` when the limit was reached',
+      default: 0,
+    },
   },
   type: 'object',
   required: ['checked', 'of'],

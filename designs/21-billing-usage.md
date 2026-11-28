@@ -9,7 +9,7 @@ and the stripes in `screens/Connexity Readiness Bar.dc.html`. How it works:
 [`docs-internal/billing.md`](../docs-internal/billing.md).
 
 Built: all seven sections. Two things differ from the prompt by Dmytro's decisions of
-2026-11-24: the first scan's limit is 500 calls per agency, and the usage is counted in
+2026-11-24 (in minutes since 2026-11-28, `designs/29-first-scan-minutes.md`): the first scan's limit is 500 calls per agency, and the usage is counted in
 subscription periods ("This period", "Last period", "Last 30 days"), not calendar
 months, so it adds up to what is left.
 

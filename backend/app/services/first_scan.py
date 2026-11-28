@@ -26,14 +26,15 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, col, select
 
 from app import crud
 from app.core.encryption import decrypt
+from app.crud.usage import minutes_of, scan_minutes_of
 from app.models.agent import Agent
 from app.models.billing import (
-    FIRST_SCAN_CALLS_PER_AGENCY,
-    FIRST_SCAN_CALLS_PER_AGENT,
+    FIRST_SCAN_MINUTES_PER_AGENCY,
+    FIRST_SCAN_MINUTES_PER_AGENT,
     IncludedScan,
 )
 from app.models.call import Call
@@ -104,14 +105,22 @@ def _next_after(current: datetime, last_start_ms: int) -> datetime:
     return datetime.fromtimestamp(last_start_ms / 1000, tz=UTC)
 
 
-async def _window_starts(
+def _listed_minutes(start_ms: int, end_ms: int | None) -> int:
+    """A listed call's observed minutes, as the meter will count it. A finished call
+    with no end time counts as the one started minute it surely has."""
+    if end_ms is None or end_ms <= start_ms:
+        return 1
+    return minutes_of((end_ms - start_ms) / 1000)
+
+
+async def _window_calls(
     *, api_key: str, agent: Agent, after: datetime, until: datetime
-) -> list[int]:
-    """When each finished call of the window started (epoch milliseconds), oldest
-    first."""
+) -> list[tuple[int, int]]:
+    """Each finished call of the window: when it started (epoch milliseconds) and its
+    observed minutes, oldest first."""
     assert agent.platform_agent_id is not None
     listed: set[str] = set()
-    finished: dict[str, int] = {}
+    finished: dict[str, tuple[int, int]] = {}
     while True:
         page = await list_retell_call_summaries(
             api_key,
@@ -125,16 +134,23 @@ async def _window_starts(
             return sorted(finished.values())
         listed.update(call.call_id for call in fresh)
         finished.update(
-            {call.call_id: call.start_timestamp for call in fresh if call.finished}
+            {
+                call.call_id: (
+                    call.start_timestamp,
+                    _listed_minutes(call.start_timestamp, call.end_timestamp),
+                )
+                for call in fresh
+                if call.finished
+            }
         )
         after = _next_after(after, page[-1].start_timestamp)
 
 
-def _included_calls_left(session: Session, agent: Agent) -> int:
-    """How many calls the included first scan may still read for this agent: the
-    latest `FIRST_SCAN_CALLS_PER_AGENT`, within `FIRST_SCAN_CALLS_PER_AGENCY` for the
-    whole agency, and none when another agency already had its included scan from the
-    same voice platform account."""
+def _included_minutes_left(session: Session, agent: Agent) -> int:
+    """How many observed minutes the included first scan may still read for this
+    agent: `FIRST_SCAN_MINUTES_PER_AGENT`, within `FIRST_SCAN_MINUTES_PER_AGENCY` for
+    the whole agency, and none when another agency already had its included scan from
+    the same voice platform account."""
     company = session.get(Company, agent.company_id)
     integration = (
         session.get(Integration, agent.integration_id) if agent.integration_id else None
@@ -162,33 +178,42 @@ def _included_calls_left(session: Session, agent: Agent) -> int:
         w.id
         for w in crud.agency_workspaces(session=session, agency_id=company.agency_id)
     ]
-    taken = session.exec(
-        select(func.coalesce(func.sum(Agent.scan_total), 0)).where(
-            col(Agent.company_id).in_(workspaces), Agent.id != agent.id
-        )
-    ).one()
-    left = FIRST_SCAN_CALLS_PER_AGENCY - int(taken)
-    return max(0, min(FIRST_SCAN_CALLS_PER_AGENT, left))
+    others = session.exec(
+        select(Agent).where(col(Agent.company_id).in_(workspaces), Agent.id != agent.id)
+    ).all()
+    taken = sum(scan_minutes_of(session=session, agent=other) for other in others)
+    left = FIRST_SCAN_MINUTES_PER_AGENCY - taken
+    return max(0, min(FIRST_SCAN_MINUTES_PER_AGENT, left))
 
 
 async def _start(*, session: Session, agent: Agent, api_key: str) -> None:
     until = datetime.now(UTC)
     since = until - timedelta(days=SCAN_DAYS)
-    starts = await _window_starts(
-        api_key=api_key, agent=agent, after=since, until=until
-    )
-    agent.scan_total = len(starts)
+    calls = await _window_calls(api_key=api_key, agent=agent, after=since, until=until)
+    window_minutes = sum(minutes for _, minutes in calls)
+    agent.scan_total = len(calls)
+    agent.scan_minutes = window_minutes
     agent.scan_window_total = None
+    agent.scan_window_minutes = None
     if scan_is_limited(session=session, company_id=agent.company_id):
-        # The included first scan reads the latest calls only, up to its limit.
-        allowed = _included_calls_left(session, agent)
-        if len(starts) > allowed:
-            agent.scan_window_total = len(starts)
-            agent.scan_total = allowed
+        # The included first scan reads the latest calls only, newest first, while
+        # their minutes fit. Calls are whole: it stops at the last call that fits.
+        allowed = _included_minutes_left(session, agent)
+        taken = minutes_taken = 0
+        for _, minutes in reversed(calls):
+            if minutes_taken + minutes > allowed:
+                break
+            taken += 1
+            minutes_taken += minutes
+        if taken < len(calls):
+            agent.scan_window_total = len(calls)
+            agent.scan_window_minutes = window_minutes
+            agent.scan_total = taken
+            agent.scan_minutes = minutes_taken
             since = (
-                datetime.fromtimestamp(starts[-allowed] / 1000, tz=UTC)
+                datetime.fromtimestamp(calls[-taken][0] / 1000, tz=UTC)
                 - timedelta(milliseconds=1)
-                if allowed
+                if taken
                 else until
             )
     agent.scan_from = since

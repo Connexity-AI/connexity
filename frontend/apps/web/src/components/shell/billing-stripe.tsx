@@ -32,7 +32,8 @@ export const BillingStripe: FC<Props> = ({ money }) => {
 
   if (money.state === 'needs_subscription') {
     const scan = money.first_scan;
-    const cut = scan && scan.of > scan.checked;
+    // The first scan's limit is in observed minutes (design 29).
+    const cut = scan && (scan.minutes_of ?? 0) > (scan.minutes_checked ?? 0);
     icon = <CircleCheck className="size-3.5 flex-none text-ink-secondary" aria-hidden />;
     line = money.subscription_ended ? (
       <>
@@ -47,7 +48,7 @@ export const BillingStripe: FC<Props> = ({ money }) => {
       <>
         <span className="text-ink-secondary tabular-nums">
           {cut
-            ? `Your first scan checked the latest ${number(scan.checked)} of ${number(scan.of)} calls.`
+            ? `Your first scan checked the latest ${number(scan.minutes_checked ?? 0)} of ${number(scan.minutes_of ?? 0)} minutes.`
             : 'Your first scan is done.'}{' '}
           Start your subscription to keep checking new calls and run tests.
         </span>{' '}
