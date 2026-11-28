@@ -23,6 +23,13 @@
   --shadow-menu: var(--menu-shadow);
   --shadow-dialog: var(--dialog-shadow);
   --color-backdrop: var(--backdrop);
+  --color-lat-stt: var(--lat-stt);
+  --color-lat-model: var(--lat-model);
+  --color-lat-tool: var(--lat-tool);
+  --color-lat-speech: var(--lat-speech);
+  --color-lat-voice: var(--lat-voice);
+  --color-lat-none: var(--lat-none);
+  --color-lat-ink: var(--lat-ink);
 
   --font-sans: var(--font-figtree, system-ui), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono, ui-monospace), ui-monospace, monospace;

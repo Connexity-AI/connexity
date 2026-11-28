@@ -21,6 +21,7 @@ from app.models.call_screen import (
     LatencyPartPublic,
     SimulatedLinePublic,
     SimulatedVerdictPublic,
+    slow_response_public,
 )
 from app.models.enums import (
     CallCheckStatus,
@@ -35,6 +36,7 @@ from app.models.test_case import TestCase
 from app.models.test_case_result import TestCaseResult
 from app.models.test_run import RuleVerdict, SimulatedFinding
 from app.models.trace import LatencyPart, ToolCallEvent, Trace, UtteranceEvent
+from app.services.checks.code.slow_response import SLOW_RESPONSE
 from app.services.checks.model.spec_rule import SPEC_CHECK_TYPE
 from app.services.checks.registry import get_check
 from app.services.grading import NOT_GRADED_REASON, is_graded
@@ -212,6 +214,9 @@ def call_screen(*, session: Session, call: Call) -> CallScreenPublic | None:
                 reason=_said(detail.get("reason")) if spec else None,
                 model=_said(detail.get("model")) if spec else None,
                 confirmed_by=_said(detail.get("confirmed_by")) if spec else None,
+                slow=slow_response_public(detail)
+                if row.check_type == SLOW_RESPONSE
+                else None,
                 entry_indexes=sorted(indexes),
             )
         )

@@ -207,7 +207,11 @@ def test_the_screen_shows_the_call_and_nothing_more(
     text = json.dumps(body)
     for never in ("7325554821", "sk-invented-secret", "tok-invented", "recording_url"):
         assert never not in text
-    (finding,) = body["findings"]
+    # The caller stops at about 4.5 s and the agent answers at 12 s: a slow response
+    # too (105.06), beside the booking's own finding.
+    (slow,) = [f for f in body["findings"] if f["slow"] is not None]
+    assert slow["slow"]["silence_ms"] > 3000
+    (finding,) = [f for f in body["findings"] if f["slow"] is None]
     assert (
         finding["text"]
         == "Booking with missing or placeholder details: schedule_appointment"

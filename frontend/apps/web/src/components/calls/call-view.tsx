@@ -20,6 +20,7 @@ import {
 import { cn } from '@workspace/ui/lib/utils';
 
 import { clock, shortDuration, timeLabel } from '@/components/calls/format';
+import { LatencyBar } from '@/components/calls/latency-bar';
 
 import type {
   CallScreenEntry,
@@ -53,6 +54,20 @@ export const modelName = (model: string) => {
   if (!claude) return model;
   const [, family = '', major, minor] = claude;
   return `Claude ${family.charAt(0).toUpperCase()}${family.slice(1)} ${major}.${minor}`;
+};
+
+/** "This agent: responsiveness 0.75 · interruption sensitivity 0.5 · noise cancellation on". */
+const settingsLine = (settings: NonNullable<CallScreenPublic['turn_taking']>) => {
+  const said = [
+    settings.responsiveness != null ? `responsiveness ${settings.responsiveness}` : null,
+    settings.interruption_sensitivity != null
+      ? `interruption sensitivity ${settings.interruption_sensitivity}`
+      : null,
+    settings.noise_cancellation
+      ? `noise cancellation ${settings.noise_cancellation.startsWith('no-') ? 'off' : 'on'}`
+      : null,
+  ].filter(Boolean);
+  return said.length ? `This agent: ${said.join(' · ')}` : '';
 };
 
 const findingMeta = (finding: CallScreenFinding) => {
@@ -546,7 +561,50 @@ export const CallView: FC<Props> = ({ call, recordingUrl, startAt }) => {
           )}
         </div>
         {call.findings.map((finding) =>
-          isSpec(finding) ? (
+          finding.slow ? (
+            <div
+              key={finding.id}
+              className="grid min-h-14 w-full grid-cols-[48px_minmax(0,1fr)] items-start gap-3 border-t border-hairline px-6 py-2 hover:bg-wash"
+            >
+              <button
+                type="button"
+                title="Jump to this moment"
+                onClick={() => seek(finding.at_seconds, finding.entry_indexes)}
+                className="-ml-1.5 h-6 justify-self-start rounded-md border-0 bg-transparent px-1.5 text-label text-ink-secondary underline underline-offset-2 hover:text-ink"
+              >
+                {clock(finding.at_seconds)}
+              </button>
+              <div className="flex min-w-0 flex-col gap-2 pb-2">
+                <Link
+                  href={
+                    finding.issue_id ? UrlGenerator.issue(finding.issue_id) : UrlGenerator.issues()
+                  }
+                  title="Open the issue"
+                  className="grid grid-cols-[16px_minmax(0,1fr)] items-center gap-3 text-left text-ink no-underline"
+                >
+                  <span className="flex">
+                    {finding.severity === 'critical' ? (
+                      <OctagonAlert className="size-4 text-critical" aria-hidden />
+                    ) : (
+                      <TriangleAlert className="size-4 text-warning" aria-hidden />
+                    )}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-body text-ink">
+                      Slow response · {(finding.slow.silence_ms / 1000).toFixed(1)} s of silence
+                    </span>
+                    <span className="text-label text-ink-muted">{finding.text}</span>
+                  </span>
+                </Link>
+                <LatencyBar parts={finding.slow.parts ?? []} />
+                {call.turn_taking && (
+                  <span className="text-label text-ink-muted">
+                    {settingsLine(call.turn_taking)}
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : isSpec(finding) ? (
             <div
               key={finding.id}
               className="grid min-h-14 w-full grid-cols-[48px_minmax(0,1fr)] items-center gap-3 border-t border-hairline px-6 py-2 hover:bg-wash"

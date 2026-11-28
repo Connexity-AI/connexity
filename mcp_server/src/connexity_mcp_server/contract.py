@@ -149,8 +149,9 @@ TOOLS: dict[str, ToolEntry] = {
     "get_call": ToolEntry(
         "calls_and_issues",
         "One call in full: every turn and tool call in order, where the wait before "
-        "each agent answer went, what was found (a broken spec rule with its "
-        "probability, or an LLM's moment and reason), and whether it is graded.",
+        "each agent answer went, what was found (a slow response with its wait part "
+        "by part; a broken spec rule with its probability, or an LLM's moment and "
+        "reason), and whether it is graded.",
         "calls",
     ),
     "get_dashboard": ToolEntry(

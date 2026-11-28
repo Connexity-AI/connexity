@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<sc-if value="{{ full }}" hint-placeholder-val="{{ true }}">
+<div style="position:relative;width:100%;padding-top:20px;font-size:13px;line-height:18px;font-variant-numeric:tabular-nums">
+<div ref="{{ boxRef }}" style="position:relative;height:28px">
+<div style="{{ trackStyle }}">
+<sc-for list="{{ parts }}" as="p" hint-placeholder-count="0">
+<div onMouseEnter="{{ p.enter }}" onMouseLeave="{{ p.leave }}" style="{{ p.style }}"><sc-if value="{{ p.showLabel }}"><span style="overflow:hidden;white-space:nowrap">{{ p.label }}</span></sc-if></div>
+</sc-for>
+</div>
+<sc-if value="{{ hasMark }}"><div style="{{ markStyle }}"><span style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:2px;color:var(--ink2);white-space:nowrap">{{ markLabel }}</span></div></sc-if>
+<sc-if value="{{ hasTip }}"><div style="{{ tipStyle }}"><span style="font-weight:500;white-space:nowrap">{{ tipTitle }}</span><sc-if value="{{ hasTipSub }}"><span style="color:var(--ink2);white-space:nowrap">{{ tipSub }}</span></sc-if></div></sc-if>
+</div>
+<div style="position:relative;height:18px;margin-top:6px;color:var(--ink3)">
+<sc-for list="{{ ticks }}" as="k" hint-placeholder-count="0"><span style="{{ k.style }}">{{ k.label }}</span></sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ mini }}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;width:100%;height:8px;font-size:13px;line-height:18px;font-variant-numeric:tabular-nums">
+<div style="{{ trackStyle }}">
+<sc-for list="{{ parts }}" as="p" hint-placeholder-count="0"><div onMouseEnter="{{ p.enter }}" onMouseLeave="{{ p.leave }}" style="{{ p.style }}"></div></sc-for>
+</div>
+<sc-if value="{{ hasMark }}"><div style="{{ markStyle }}"></div></sc-if>
+<sc-if value="{{ hasTip }}"><div style="{{ tipStyle }}"><span style="font-weight:500;white-space:nowrap">{{ tipTitle }}</span><sc-if value="{{ hasTipSub }}"><span style="color:var(--ink2);white-space:nowrap">{{ tipSub }}</span></sc-if></div></sc-if>
+</div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:720,&quot;height&quot;:120},&quot;parts&quot;:{&quot;editor&quot;:null,&quot;default&quot;:[[&quot;stt&quot;,0.7],[&quot;model&quot;,1.2],[&quot;tool&quot;,3.9,&quot;schedule_appointment&quot;,&quot;ok&quot;],[&quot;model&quot;,1.4],[&quot;voice&quot;,0.2]],&quot;tsType&quot;:&quot;Array&lt;[kind: 'stt'|'model'|'tool'|'speech'|'voice'|'none', seconds: number, name?: string, result?: string]&gt;&quot;},&quot;scale&quot;:{&quot;editor&quot;:&quot;float&quot;,&quot;default&quot;:0,&quot;tsType&quot;:&quot;number&quot;},&quot;mini&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;threshold&quot;:{&quot;editor&quot;:&quot;float&quot;,&quot;default&quot;:3,&quot;tsType&quot;:&quot;number&quot;}}">
+class Component extends DCLogic {
+  static NAMES = { stt:'Speech to text', model:'Model', tool:'Tool', speech:'Agent speech', voice:'Voice', none:'Unexplained' };
+  state = { w:0, hover:null };
+  measure() {
+    const el = this.boxEl; if (!el) return;
+    if (!this.ro && window.ResizeObserver) { this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(el); }
+    const w = el.getBoundingClientRect().width;
+    if (Math.abs(w - (this.state.w || 0)) > 0.5) this.setState({ w });
+  }
+  remeasure() { this.measure(); clearTimeout(this.t1); clearTimeout(this.t2); this.t1 = setTimeout(() => this.measure(), 0); this.t2 = setTimeout(() => this.measure(), 150); }
+  componentDidMount() { this.remeasure(); }
+  componentDidUpdate() { this.measure(); }
+  componentWillUnmount() { if (this.ro) this.ro.disconnect(); clearTimeout(this.t1); clearTimeout(this.t2); }
+  renderVals() {
+    const N = Component.NAMES, mini = !!this.props.mini, thr = this.props.threshold ?? 3;
+    const parts = this.props.parts || [];
+    const total = parts.reduce((a, p) => a + p[1], 0) || 1, scale = this.props.scale || total;
+    const W = this.state.w, gap = mini ? 1 : 2, fmt = s => s.toFixed(1) + ' s';
+    let acc = 0;
+    const items = parts.map(([k, s, name, res], i) => {
+      const left = acc / total * 100, w = s / total * 100, mid = (acc + s / 2) / scale; acc += s;
+      const label = k === 'tool' ? name : N[k], withDur = label + ' ' + fmt(s), px = s / scale * W;
+      const fitsDur = withDur.length * 7.2 + 14 <= px, fits = label.length * 7.2 + 14 <= px;
+      const last = i === parts.length - 1, dim = this.state.hover != null && this.state.hover !== i;
+      return { k, s, name, res, mid, showLabel: !mini && fits, label: fitsDur ? withDur : label,
+        enter: () => this.setState({ hover: i }), leave: () => this.setState(st => st.hover === i ? { hover: null } : null),
+        style: { position:'absolute', top:0, bottom:0, left: left + '%', width: last ? w + '%' : `calc(${w}% - ${gap}px)`, display:'flex', alignItems:'center', padding: mini ? 0 : '0 7px', overflow:'hidden', background:`var(--lat-${k})`, color:'var(--lat-ink)', opacity: dim ? 0.55 : 1, transition:'opacity 100ms', cursor:'default' } };
+    });
+    const h = this.state.hover != null ? items[this.state.hover] : null;
+    let tipTitle = '', tipSub = '';
+    if (h) {
+      if (h.k === 'tool') { tipTitle = h.name; tipSub = 'Tool · ' + fmt(h.s) + ' · ' + (h.res || 'ok'); }
+      else if (h.k === 'speech') { tipTitle = N.speech + ' · ' + fmt(h.s); tipSub = h.name ? '\u201c' + h.name + '\u201d' : ''; }
+      else tipTitle = N[h.k] + ' · ' + fmt(h.s);
+    }
+    const tx = h ? (h.mid < 0.15 ? '0' : h.mid > 0.85 ? '-100%' : '-50%') : '0';
+    const step = scale <= 8 ? 1 : scale <= 16 ? 2 : 5, ticks = [];
+    for (let t = 0; t <= scale + 1e-6; t += step) { const pos = t / scale; ticks.push({ label: t + ' s', style: { position:'absolute', top:0, left: pos * 100 + '%', transform: t === 0 ? 'none' : pos > 0.96 ? 'translateX(-100%)' : 'translateX(-50%)', whiteSpace:'nowrap' } }); }
+    return {
+      full: !mini, mini, parts: items, ticks,
+      boxRef: this._ref || (this._ref = el => { if (el !== this.boxEl) { if (this.ro) { this.ro.disconnect(); this.ro = null; } this.boxEl = el; if (el) this.remeasure(); } }),
+      trackStyle: { position:'absolute', top:0, bottom:0, left:0, width: (total / scale * 100) + '%', borderRadius: mini ? 4 : 6, overflow:'hidden' },
+      hasMark: thr < scale, markLabel: thr + ' s',
+      markStyle: { position:'absolute', top: mini ? -3 : -4, bottom: mini ? -3 : -4, left: `calc(${thr / scale * 100}% - 1px)`, width: mini ? 1.5 : 2, borderRadius:1, background:'var(--ink)', pointerEvents:'none', zIndex:2 },
+      hasTip: !!h, tipTitle, tipSub, hasTipSub: !!tipSub,
+      tipStyle: { position:'absolute', bottom:'calc(100% + 8px)', left: h ? h.mid * 100 + '%' : 0, transform:`translateX(${tx})`, zIndex:10, display:'flex', flexDirection:'column', padding:'6px 10px', borderRadius:8, background:'var(--s2)', border:'1px solid var(--border)', boxShadow:'0 6px 18px rgba(0,0,0,.18)', color:'var(--ink)', pointerEvents:'none' }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1598,6 +1598,10 @@ export type CallScreenFinding = {
    * Every timeline entry it rests on; its moment is the last
    */
   entry_indexes?: Array<number>;
+  /**
+   * For a slow response: its wait, part by part
+   */
+  slow?: SlowResponsePublic | null;
 };
 
 /**
@@ -3395,6 +3399,10 @@ export type IssueAffectedCallPublic = {
    * For a broken spec rule an LLM confirmed or found: why, in its words
    */
   reason?: string | null;
+  /**
+   * For a slow response: its longest wait on this call, part by part
+   */
+  slow?: SlowResponsePublic | null;
 };
 
 /**
@@ -8834,6 +8842,50 @@ export type SimulatedVerdictPublic = {
    * The timeline entries the verdict rests on
    */
   entry_indexes?: Array<number>;
+};
+
+/**
+ * SlowResponsePublic
+ *
+ * A slow response finding's wait, drawn as the latency bar (105.06).
+ */
+export type SlowResponsePublic = {
+  /**
+   * Silence Ms
+   *
+   * From the caller's last word to the agent's first sound
+   */
+  silence_ms: number;
+  /**
+   * Wait Ms
+   *
+   * From the caller's last word to the agent's real answer
+   */
+  wait_ms: number;
+  /**
+   * Cause
+   *
+   * tool:<name>, model, speech_to_text, voice or unknown
+   */
+  cause: string;
+  /**
+   * Parts
+   *
+   * The wait's parts in order
+   */
+  parts?: Array<LatencyPartPublic>;
+  /**
+   * From Platform
+   *
+   * The parts are the platform's own numbers; false: drawn from tool timestamps, the rest unexplained
+   */
+  from_platform: boolean;
+  /**
+   * Tools
+   *
+   * Tools in the wait
+   */
+  tools?: Array<string>;
 };
 
 /**

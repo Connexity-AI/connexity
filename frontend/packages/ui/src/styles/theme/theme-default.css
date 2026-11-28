@@ -31,6 +31,14 @@
     --menu-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
     --dialog-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
     --backdrop: rgb(0 0 0 / 0.5);
+    /* The latency bar's parts (design 28). */
+    --lat-stt: oklch(0.84 0.07 230);
+    --lat-model: oklch(0.83 0.08 295);
+    --lat-tool: oklch(0.85 0.07 175);
+    --lat-speech: oklch(0.88 0.06 95);
+    --lat-voice: oklch(0.85 0.07 40);
+    --lat-none: oklch(0.87 0 0);
+    --lat-ink: #17181a;
   }
 
   .dark {
@@ -54,6 +62,13 @@
     --pass-bg: #14291d;
     --unch: #b5b7ba;
     --unch-bg: #2a2b2e;
+    --lat-stt: oklch(0.74 0.09 230);
+    --lat-model: oklch(0.72 0.1 295);
+    --lat-tool: oklch(0.76 0.09 175);
+    --lat-speech: oklch(0.8 0.06 95);
+    --lat-voice: oklch(0.76 0.08 40);
+    --lat-none: oklch(0.62 0 0);
+    --lat-ink: #121314;
   }
 
   :root,

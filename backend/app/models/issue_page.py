@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.models.call_list import CallFilterOption, IssueMomentPublic
+from app.models.call_screen import SlowResponsePublic
 from app.models.enums import CallCheckStatus, CheckKind, IssueState
 from app.models.spec import RuleClarificationPublic
 
@@ -85,6 +86,10 @@ class IssueAffectedCallPublic(BaseModel):
         default=None,
         description="For a broken spec rule an LLM confirmed or found: why, in its "
         "words",
+    )
+    slow: SlowResponsePublic | None = Field(
+        default=None,
+        description="For a slow response: its longest wait on this call, part by part",
     )
 
 

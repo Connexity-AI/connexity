@@ -23,12 +23,14 @@ from app.crud.issue_page import (
     issue_decisions,
     issue_moments,
     issue_spec_findings,
+    longest_slow_responses,
     newest_finding,
     period_days,
 )
 from app.models.agent import Agent
 from app.models.call import Call
 from app.models.call_list import CallFilterOption, IssueMomentPublic
+from app.models.call_screen import slow_response_public
 from app.models.check import DecisionRecord, Finding, Issue
 from app.models.enums import CallCheckStatus, CheckKind, DecisionKind, IssueState
 from app.models.issue_page import (
@@ -45,6 +47,7 @@ from app.models.issue_page import (
     IssuePageTilesPublic,
 )
 from app.models.user import User
+from app.services.checks.code.slow_response import SLOW_RESPONSE
 from app.services.checks.registry import get_check
 from app.services.issue_list import issue_title
 from app.services.spec import rule_clarifications_public
@@ -226,6 +229,13 @@ def issue_page(
         else {}
     )
     newest = newest_finding(session=session, issue_id=issue.id) if whole_call else None
+    slow = (
+        longest_slow_responses(
+            session=session, issue_id=issue.id, call_ids=[c.id for c in calls]
+        )
+        if issue.check_type == SLOW_RESPONSE
+        else {}
+    )
     clarifications = (
         rule_clarifications_public(
             session,
@@ -302,6 +312,9 @@ def issue_page(
                 if call.id in spec_seen
                 else None,
                 reason=spec_seen[call.id].reason if call.id in spec_seen else None,
+                slow=slow_response_public(slow.get(call.id))
+                if call.id in slow
+                else None,
             )
             for call in calls
         ],

@@ -107,8 +107,9 @@
 <sc-if value="{{ f.isCrit }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--crit)"><path d="M12 16h.01"></path><path d="M12 8v4"></path><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"></path></svg></sc-if>
 <sc-if value="{{ f.isWarn }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--warn)"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></sc-if>
 </span>
-<div style="display:flex;flex-direction:column;min-width:0"><span style="text-wrap:pretty">{{ f.text }}</span><sc-if value="{{ f.hasReason }}"><span style="color:var(--ink2);text-wrap:pretty">{{ f.reason }}</span></sc-if><span style="font-size:13px;line-height:18px;color:var(--ink3)">{{ f.cat }}</span></div>
+<div style="display:flex;flex-direction:column;min-width:0"><span style="text-wrap:pretty">{{ f.text }}</span><sc-if value="{{ f.hasReason }}"><span style="color:var(--ink2);text-wrap:pretty">{{ f.reason }}</span></sc-if><sc-if value="{{ f.hasCat }}"><span style="font-size:13px;line-height:18px;color:var(--ink3)">{{ f.cat }}</span></sc-if></div>
 <a href="{{ f.href }}" onClick="{{ f.stop }}" title="{{ f.linkTitle }}" style="display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--ink2);white-space:nowrap">{{ f.link }}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a>
+<sc-if value="{{ f.isSlow }}"><div style="grid-column:3 / 5;display:flex;flex-direction:column;gap:8px;min-width:0;padding-bottom:8px"><dc-import name="Connexity Latency Bar" parts="{{ f.parts }}" hint-size="100%,72px"></dc-import><sc-if value="{{ f.hasSettings }}"><span style="font-size:13px;line-height:18px;color:var(--ink3)">{{ f.settings }}</span></sc-if></div></sc-if>
 </div>
 </sc-for>
 <sc-if value="{{ noFindings }}" hint-placeholder-val="{{ false }}">
@@ -173,11 +174,11 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;call&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;C-20502&quot;,&quot;C-20481&quot;,&quot;C-20488&quot;,&quot;C-20477&quot;,&quot;C-20470&quot;,&quot;C-20466&quot;,&quot;S-0915&quot;,&quot;S-0916&quot;,&quot;C-20492&quot;,&quot;C-20490&quot;,&quot;C-20497&quot;],&quot;default&quot;:&quot;C-20502&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;expandFlagged&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;call&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;C-20508&quot;,&quot;C-20511&quot;,&quot;C-20502&quot;,&quot;C-20481&quot;,&quot;C-20488&quot;,&quot;C-20477&quot;,&quot;C-20470&quot;,&quot;C-20466&quot;,&quot;S-0915&quot;,&quot;S-0916&quot;,&quot;C-20492&quot;,&quot;C-20490&quot;,&quot;C-20497&quot;],&quot;default&quot;:&quot;C-20508&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;expandFlagged&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
 class Component extends DCLogic {
   static THEMES = {
-    dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b' },
-    light: { '--s0':'#f5f4f2','--s1':'#ffffff','--s2':'#ffffff','--border':'#e3e1dd','--bc':'#85837e','--ink':'#17181a','--ink2':'#5e6065','--ink3':'#6e7075','--accent':'#17181a','--on-accent':'#f5f4f2','--brand':'#e8552a','--crit':'#a3173f','--crit-bg':'#fbe4ea','--warn':'#7a4d07','--warn-bg':'#fbf0d9','--pass':'#1c5c38','--pass-bg':'#e2f2e8','--unch':'#45474b','--unch-bg':'#ecebe8','--wash':'#efeeea' }
+    dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b','--lat-stt':'oklch(0.74 0.09 230)','--lat-model':'oklch(0.72 0.1 295)','--lat-tool':'oklch(0.76 0.09 175)','--lat-speech':'oklch(0.8 0.06 95)','--lat-voice':'oklch(0.76 0.08 40)','--lat-none':'oklch(0.62 0 0)','--lat-ink':'#121314' },
+    light: { '--s0':'#f5f4f2','--s1':'#ffffff','--s2':'#ffffff','--border':'#e3e1dd','--bc':'#85837e','--ink':'#17181a','--ink2':'#5e6065','--ink3':'#6e7075','--accent':'#17181a','--on-accent':'#f5f4f2','--brand':'#e8552a','--crit':'#a3173f','--crit-bg':'#fbe4ea','--warn':'#7a4d07','--warn-bg':'#fbf0d9','--pass':'#1c5c38','--pass-bg':'#e2f2e8','--unch':'#45474b','--unch-bg':'#ecebe8','--wash':'#efeeea','--lat-stt':'oklch(0.84 0.07 230)','--lat-model':'oklch(0.83 0.08 295)','--lat-tool':'oklch(0.85 0.07 175)','--lat-speech':'oklch(0.88 0.06 95)','--lat-voice':'oklch(0.85 0.07 40)','--lat-none':'oklch(0.87 0 0)','--lat-ink':'#17181a' }
   };
   static CATS = { greet:'Greeting and identification', collect:'Information collection', book:'Booking', resched:'Rescheduling and cancelling', price:'Pricing and quotes', objection:'Objection handling', transfer:'Transfers and escalation', compliance:'Compliance and privacy', flow:'Conversation flow quality', end:'Ending the call', fast:'Responsiveness', tools:'Tools and integrations', speech:'Speech recognition', other:'Other' };
   // findings: [t seconds or null, crit|warn, sentence, category, issue name or null, issue id, classifier probability]; by: 'rule'|'model'|'spec'|'spec-confirmed'|'spec-llm' per finding. 'spec' (classifier only) has no moment; LLM spec findings add [7] reason and [8] entry indices it rests on, moment may be null.
@@ -341,6 +342,68 @@ class Component extends DCLogic {
         [83,'A','Is there anything else I can help with?'],
         [89,'C','No, that\u2019s all.'],
         [93,'A','Thanks, Marcus. See you on Thursday. Goodbye.']
+      ]},
+    // slow responses: by 'slow'; [8] entries to highlight; [9] { parts: [kind, s, name, result] }. turnTaking: platform settings, when given
+    'C-20508': { agentId:'dental', agent:'Dental reception', when:'Today 11:02', dur:174, last4:'4093', result:'failed', src:'real', version:11, recording:true,
+      turnTaking:{ responsiveness:0.75, interruption:0.5, noise:true },
+      findings:[[106,'crit','Slow response \u00b7 7.4 s of silence','fast','Slow response: schedule_appointment','I-1120',null,null,[18,20],{ parts:[['stt',0.7],['model',1.2],['tool',3.9,'schedule_appointment','ok'],['model',1.4],['voice',0.2]] }],[151,'crit','Slow response \u00b7 4.1 s of silence','fast','Slow response: model',null,null,null,[27,28],{ parts:[['stt',0.6],['model',3.2],['voice',0.3]] }]],
+      by:['slow','slow'],
+      entries:[
+        [0,'A','Thanks for calling Brightside Dental. This call may be recorded. How can I help?'],
+        [6,'C','Hi, I\u2019d like to book a filling. The dentist said I need one on the lower left.'],
+        [14,'A','I can help with that. Can I take your name and date of birth?'],
+        [20,'C','Priya Shah, twelfth of February, 1993.'],
+        [27,'T','find_patient',-1,{ st:'ok', ms:400, args:{ name:'Priya Shah', date_of_birth:'1993-02-12' }, res:{ patient_id:'P-52096', status:'active' } }],
+        [29,'A','Thanks, Priya. When would suit you?'],
+        [34,'C','Any weekday morning next week.'],
+        [39,'T','check_availability',-1,{ st:'ok', ms:620, args:{ from:'2026-11-30', to:'2026-12-04', before:'12:00', type:'filling' }, res:{ slots:'Mon 09:00, Wed 10:30', clinician:'Dr Okafor' } }],
+        [42,'A','I have Monday at 9:00 or Wednesday at 10:30 with Dr Okafor.'],
+        [50,'C','Wednesday works. Is that a long appointment?'],
+        [57,'A','It\u2019s about 45 minutes. Shall I book Wednesday at 10:30?'],
+        [63,'C','Actually, can you check if Dr Lim has anything? I saw her last time.'],
+        [70,'T','check_availability',-1,{ st:'ok', ms:580, args:{ from:'2026-11-30', to:'2026-12-04', before:'12:00', type:'filling', clinician:'dr_lim' }, res:{ slots:'Thu 09:30', clinician:'Dr Lim' } }],
+        [73,'A','Dr Lim has Thursday at 9:30.'],
+        [78,'C','Great, that works.'],
+        [84,'A','Before I book, is your dental insurance the same as last time?'],
+        [90,'C','Yes, nothing has changed.'],
+        [94,'A','Thanks. And can I text the confirmation to the number you\u2019re calling from?'],
+        [100,'C','Yes, that\u2019s fine. Go ahead and book Thursday at 9:30 with Dr Lim, please.'],
+        [108,'T','schedule_appointment',-1,{ st:'ok', ms:3900, args:{ patient_id:'P-52096', slot:'2026-12-03 09:30', clinician:'dr_lim', type:'filling', practice_api_key:'\u2022\u2022\u2022\u2022' }, res:{ appointment_id:'A-88519', status:'confirmed' }, wf:'book-appointment v3 \u00b7 6 steps' }],
+        [113,'A','You\u2019re booked for Thursday at 9:30 with Dr Lim.',0],
+        [119,'C','Great, thanks.'],
+        [123,'A','I\u2019ll send you a text confirmation now.'],
+        [126,'T','send_sms',-1,{ st:'ok', ms:480, args:{ to:'\u2022\u2022\u2022\u2022 4093', template:'appointment_confirmation', appointment_id:'A-88519', auth_token:'\u2022\u2022\u2022\u2022' }, res:{ message_id:'SM-7a31d0', status:'queued' } }],
+        [129,'A','Is there anything else I can help with?'],
+        [134,'C','Actually, one thing.'],
+        [138,'A','Of course, go ahead.'],
+        [145,'C','Can I eat breakfast as normal before a filling, or should I skip it?'],
+        [155,'A','You can eat as normal. Just brush your teeth before you come in.',1],
+        [164,'C','Perfect. Thanks.'],
+        [168,'A','Thanks, Priya. See you on Thursday. Goodbye.']
+      ]},
+    'C-20511': { agentId:'car', agent:'Car service booking', when:'Today 11:20', dur:108, last4:'2655', result:'failed', src:'real', version:9, recording:true,
+      findings:[[33,'crit','Slow response \u00b7 3.5 s of silence','fast','Slow response: model',null,null,null,[5,8],{ parts:[['stt',0.7],['model',2.8],['speech',1.6,'Let me check that for you'],['tool',2.7,'get_availability','ok'],['model',0.9],['voice',0.2]] }],[68,'crit','Slow response \u00b7 11.0 s of silence','fast','Slow response: cause unknown',null,null,null,[12,14],{ parts:[['tool',0.8,'technician_notification','ok'],['none',10.2]] }]],
+      by:['slow','slow'],
+      entries:[
+        [0,'A','Thanks for calling Riverside Motors service desk. How can I help?'],
+        [5,'C','Hi, my car\u2019s making a grinding noise when I brake. Can someone look at it this week?'],
+        [14,'A','Sure. What\u2019s the registration?'],
+        [18,'C','P-L-6-8, W-T-A.'],
+        [24,'A','Thanks, that\u2019s PL68 WTA. Which day suits you?'],
+        [30,'C','Thursday or Friday, whichever is sooner, please.'],
+        [36,'A','Let me check that for you.'],
+        [38,'T','get_availability',-1,{ st:'ok', ms:2700, args:{ from:'2026-12-03', to:'2026-12-04', type:'brake_inspection' }, res:{ slots:'Thu 08:00, Fri 13:00' } }],
+        [42,'A','Thursday at 8:00 is the soonest. Shall I book it?',0],
+        [49,'C','Yes, please.'],
+        [52,'T','create_booking',-1,{ st:'ok', ms:740, args:{ registration:'PL68WTA', slot:'2026-12-03 08:00', type:'brake_inspection' }, res:{ booking_id:'B-41388', status:'confirmed' } }],
+        [54,'A','Booked for Thursday at 8:00. The technician will look at the brakes first.'],
+        [63,'C','Can the technician call me when they know what it is?'],
+        [68,'T','technician_notification',-1,{ st:'ok', ms:800, args:{ booking_id:'B-41388', message:'Caller asks for a call once the brakes are diagnosed' }, res:{ notification_id:'N-20914', status:'sent' } }],
+        [79,'A','Yes. I\u2019ve let the technician know, and they\u2019ll call you once they\u2019ve looked at it.',1],
+        [88,'C','Great. How long does it usually take?'],
+        [93,'A','Usually about an hour for brakes.'],
+        [99,'C','Okay, thanks.'],
+        [102,'A','Thanks for calling. See you on Thursday. Goodbye.']
       ]},
     'C-20466': { agentId:'car', agent:'Car service booking', when:'Today 11:08', dur:134, last4:'5316', result:'failed', src:'real', version:9, recording:false,
       findings:[[102,'crit','Booking tool returned an error','tools','Booking tool returned an error','I-1042']],
@@ -539,14 +602,16 @@ class Component extends DCLogic {
       findCount: c.findings.length ? String(c.findings.length) : '',
       noFindings: c.findings.length === 0,
       findings: fOrder.map(({ f, i }) => {
-        const sp = isSpec(i), hasT = f[0] != null;
+        const sp = isSpec(i), slow = kind(i) === 'slow', opens = sp || slow, hasT = f[0] != null, tt = c.turnTaking;
         return {
-        time: !hasT ? '\u2014' : run ? 'Turn ' + turnOfT(f[0]) : mmss(f[0]), timeJump: sp && hasT, timePlain: !(sp && hasT),
+        isSlow: slow, parts: slow ? f[9].parts : [], hasCat: !slow,
+        hasSettings: slow && !!tt, settings: tt ? `This agent: responsiveness ${tt.responsiveness} · interruption sensitivity ${tt.interruption} · noise cancellation ${tt.noise ? 'on' : 'off'}` : '',
+        time: !hasT ? '\u2014' : run ? 'Turn ' + turnOfT(f[0]) : mmss(f[0]), timeJump: opens && hasT, timePlain: !(opens && hasT),
         jumpMoment: e => { e.stopPropagation(); this.seek(f[0], f[8]); },
-        rowTitle: sp ? 'Open the issue' : 'Jump to this moment', isCrit: f[1] === 'crit', isWarn: f[1] === 'warn', text: f[2], cat: meta(i),
+        rowTitle: opens ? 'Open the issue' : 'Jump to this moment', isCrit: f[1] === 'crit', isWarn: f[1] === 'warn', text: f[2], cat: meta(i),
         hasReason: sp && !!f[7], reason: sp && f[7] ? f[7] : '',
         link: sp ? 'Open the issue' : f[4] || 'The rule in Tests', linkTitle: f[4] ? 'Open the issue' : 'Open the rule this test proves', href: f[5] ? 'Connexity Issue.dc.html?issue=' + f[5] : f[4] ? issuesHref : testsHref,
-        stop: e => e.stopPropagation(), jump: sp ? () => { window.location.href = f[5] ? 'Connexity Issue.dc.html?issue=' + f[5] : issuesHref; } : () => this.seek(f[0])
+        stop: e => e.stopPropagation(), jump: opens ? () => { window.location.href = f[5] ? 'Connexity Issue.dc.html?issue=' + f[5] : issuesHref; } : () => this.seek(f[0])
       }; }),
       trRef: this.trRef,
       entries: c.entries.map(([et, who, text, fi, x], i) => {
