@@ -620,6 +620,16 @@ class FirstScan(BaseModel):
         description="Calls the last 30 days held; more than `checked` when the "
         "limit was reached"
     )
+    minutes_checked: int = Field(
+        default=0,
+        description="Observed minutes the included first scan read; its limit is in "
+        "minutes",
+    )
+    minutes_of: int = Field(
+        default=0,
+        description="Observed minutes the last 30 days held; more than "
+        "`minutes_checked` when the limit was reached",
+    )
 
 
 class Money(BaseModel):

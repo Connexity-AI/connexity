@@ -107,12 +107,12 @@ export const BillingUsage: FC<Props> = ({ agencyId, money, usage, addFunds, unde
               Lasts {lasts(money.days_left)} at your current rate
             </span>
           )}
-          {scan && scan.checked > 0 && (
+          {scan && (scan.minutes_checked ?? 0) > 0 && (
             <span className="text-label text-ink-muted tabular-nums">
               Your first scan is included:{' '}
-              {scan.of > scan.checked
-                ? `the latest ${count(scan.checked)} calls of ${count(scan.of)} checked`
-                : `${count(scan.checked)} calls checked`}
+              {(scan.minutes_of ?? 0) > (scan.minutes_checked ?? 0)
+                ? `the latest ${count(scan.minutes_checked ?? 0)} minutes of ${count(scan.minutes_of ?? 0)} checked`
+                : `${count(scan.minutes_checked ?? 0)} minutes checked`}
             </span>
           )}
         </div>

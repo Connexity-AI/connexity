@@ -18,11 +18,12 @@ from app.models.columns import enum_type
 SUBSCRIPTION_PRICE_USD = 299
 SUBSCRIPTION_INCLUDED_USD = 299
 
-# The first scan a new agency gets without paying (Decided by Dmytro, 2026-11-24): the
-# last 30 days, the latest 100 calls per agent, at most 500 calls per agency, and one
-# included scan per voice platform account.
-FIRST_SCAN_CALLS_PER_AGENT = 100
-FIRST_SCAN_CALLS_PER_AGENCY = 500
+# The first scan a new agency gets without paying: the last 30 days and one included scan
+# per voice platform account (Decided by Dmytro, 2026-11-24), counted in observed
+# minutes, the unit the price uses: the latest calls up to 200 minutes per agent and
+# 1,000 per agency (Decided by Dmytro, 2026-11-25).
+FIRST_SCAN_MINUTES_PER_AGENT = 200
+FIRST_SCAN_MINUTES_PER_AGENCY = 1000
 
 
 class AgencyState(str, enum.Enum):
@@ -140,6 +141,14 @@ class FirstScanPublic(SQLModel):
     of: int = Field(
         description="Calls the last 30 days held; more than `checked` "
         "when the limit was reached"
+    )
+    minutes_checked: int = Field(
+        default=0, description="Observed minutes the included first scan read"
+    )
+    minutes_of: int = Field(
+        default=0,
+        description="Observed minutes the last 30 days held; more than "
+        "`minutes_checked` when the limit was reached",
     )
 
 

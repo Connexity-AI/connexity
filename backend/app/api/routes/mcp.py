@@ -67,7 +67,12 @@ from app.models.agency import (
     AgencyRole,
     SubscriptionState,
 )
-from app.models.billing import SCANNING, AgencyState
+from app.models.billing import (
+    FIRST_SCAN_MINUTES_PER_AGENCY,
+    FIRST_SCAN_MINUTES_PER_AGENT,
+    SCANNING,
+    AgencyState,
+)
 from app.models.check import Issue
 from app.models.clarification import (
     ClarificationListPublic,
@@ -2920,6 +2925,11 @@ async def scan_calls(
         rules=[
             f"The first scan brings in each added agent's calls from the last "
             f"{SCAN_DAYS} days; later calls arrive by webhook.",
+            "An agency with no subscription gets the first scan included: each "
+            f"agent's latest calls up to {FIRST_SCAN_MINUTES_PER_AGENT:,} observed "
+            f"minutes, and {FIRST_SCAN_MINUTES_PER_AGENCY:,} for the agency, counted "
+            "like the price (each started minute whole). An agent whose `total` is "
+            "below what its 30 days held was cut by that limit.",
             "Each call does up to about a minute of work and carries on where the last "
             "one stopped; calls already stored are skipped.",
             "Connexity only reads from Retell; it never changes the agents there.",
@@ -4041,7 +4051,8 @@ async def get_workspace_usage(
             "$299 of usage, and usage beyond it draws from the prepaid `balance_usd`, "
             "which never goes below zero. Usage is charged in the period Connexity "
             "recorded it. `state`: `first_scan` (no subscription yet; the included "
-            "first scan runs), `needs_subscription`, `active`, `low`, `out` or "
+            "first scan runs, counted in observed minutes: `first_scan.minutes_checked` "
+            "of `minutes_of`), `needs_subscription`, `active`, `low`, `out` or "
             "`unpaid`. In `needs_subscription`, `out` and `unpaid` Connexity is "
             "paused: new calls are not recorded or checked, tests cannot run, and "
             "calls made meanwhile are never brought in afterwards. What is already "

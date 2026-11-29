@@ -121,12 +121,29 @@ nothing shows them yet.
 
 ## The included first scan
 
-An agency with no subscription gets its first scan without paying (Decided by Dmytro,
-2026-11-24): the last 30 days, the latest 100 calls per agent, at most 500 calls per
-agency, and one included scan per voice platform account (`included_scan`, by the key's
-fingerprint: another agency connecting the same account gets none). `agent.scan_total`
-is what the scan reads and `agent.scan_window_total` what the 30 days held when the
-limit cut it. A subscribed agency's scans have no limit and are charged like any usage.
+An agency with no subscription gets its first scan without paying: the last 30 days,
+and one included scan per voice platform account (`included_scan`, by the key's
+fingerprint: another agency connecting the same account gets none) (Decided by Dmytro,
+2026-11-24).
+
+- **The limit is in observed minutes,** the unit the price uses (Decided by Dmytro,
+  2026-11-25; roadmap 102.574, `plans/2026-11-28-first-scan-minutes.md`). It is 200
+  minutes per agent and 1,000 per agency, and replaced 100 calls per agent and 500 per
+  agency.
+- **Minutes are counted like the price:** each started minute of a call is whole
+  (`crud/usage.minutes_of`). The scan counts them from Retell's call list before it
+  stores anything.
+- **The scan takes each agent's latest calls,** newest first, while they fit. Calls are
+  whole, so it stops at the last call that fits.
+- **What is recorded:**
+  - `agent.scan_total` and `agent.scan_minutes`: what the scan reads, in calls and in
+    minutes;
+  - `agent.scan_window_total` and `agent.scan_window_minutes`: what the 30 days held,
+    set only when the limit cut it.
+- **A scan started before the change** has no `scan_minutes`: its stored calls'
+  minutes count toward the agency's 1,000.
+- **What the person sees:** the stripe and the Billing line say minutes (design 29).
+- **A subscribed agency's scans** have no limit and are charged like any usage.
 
 ## Adding funds
 

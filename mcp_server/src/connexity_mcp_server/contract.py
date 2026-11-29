@@ -129,7 +129,9 @@ TOOLS: dict[str, ToolEntry] = {
     ),
     "scan_calls": ToolEntry(
         "connect",
-        "Brings the added agents' last 30 days of calls in, and checks each one.",
+        "Brings the added agents' last 30 days of calls in, and checks each one; "
+        "included for an agency with no subscription, up to a limit in observed "
+        "minutes.",
         "calls",
     ),
     # Calls and issues

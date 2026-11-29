@@ -24,6 +24,7 @@ from sqlmodel import Session, col
 
 from app.core.config import settings
 from app.crud.agency import agency_workspaces
+from app.crud.usage import scan_minutes_of
 from app.models.agency import Agency, SubscriptionState
 from app.models.agent import Agent
 from app.models.billing import (
@@ -358,20 +359,31 @@ def scan_is_limited(*, session: Session, company_id: uuid.UUID) -> bool:
 
 
 def first_scan_summary(*, session: Session, agency_id: uuid.UUID) -> FirstScanPublic:
-    """How many calls the agency's included first scan read, and how many the last 30
-    days held."""
+    """What the agency's included first scan read, and what the last 30 days held: in
+    calls and in observed minutes, the unit its limit uses."""
     companies = [w.id for w in agency_workspaces(session=session, agency_id=agency_id)]
     if not companies:
         return FirstScanPublic(checked=0, of=0)
-    checked, of = session.execute(
-        select(
-            func.coalesce(func.sum(Agent.scan_total), 0),
-            func.coalesce(
-                func.sum(func.coalesce(Agent.scan_window_total, Agent.scan_total)), 0
-            ),
-        ).where(col(Agent.company_id).in_(companies))
-    ).one()
-    return FirstScanPublic(checked=int(checked), of=int(of))
+    agents = list(
+        session.scalars(select(Agent).where(col(Agent.company_id).in_(companies)))
+    )
+    checked = sum(a.scan_total or 0 for a in agents)
+    of = sum(
+        a.scan_window_total if a.scan_window_total is not None else a.scan_total or 0
+        for a in agents
+    )
+    minutes = {a.id: scan_minutes_of(session=session, agent=a) for a in agents}
+    return FirstScanPublic(
+        checked=checked,
+        of=of,
+        minutes_checked=sum(minutes.values()),
+        minutes_of=sum(
+            a.scan_window_minutes
+            if a.scan_window_minutes is not None
+            else minutes[a.id]
+            for a in agents
+        ),
+    )
 
 
 def _payment_failed(session: Session, agency_id: uuid.UUID) -> bool:

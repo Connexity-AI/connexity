@@ -13,7 +13,7 @@
 <style>body{margin:0}*{box-sizing:border-box}button,input{font:inherit}a{color:inherit;text-decoration:underline}a:hover{color:inherit;opacity:.8}input::placeholder{color:var(--ink3)}</style>
 </helmet>
 <div style="{{ rootStyle }}">
-<dc-import name="Connexity Readiness Bar" state="{{ rbState }}" credits="{{ creditsState }}" payment="{{ payState }}" sub="{{ subState }}" hint-size="100%,36px"></dc-import>
+<dc-import name="Connexity Readiness Bar" state="{{ rbState }}" credits="{{ creditsState }}" payment="{{ payState }}" sub="{{ subState }}" scan-min="{{ scanMin }}" hint-size="100%,36px"></dc-import>
 <sc-if value="{{ phone }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;height:52px;padding:0 4px 0 16px;background:var(--s1);border-bottom:1px solid var(--border)"><span role="img" aria-label="Connexity" style="display:block;flex:none;width:24px;height:24px;background:var(--brand);-webkit-mask:url(assets/connexity-logo.png) center/contain no-repeat;mask:url(assets/connexity-logo.png) center/contain no-repeat"></span><span style="font-size:15px;font-weight:500">Connexity</span><button aria-label="Menu" style="margin-left:auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink2);cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"></path><path d="M4 6h16"></path><path d="M4 18h16"></path></svg></button></div></sc-if>
 <div style="display:flex;min-height:inherit">
 <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><div style="width:220px;flex:none;background:var(--s1);border-right:1px solid var(--border)"><dc-import name="Connexity Sidebar" active="agency" empty="{{ sbEmpty }}" credits="{{ creditsState }}" agencies="{{ agencies }}" menu-open="{{ pickerOpen }}" exclude="{{ pickerExclude }}" style="height:100%" hint-size="220px,320px"></dc-import></div></sc-if>
@@ -185,7 +185,7 @@
 <div style="display:flex;flex-wrap:wrap;gap:6px 24px;font-size:13px;line-height:18px"><sc-for list="{{ useParts }}" as="u" hint-placeholder-count="0"><span style="display:flex;align-items:center;gap:8px"><span style="{{ u.dot }}"></span><span>{{ u.label }}</span><span style="color:var(--ink2)">{{ u.amount }}</span></span></sc-for></div>
 </div>
 </sc-if>
-<sc-if value="{{ noUsage }}" hint-placeholder-val="{{ false }}"><span style="color:var(--ink2)">No usage yet</span></sc-if>
+<sc-if value="{{ scanCapped }}" hint-placeholder-val="{{ false }}"><span style="color:var(--ink2)">Your first scan is included: the latest 1,000 minutes of {{ scanTotal }} checked</span></sc-if><sc-if value="{{ scanFull }}" hint-placeholder-val="{{ false }}"><span style="color:var(--ink2)">Your first scan is included: {{ scanTotal }} minutes checked</span></sc-if>
 </div>
 <div style="background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
@@ -519,7 +519,7 @@ class Component extends DCLogic {
       nwInputStyle: { height:36, padding:'0 12px', borderRadius:8, border:'1px solid ' + (nwLong ? 'var(--crit)' : 'var(--bc)'), background:'var(--s0)', color:'var(--ink)', fontSize:15, outline:'none' },
       nwBtnStyle: { height:36, padding:'0 16px', borderRadius:8, border:0, background:'var(--accent)', color:'var(--on-accent)', fontSize:15, fontWeight:500, cursor: nwOk ? 'pointer' : 'default', opacity: nwOk ? 1 : 0.4 },
       rootStyle: { ...C.THEMES[this.props.theme === 'light' ? 'light' : 'dark'], position:'relative', background:'var(--s0)', color:'var(--ink)', fontFamily:"'Figtree', system-ui, sans-serif", fontSize:15, lineHeight:'22px', fontVariantNumeric:'tabular-nums', minHeight: none2 ? (phone ? 'max(100vh, 844px)' : 'max(100vh, 900px)') : '100vh', WebkitFontSmoothing:'antialiased' },
-      creditsState: this.props.credits || 'ok', payState: S.pay ? S.pay.state : 'none', subState: S.sub, bodyRef: this.bodyRef, agencies: this.props.agencies || 1,
+      creditsState: this.props.credits || 'ok', scanMin: Number(this.props.scanMin ?? 640), scanTotal: Number(this.props.scanMin ?? 640).toLocaleString('en-US'), payState: S.pay ? S.pay.state : 'none', subState: S.sub, bodyRef: this.bodyRef, agencies: this.props.agencies || 1,
       phone, wide: !phone,
       mainStyle: none2 ? { flex:1, minWidth:0, display:'flex', justifyContent:'center', alignItems:'flex-start', padding: phone ? '120px 24px 40px' : '240px 32px 48px' } : phone ? { flex:1, minWidth:0, padding:'20px 16px 40px' } : { flex:1, minWidth:944, padding:'24px 32px 48px' },
       innerStyle: phone ? { display:'flex', flexDirection:'column', gap:20, minWidth:0 } : { maxWidth:1120, minWidth:880, display:'flex', flexDirection:'column', gap:24 },
@@ -667,7 +667,7 @@ class Component extends DCLogic {
           used: money(tot), usedLabel: { month:'used this month', last:'used last month', d30:'used in the last 30 days' }[per],
           periodLabel: { month:'This month', last:'Last month', d30:'Last 30 days' }[per], periodOpen: S.menu === 'period', togglePeriod: toggle('period'),
           periods: [['month','This month'],['last','Last month'],['d30','Last 30 days']].map(([v, label]) => ({ label, on: per === v, pick: () => this.setState({ period:v, menu:null }) })),
-          hasUsage: !fresh, noUsage: fresh,
+          hasUsage: !fresh, noUsage: fresh, scanCapped: fresh && Number(this.props.scanMin ?? 640) > 1000, scanFull: fresh && Number(this.props.scanMin ?? 640) <= 1000,
           useParts: parts.map(([label, c, base, col]) => ({ label, amount: base + ' \u00b7 ' + money(c), title: label + ': ' + base + ', ' + money(c), style:{ flex: c + ' 0 0', background: col }, dot:{ flex:'none', width:8, height:8, borderRadius:2, background: col } })),
           byWs: ws.map(w => { const open = !!(S.openWs || {})[w.id];
             return { name:w.name, min: num(w.min) + ' min', msgs: num(w.msgs), cost: money(w.cents), open, shut: !open, wide: !phone,

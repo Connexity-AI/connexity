@@ -11,7 +11,7 @@
 <div role="status" style="display:flex;align-items:center;gap:10px;min-height:36px;padding:0 16px;background:var(--wash);border-bottom:1px solid var(--border);font-family:'Figtree',system-ui,sans-serif;font-size:13px;line-height:18px;color:var(--ink)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--ink2)"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path></svg><p style="flex:1;min-width:0;margin:0"><span style="font-weight:500">Your subscription is unpaid.</span><span style="color:var(--ink2)"> Connexity is paused.</span> <a href="Connexity Agency.dc.html?section=billing" style="color:var(--ink);font-weight:500;text-decoration:underline">Update card</a></p></div>
 </sc-if>
 <sc-if value="{{ firstScan }}" hint-placeholder-val="{{ false }}">
-<div role="status" style="display:flex;align-items:center;gap:10px;min-height:36px;padding:0 16px;background:var(--wash);border-bottom:1px solid var(--border);font-family:'Figtree',system-ui,sans-serif;font-size:13px;line-height:18px;color:var(--ink)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--ink2)"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg><p style="flex:1;min-width:0;margin:0"><span style="color:var(--ink2)">Your first scan is done. Start your subscription to keep checking new calls and run tests.</span> <a href="Connexity Agency.dc.html?section=billing" style="color:var(--ink);font-weight:500;text-decoration:underline">Start subscription</a></p></div>
+<div role="status" style="display:flex;align-items:center;gap:10px;min-height:36px;padding:0 16px;background:var(--wash);border-bottom:1px solid var(--border);font-family:'Figtree',system-ui,sans-serif;font-size:13px;line-height:18px;color:var(--ink)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--ink2)"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg><p style="flex:1;min-width:0;margin:0"><sc-if value="{{ scanCapped }}" hint-placeholder-val="{{ false }}"><span style="color:var(--ink2)">Your first scan checked the latest 1,000 of {{ scanTotal }} minutes. Start your subscription to keep checking new calls and run tests.</span></sc-if><sc-if value="{{ scanFull }}" hint-placeholder-val="{{ true }}"><span style="color:var(--ink2)">Your first scan is done. Start your subscription to keep checking new calls and run tests.</span></sc-if> <a href="Connexity Agency.dc.html?section=billing" style="color:var(--ink);font-weight:500;text-decoration:underline">Start subscription</a></p></div>
 </sc-if>
 <sc-if value="{{ outOfCredits }}" hint-placeholder-val="{{ false }}">
 <div role="status" style="display:flex;align-items:center;gap:10px;min-height:36px;padding:0 16px;background:var(--wash);border-bottom:1px solid var(--border);font-family:'Figtree',system-ui,sans-serif;font-size:13px;line-height:18px;color:var(--ink)">
@@ -33,7 +33,7 @@
 </div>
 </sc-if>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;setup&quot;,&quot;dropped&quot;,&quot;complete&quot;],&quot;default&quot;:&quot;setup&quot;,&quot;tsType&quot;:&quot;'setup' | 'dropped' | 'complete'&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;setup&quot;,&quot;dropped&quot;,&quot;complete&quot;],&quot;default&quot;:&quot;setup&quot;,&quot;tsType&quot;:&quot;'setup' | 'dropped' | 'complete'&quot;},&quot;scanMin&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:640,&quot;tsType&quot;:&quot;number&quot;}}">
 class Component extends DCLogic {
   // setup: during onboarding · dropped: came back after reaching 100% · complete: hidden
   static STATES = {
@@ -51,6 +51,7 @@ class Component extends DCLogic {
     const c = 2 * Math.PI * 6;
     return {
       subUnpaid: this.props.sub === 'unpaid', firstScan: this.props.sub === 'none' && this.props.credits === 'new',
+      scanCapped: Number(this.props.scanMin ?? 640) > 1000, scanFull: Number(this.props.scanMin ?? 640) <= 1000, scanTotal: Number(this.props.scanMin ?? 640).toLocaleString('en-US'),
       outOfCredits: this.props.credits === 'out' && this.props.sub !== 'unpaid', payFailed: this.props.payment === 'failed' && this.props.credits !== 'out' && this.props.sub !== 'unpaid',
       show: r.pct < 100 && !this.state.hidden, pct: r.pct, msg: r.msg,
       dash: `${(r.pct / 100 * c).toFixed(2)} ${c.toFixed(2)}`,

@@ -551,11 +551,11 @@ def test_nothing_pauses_where_paying_is_not_set_up(
 
 
 @respx.mock
-def test_the_included_first_scan_reads_the_latest_calls_up_to_its_limit(
+def test_the_included_first_scan_reads_the_latest_minutes_up_to_its_limit(
     client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(first_scan, "FIRST_SCAN_CALLS_PER_AGENT", 3)
-    monkeypatch.setattr(first_scan, "FIRST_SCAN_CALLS_PER_AGENCY", 4)
+    monkeypatch.setattr(first_scan, "FIRST_SCAN_MINUTES_PER_AGENT", 3)
+    monkeypatch.setattr(first_scan, "FIRST_SCAN_MINUTES_PER_AGENCY", 4)
     user = _person(db)
     integration = _connect(db, user)
     first = _add(db, user, integration, platform_id="agent_scan")
@@ -569,7 +569,8 @@ def test_the_included_first_scan_reads_the_latest_calls_up_to_its_limit(
 
     _scan_to_the_end(client, user)
 
-    # The newest three of the first agent, then one: the agency's four are used up.
+    # Each invented call lasts a minute. The newest three minutes of the first agent,
+    # then one: the agency's four are used up.
     assert _stored(db, first) == ["a_2", "a_3", "a_4"]
     assert _stored(db, second) == ["b_4"]
     db.refresh(first)
@@ -578,14 +579,74 @@ def test_the_included_first_scan_reads_the_latest_calls_up_to_its_limit(
     assert (second.scan_total, second.scan_window_total) == (1, 5)
     usage = _usage(client, user)
     assert usage["data"]["money"]["state"] == "needs_subscription"
-    assert usage["data"]["money"]["first_scan"] == {"checked": 4, "of": 10}
+    assert usage["data"]["money"]["first_scan"] == {
+        "checked": 4,
+        "of": 10,
+        "minutes_checked": 4,
+        "minutes_of": 10,
+    }
+    db.refresh(first)
+    assert (first.scan_minutes, first.scan_window_minutes) == (3, 5)
+
+
+@respx.mock
+def test_minutes_are_counted_like_the_price_and_calls_stay_whole(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(first_scan, "FIRST_SCAN_MINUTES_PER_AGENT", 5)
+    user = _person(db)
+    agent = _add(db, user, _connect(db, user))
+    # Newest first: 61 s (2 minutes), 2 minutes, then 2 minutes that no longer fit.
+    RetellAccount(
+        [
+            _call("a_old", 24 * 20, duration_ms=120_000),
+            _call("a_mid", 24 * 19, duration_ms=120_000),
+            _call("a_new", 24 * 18, duration_ms=61_000),
+        ]
+    ).mock()
+
+    _scan_to_the_end(client, user)
+
+    assert _stored(db, agent) == ["a_mid", "a_new"]
+    db.refresh(agent)
+    assert (agent.scan_total, agent.scan_minutes) == (2, 4)
+    assert (agent.scan_window_total, agent.scan_window_minutes) == (3, 6)
+
+
+@respx.mock
+def test_an_agent_scanned_before_the_change_counts_by_its_stored_minutes(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(first_scan, "FIRST_SCAN_MINUTES_PER_AGENCY", 4)
+    user = _person(db)
+    integration = _connect(db, user)
+    earlier = _add(db, user, integration, platform_id="agent_scan")
+    later = _add(db, user, integration, platform_id="agent_two")
+    RetellAccount(
+        [
+            *[_call(f"a_{i}", 24 * 20 - i) for i in range(3)],
+            *[_call(f"b_{i}", 24 * 10 - i, agent_id="agent_two") for i in range(5)],
+        ]
+    ).mock()
+    _scan_to_the_end(client, user)
+    # As a scan from before minutes were recorded: its three stored calls stand in.
+    db.refresh(earlier)
+    assert earlier.scan_minutes is not None
+    later_stored = _stored(db, later)
+    assert len(later_stored) == 1  # 4 minutes less the first agent's 3
+    earlier.scan_minutes = None
+    db.add(earlier)
+    db.commit()
+    from app.crud.usage import scan_minutes_of
+
+    assert scan_minutes_of(session=db, agent=earlier) == 3
 
 
 @respx.mock
 def test_a_subscribed_agencys_scan_has_no_limit(
     client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(first_scan, "FIRST_SCAN_CALLS_PER_AGENT", 3)
+    monkeypatch.setattr(first_scan, "FIRST_SCAN_MINUTES_PER_AGENT", 3)
     user = _person(db)
     _subscribe(db, _agency(db, user))
     agent = _add(db, user, _connect(db, user))

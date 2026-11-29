@@ -11,7 +11,7 @@ from sqlalchemy import Date, cast, delete, func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlmodel import Session, col, select
 
-from app.models import Call, ModelAnswer, TestCaseResult, UsageRecord
+from app.models import Agent, Call, ModelAnswer, TestCaseResult, UsageRecord
 from app.models.enums import TraceSource, TurnRole, UsageMeter
 
 logger = logging.getLogger(__name__)
@@ -19,13 +19,44 @@ logger = logging.getLogger(__name__)
 _TABLE = UsageRecord.__table__  # type: ignore[attr-defined]
 
 
+def minutes_of(seconds: float) -> int:
+    """Observed minutes for a call this long: each started minute counted whole
+    (Dmytro, 2026-11-21). The meter and the first scan's limit both count this way."""
+    return math.ceil(seconds / 60) if seconds > 0 else 0
+
+
 def observed_minutes(call: Call) -> int:
-    """A real call's length, each started minute counted whole (Dmytro, 2026-11-21).
-    Nothing for a call without an end, a test call or a simulation."""
+    """A real call's length in observed minutes. Nothing for a call without an end, a
+    test call or a simulation."""
     if call.source is not TraceSource.PRODUCTION or call.ended_at is None:
         return 0
-    seconds = (call.ended_at - call.started_at).total_seconds()
-    return math.ceil(seconds / 60) if seconds > 0 else 0
+    return minutes_of((call.ended_at - call.started_at).total_seconds())
+
+
+def scan_minutes_of(*, session: Session, agent: Agent) -> int:
+    """The observed minutes the agent's first scan reads. A scan started before the
+    limit was in minutes has none recorded: its stored calls' minutes stand in, so an
+    agency mid-scan is not given more than its limit."""
+    if agent.scan_minutes is not None:
+        return agent.scan_minutes
+    if agent.scan_total is None or agent.scan_from is None:
+        return 0
+    since = agent.scan_from
+    if since.tzinfo is not None:
+        since = since.astimezone(UTC).replace(tzinfo=None)
+    query = select(Call).where(
+        Call.agent_id == agent.id,
+        col(Call.started_at) >= since,
+        col(Call.deleted_at).is_(None),
+    )
+    if agent.scan_until is not None:
+        until = agent.scan_until
+        if until.tzinfo is not None:
+            until = until.astimezone(UTC).replace(tzinfo=None)
+        # Only the first scan's window: calls stored later are not its share.
+        query = query.where(col(Call.started_at) <= until)
+    calls = session.exec(query).all()
+    return sum(observed_minutes(call) for call in calls)
 
 
 def caller_messages(transcript: Sequence[dict[str, Any]] | None) -> int:
