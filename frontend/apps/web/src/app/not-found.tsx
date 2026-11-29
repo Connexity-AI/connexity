@@ -32,7 +32,7 @@ const NotFound: FC = () => (
     <style>{FLOW}</style>
     <div className="flex-none px-5 py-4 sm:px-8 sm:py-6">
       <Link
-        href={UrlGenerator.work()}
+        href={UrlGenerator.home()}
         aria-label="Connexity, go to Work"
         className="inline-flex no-underline"
       >
@@ -64,7 +64,7 @@ const NotFound: FC = () => (
           </span>
         </div>
         <Link
-          href={UrlGenerator.work()}
+          href={UrlGenerator.home()}
           className="mt-10 inline-flex h-9 items-center rounded-lg bg-accent-ink px-4 text-body font-medium text-on-accent no-underline hover:opacity-90"
         >
           Back to Work

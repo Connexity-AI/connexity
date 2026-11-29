@@ -12,11 +12,14 @@ const LENGTH = 2 * Math.PI * R;
  * a small ring and the percentage, until setup is done. It opens Work, where the
  * onboarding steps are rows.
  */
-export const ReadinessRing: FC<{ percent: number }> = ({ percent }) => {
+export const ReadinessRing: FC<{ workspace: string; percent: number }> = ({
+  workspace,
+  percent,
+}) => {
   const done = Math.max(0, Math.min(100, percent));
   return (
     <Link
-      href={UrlGenerator.work()}
+      href={UrlGenerator.work(workspace)}
       title="Setup is done on Work"
       className="flex h-9 items-center gap-2.5 rounded-md px-3 text-body text-ink no-underline hover:bg-wash"
     >

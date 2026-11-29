@@ -2337,7 +2337,8 @@ def _waiting_steps(waiting: list[Task]) -> list[str]:
 def _dashboard_ready(session: SessionDep, company_id: uuid.UUID) -> str:
     """The step for the moment onboarding completes: the dashboard is ready."""
     page = dashboard(session=session, company_id=company_id)
-    link = f"{settings.public_site_url or ''}/dashboard"
+    # The workspace comes first in the path, so the link opens in it from any workspace.
+    link = f"{settings.public_site_url or ''}/{company_id}/dashboard"
     base = f"{page.calls} {'call' if page.calls == 1 else 'calls'} in the last 30 days"
     found = (
         f"score {page.score.score}, {page.failed} failed calls"

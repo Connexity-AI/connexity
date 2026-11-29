@@ -111,7 +111,28 @@ An agency can have no workspace: before its first, or after its last was deleted
 - **An assistant** lists no workspaces and is told to create one for an Admin, or to
   ask an Admin.
 
-## The profile menu
+## Links into a workspace
+
+Every page of a workspace has the workspace's id first in its path:
+`/<workspace>/work`, `/<workspace>/dashboard`, `/<workspace>/agents/<id>`,
+`/<workspace>/calls/<id>`, `/<workspace>/issues/<id>` and their lists (Decided by
+Dmytro, 2026-11-29). Agency settings, Account, sign-in, invites and `/mcp-docs` have no
+workspace in their path. `/` opens Work of the open workspace.
+
+- **Another of the person's workspaces:** `frontend/apps/web/src/proxy.ts` opens it
+  through `POST /api/v1/workspaces/{id}/open` before the page renders, sets the new
+  session cookie, and the page renders in that same request. The switch is silent: only
+  the sidebar's workspace name changes. The open workspace is the person's, so their
+  other tabs follow on their next load.
+- **A workspace the person cannot reach, or none:** the 404 page, which says neither
+  where the page is nor whether it exists. So does a call, issue or agent that is not in
+  the path's workspace.
+- **Paths without the workspace** (`/calls/<id>` and the others from before) are gone
+  and show the 404 page.
+- **Links the backend gives out** carry the workspace: the "Your dashboard is ready"
+  link and a test run's simulated call `url`. A new link into a workspace page does the
+  same.
+
 
 A person in more than one agency sees their workspaces grouped under the agencies'
 names: the agency of the open workspace first, the others by name. With one agency the

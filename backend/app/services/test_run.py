@@ -1474,9 +1474,10 @@ def list_runs(
     return run_views(session, runs), more
 
 
-def simulated_call_url(call_id: uuid.UUID) -> str:
-    """The simulated call in the app; it opens on the call screen like any call."""
-    return f"{settings.public_site_url or ''}/calls/{call_id}"
+def simulated_call_url(*, company_id: uuid.UUID, call_id: uuid.UUID) -> str:
+    """The simulated call in the app; it opens on the call screen like any call. The
+    workspace comes first in the path, so the link opens in it from any workspace."""
+    return f"{settings.public_site_url or ''}/{company_id}/calls/{call_id}"
 
 
 def _check_totals(calls: list[TestCaseResult]) -> list[CheckTotalPublic]:
@@ -1588,7 +1589,7 @@ def run_detail(
                 else None,
                 timing=call_timing(call),
                 throttled=call.throttled or 0,
-                url=simulated_call_url(call.id),
+                url=simulated_call_url(company_id=run.company_id, call_id=call.id),
             )
             for call in page
         ],

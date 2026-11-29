@@ -33,6 +33,7 @@ import { timeLabel } from '@/components/calls/format';
 import { ConnectAssistant } from '@/components/readiness/connect-assistant';
 import { QuestionCards } from '@/components/work/question-cards';
 import { WORK_POLL_MS, WORK_WAITING_KEY, workQuery } from '@/components/work/work-query';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 import { isErrorApiResult } from '@/utils/api';
 
 import type {
@@ -84,9 +85,9 @@ const warmLock = (task: WorkTaskPublic) =>
   (task.blocked_by ?? []).some((ref) => ref.waiting_for_person);
 
 /** Where the person acts on a task that waits for them. */
-const action = (task: WorkTaskPublic): { label: string; href: Route } | undefined => {
+const action = (ws: string, task: WorkTaskPublic): { label: string; href: Route } | undefined => {
   if (task.kind === 'clarifications' && task.agent_id) {
-    return { label: 'Answer questions →', href: UrlGenerator.work(task.agent_id) };
+    return { label: 'Answer questions →', href: UrlGenerator.work(ws, task.agent_id) };
   }
   return undefined;
 };
@@ -95,10 +96,10 @@ const action = (task: WorkTaskPublic): { label: string; href: Route } | undefine
 const quietSince = (task: WorkTaskPublic) => task.holder?.quiet_since ?? null;
 
 /** Where a finished task's work is. */
-const doneHref = (link: WorkDoneLinkPublic): Route => {
-  if (link.kind === 'issue') return UrlGenerator.issue(link.id);
+const doneHref = (ws: string, link: WorkDoneLinkPublic): Route => {
+  if (link.kind === 'issue') return UrlGenerator.issue(ws, link.id);
   const tab = { agent_spec: 'spec', agent_tests: 'tests', agent_calls: 'calls' } as const;
-  return UrlGenerator.agentTab(link.id, tab[link.kind]);
+  return UrlGenerator.agentTab(ws, link.id, tab[link.kind]);
 };
 
 /** "Updated just now", "Updated 2 min ago". */
@@ -237,9 +238,10 @@ interface RowProps {
 }
 
 const Row: FC<RowProps> = ({ task, lit, dimmed, selected, onOpen, onHover, drag }) => {
+  const ws = useWorkspaceId();
   const waiting = task.state === 'waiting';
   const blocked = isBlocked(task);
-  const act = waiting ? action(task) : undefined;
+  const act = waiting ? action(ws, task) : undefined;
   return (
     <div
       role="button"
@@ -428,7 +430,8 @@ const Panel: FC<{
   onClose: () => void;
   onOpen: (key: string) => void;
 }> = ({ task, mcpUrl, onClose, onOpen }) => {
-  const act = task.state === 'waiting' ? action(task) : undefined;
+  const ws = useWorkspaceId();
+  const act = task.state === 'waiting' ? action(ws, task) : undefined;
   return (
     <aside
       aria-label="Task"
@@ -498,7 +501,7 @@ const Panel: FC<{
         )}
         {task.issue_id && (
           <Link
-            href={UrlGenerator.issue(task.issue_id)}
+            href={UrlGenerator.issue(ws, task.issue_id)}
             className="text-body text-ink-secondary no-underline hover:text-ink"
           >
             Open the issue
@@ -506,7 +509,7 @@ const Panel: FC<{
         )}
         {task.agent_id && (
           <Link
-            href={UrlGenerator.agent(task.agent_id)}
+            href={UrlGenerator.agent(ws, task.agent_id)}
             className="text-body text-ink-secondary no-underline hover:text-ink"
           >
             Open the agent
@@ -521,6 +524,7 @@ const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}
 
 /** Work (designs/screens/Connexity Work.dc.html), read only. */
 export const WorkView: FC = () => {
+  const ws = useWorkspaceId();
   const [dragKey, setDragKey] = useState<string | null>(null);
   const queryClient = useQueryClient();
   // Reloads every 10 seconds while the tab is visible, at once on focus, never mid-drag.
@@ -545,7 +549,7 @@ export const WorkView: FC = () => {
   const router = useRouter();
   // The agent whose question cards are open under its row (?answer=<agent id>).
   const answering = useSearchParams().get('answer');
-  const closeCards = () => router.replace(UrlGenerator.work(), { scroll: false });
+  const closeCards = () => router.replace(UrlGenerator.work(ws), { scroll: false });
   const [moving, startMove] = useTransition();
   // A move shows at once; it applies only to the page it was made on, so a refresh
   // brings the server's order back.
@@ -767,7 +771,7 @@ export const WorkView: FC = () => {
               return d.link ? (
                 <Link
                   key={`${d.title}-${d.at}`}
-                  href={doneHref(d.link)}
+                  href={doneHref(ws, d.link)}
                   className={cn(className, 'no-underline hover:bg-wash')}
                 >
                   {cells}

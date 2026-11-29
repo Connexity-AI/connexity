@@ -21,6 +21,7 @@ import { cn } from '@workspace/ui/lib/utils';
 
 import { clock, timeLabel } from '@/components/calls/format';
 import { Picker } from '@/components/common/picker';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 
 import type { CallListItemPublic, CallListPublic } from '@/client/types.gen';
 import type { FC } from 'react';
@@ -86,6 +87,7 @@ interface Props {
 
 /** Calls (designs/screens/Connexity Calls.dc.html). A row opens the single call. */
 export const CallsView: FC<Props> = ({ calls, shown, pageSize, embedded = false }) => {
+  const ws = useWorkspaceId();
   const columns = embedded ? COLUMNS_ONE_AGENT : COLUMNS;
   const router = useRouter();
   const pathname = usePathname();
@@ -160,7 +162,10 @@ export const CallsView: FC<Props> = ({ calls, shown, pageSize, embedded = false 
       <div className="flex flex-wrap items-center gap-2">
         {calls.issue && (
           <span className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink-secondary bg-wash pr-1 pl-3 text-body">
-            <Link href={UrlGenerator.issue(calls.issue.value)} className="text-ink no-underline">
+            <Link
+              href={UrlGenerator.issue(ws, calls.issue.value)}
+              className="text-ink no-underline"
+            >
               {calls.issue.label}
             </Link>
             <button
@@ -242,7 +247,7 @@ export const CallsView: FC<Props> = ({ calls, shown, pageSize, embedded = false 
         {calls.data.map((call) => (
           <Link
             key={call.id}
-            href={UrlGenerator.call(call.id, calls.issue ? call.moment?.at_seconds : undefined)}
+            href={UrlGenerator.call(ws, call.id, calls.issue ? call.moment?.at_seconds : undefined)}
             className={cn(
               'grid min-h-11 items-center gap-4 border-t border-hairline px-6 text-body text-ink no-underline hover:bg-wash',
               columns

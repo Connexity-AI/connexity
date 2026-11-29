@@ -13,6 +13,7 @@ import { cn } from '@workspace/ui/lib/utils';
 import { countAgainAction } from '@/actions/issues';
 import { modelName } from '@/components/calls/call-view';
 import { clock, timeLabel } from '@/components/calls/format';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 import { IssuesService } from '@/client/sdk.gen';
 import { isErrorApiResult } from '@/utils/api';
 
@@ -85,6 +86,7 @@ const Row: FC<{
   onCancel: () => void;
   onConfirm: () => void;
 }> = ({ row, group, confirming, busy, onAsk, onCancel, onConfirm }) => {
+  const ws = useWorkspaceId();
   const act = group === 'false_positives' ? 'Undo' : 'Bring back';
   const by =
     group === 'false_positives'
@@ -98,7 +100,7 @@ const Row: FC<{
     <div className="grid grid-cols-[160px_minmax(0,1fr)_auto] items-start gap-4 border-t border-hairline px-6 py-3">
       <div className="flex min-w-0 flex-col">
         <Link
-          href={UrlGenerator.call(row.call_id, row.at_seconds ?? undefined)}
+          href={UrlGenerator.call(ws, row.call_id, row.at_seconds ?? undefined)}
           title="Open the call"
           className="self-start whitespace-nowrap text-ink"
         >
@@ -169,6 +171,7 @@ const GroupRows: FC<{
   confirm: string | null;
   setConfirm: (key: string | null) => void;
 }> = ({ issueId, group, title, page, confirm, setConfirm }) => {
+  const ws = useWorkspaceId();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [all, setAll] = useState(false);
@@ -188,6 +191,7 @@ const GroupRows: FC<{
     setError(null);
     startTransition(async () => {
       const result = await countAgainAction(
+        ws,
         issueId,
         group === 'false_positives' && row.finding_id ? [row.finding_id] : [],
         group === 'dismissed' ? [row.call_id] : []

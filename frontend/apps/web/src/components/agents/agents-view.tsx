@@ -11,6 +11,7 @@ import { cn } from '@workspace/ui/lib/utils';
 
 import { parseTime } from '@/components/calls/format';
 import { Picker } from '@/components/common/picker';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 
 import type { AgentListItemPublic, AgentListPublic } from '@/client/types.gen';
 import type { FC } from 'react';
@@ -71,6 +72,7 @@ interface Props {
  * laid over the row's link rather than inside it.
  */
 export const AgentsView: FC<Props> = ({ agents }) => {
+  const ws = useWorkspaceId();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -123,7 +125,7 @@ export const AgentsView: FC<Props> = ({ agents }) => {
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="flex min-w-0 items-center gap-2">
                 <Link
-                  href={UrlGenerator.agent(agent.id)}
+                  href={UrlGenerator.agent(ws, agent.id)}
                   className="truncate text-ink no-underline after:absolute after:inset-0"
                 >
                   {agent.name}
@@ -150,7 +152,7 @@ export const AgentsView: FC<Props> = ({ agents }) => {
             </span>
             <span className="text-right">
               <Link
-                href={UrlGenerator.criticalIssues(agent.id, agents.period)}
+                href={UrlGenerator.criticalIssues(ws, agent.id, agents.period)}
                 title="Open critical issues of this agent"
                 className={cn(
                   'relative inline-flex items-center gap-1.5 no-underline hover:underline',

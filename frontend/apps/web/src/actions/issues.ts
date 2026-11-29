@@ -8,6 +8,7 @@ import type { ApiResult } from '@/types/api';
 
 /** Archive an issue: a person's decision, with a reason and how long. */
 export const archiveIssueAction = async (
+  workspace: string,
   issueId: string,
   reason: string,
   duration: 'until_spike' | 'forever'
@@ -17,12 +18,13 @@ export const archiveIssueAction = async (
     body: { state: 'archived', reason, duration },
   });
   const { response: _, ...result } = apiResponse;
-  revalidatePath(`/issues/${issueId}`);
+  revalidatePath(`/${workspace}/issues/${issueId}`);
   return result;
 };
 
 /** Undo false-positive marks, or bring back flags the model dismissed: each counts again. */
 export const countAgainAction = async (
+  workspace: string,
   issueId: string,
   findingIds: string[],
   callIds: string[]
@@ -32,6 +34,6 @@ export const countAgainAction = async (
     body: { finding_ids: findingIds, call_ids: callIds },
   });
   const { response: _, ...result } = apiResponse;
-  revalidatePath(`/issues/${issueId}`);
+  revalidatePath(`/${workspace}/issues/${issueId}`);
   return result;
 };

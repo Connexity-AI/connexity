@@ -16,6 +16,7 @@ import { SpecTab } from '@/components/agents/spec-tab';
 import { TestsTab } from '@/components/agents/tests-tab';
 import { parseTime } from '@/components/calls/format';
 import { Picker } from '@/components/common/picker';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 
 import type {
   AgentPagePublic,
@@ -276,10 +277,11 @@ const TILE = 'flex min-w-0 flex-col gap-2 rounded-xl border border-hairline bg-s
 /** The agent's critical issues; it opens them on the Issues page, on the picked version
  * when there is one. */
 const CriticalTile: FC<{ agent: AgentPagePublic }> = ({ agent }) => {
+  const ws = useWorkspaceId();
   const count = agent.critical_issues ?? 0;
   return (
     <Link
-      href={UrlGenerator.criticalIssues(agent.id, agent.period, agent.version)}
+      href={UrlGenerator.criticalIssues(ws, agent.id, agent.period, agent.version)}
       className={cn(TILE, 'text-ink no-underline hover:bg-wash')}
     >
       <span
@@ -419,6 +421,7 @@ interface Props {
  * Spec and Tests.
  */
 export const AgentView: FC<Props> = ({ agent, tab, issues, spec, tests, children }) => {
+  const ws = useWorkspaceId();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -452,7 +455,7 @@ export const AgentView: FC<Props> = ({ agent, tab, issues, spec, tests, children
       <div className="flex min-h-10 items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-baseline gap-3">
           <Link
-            href={UrlGenerator.agents()}
+            href={UrlGenerator.agents(ws)}
             title="Back to Agents"
             className="-ml-1.5 flex size-8 flex-none items-center justify-center self-center rounded-lg text-ink-secondary no-underline hover:bg-wash"
           >

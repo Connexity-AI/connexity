@@ -69,6 +69,10 @@ Do not add:
 - **Auth** is an HttpOnly cookie JWT (`auth_cookie`). Server code uses `serverFetch`.
   Client code goes through `/api/client-proxy/[...path]`, because the browser cannot
   read the cookie. Do not bypass the proxy or add another auth mechanism.
+- **Workspace pages have the workspace first in their path** (`/<workspace>/calls/<id>`).
+  Build their links with `UrlGenerator`, passing the workspace: `useWorkspaceId()` in
+  client components, the `workspace` route param in pages. `src/proxy.ts` opens the
+  path's workspace; see `docs-internal/agency.md` › Links into a workspace.
 - **Server Components by default.** Add `'use client'` only for interactivity.
 - **Wrap async server components** in `<ErrorBoundarySuspense fallback={<Skeleton />}>`.
 - **Data fetching** follows the `tanstack-streaming` skill.

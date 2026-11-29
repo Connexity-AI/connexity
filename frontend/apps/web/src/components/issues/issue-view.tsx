@@ -22,6 +22,7 @@ import { clock, parseTime, timeLabel } from '@/components/calls/format';
 import { LatencyBar } from '@/components/calls/latency-bar';
 import { lastSeen } from '@/components/issues/issues-view';
 import { NotCounted, notCountedSummary } from '@/components/issues/not-counted';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 import { isErrorApiResult } from '@/utils/api';
 
 import type { IssueHistoryPublic, IssuePagePublic } from '@/client/types.gen';
@@ -141,6 +142,7 @@ const Card: FC<{ title: string; note?: ReactNode; children: ReactNode; flush?: b
 );
 
 const ArchiveButton: FC<{ issueId: string }> = ({ issueId }) => {
+  const ws = useWorkspaceId();
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
   const reasonField = useRef<HTMLTextAreaElement>(null);
@@ -165,7 +167,7 @@ const ArchiveButton: FC<{ issueId: string }> = ({ issueId }) => {
     if (empty || pending) return;
     setFailed(false);
     startTransition(async () => {
-      const result = await archiveIssueAction(issueId, reason.trim(), duration);
+      const result = await archiveIssueAction(ws, issueId, reason.trim(), duration);
       if (isErrorApiResult(result)) {
         setFailed(true);
         return;
@@ -375,6 +377,7 @@ interface Props {
  * spec, tests and confirmation steps.
  */
 export const IssueView: FC<Props> = ({ issue }) => {
+  const ws = useWorkspaceId();
   const archived = issue.state === 'archived' ? issue.archive : null;
   const { found, fixed } = issue.chain;
   const foundHow = issue.found_how ?? 'classifier';
@@ -396,7 +399,7 @@ export const IssueView: FC<Props> = ({ issue }) => {
       <div className="flex min-h-10 items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Link
-            href={UrlGenerator.issues()}
+            href={UrlGenerator.issues(ws)}
             title="Back to Issues"
             className="-ml-1.5 flex size-8 flex-none items-center justify-center rounded-lg text-ink-secondary no-underline hover:bg-wash"
           >
@@ -494,7 +497,7 @@ export const IssueView: FC<Props> = ({ issue }) => {
             detail={
               found ? (
                 <Link
-                  href={UrlGenerator.call(found.call_id)}
+                  href={UrlGenerator.call(ws, found.call_id)}
                   className="text-label text-ink-secondary text-pretty"
                 >
                   {dayLabel(found.at)}
@@ -557,7 +560,7 @@ export const IssueView: FC<Props> = ({ issue }) => {
         {issue.affected_calls.map((call) => (
           <Link
             key={call.call_id}
-            href={UrlGenerator.call(call.call_id, call.moment?.at_seconds)}
+            href={UrlGenerator.call(ws, call.call_id, call.moment?.at_seconds)}
             title={call.moment ? 'Open the call at this moment' : 'Open the call'}
             className={cn(
               'grid items-center gap-4 border-t border-hairline px-6 text-body text-ink no-underline hover:bg-wash',
@@ -645,7 +648,7 @@ export const IssueView: FC<Props> = ({ issue }) => {
         )}
         {issue.tiles.calls_affected > 0 && (
           <Link
-            href={UrlGenerator.issueCalls(issue.id)}
+            href={UrlGenerator.issueCalls(ws, issue.id)}
             className="flex items-center gap-1.5 border-t border-hairline px-6 py-3.5 text-label text-ink-secondary no-underline hover:bg-wash hover:text-ink"
           >
             All {issue.tiles.calls_affected.toLocaleString()}{' '}

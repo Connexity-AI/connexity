@@ -4,7 +4,7 @@ import { UrlGenerator } from '@/common/url-generator/url-generator';
 import { CircleMinus } from 'lucide-react';
 
 import { Brand } from '@/components/common/brand';
-import { NAV_ITEMS } from '@/components/shell/nav-items';
+import { navItems } from '@/components/shell/nav-items';
 import NavLink from '@/components/shell/nav-link';
 import ProfileMenu from '@/components/shell/profile-menu';
 import ReadinessRing from '@/components/shell/readiness-ring';
@@ -31,51 +31,57 @@ export const Sidebar: FC<Props> = ({
   waitingWork,
   readiness,
   balanceLowDays,
-}) => (
-  <aside className="sticky top-0 flex h-screen w-[220px] flex-none flex-col gap-6 border-r border-hairline bg-surface-1 px-3 py-4">
-    <Link href={UrlGenerator.home()} className="px-2 no-underline">
-      <Brand />
-    </Link>
+}) => {
+  // The pages link into the open workspace; with none open, there are none to show.
+  const open = workspaces.find((w) => w.is_open) ?? workspaces[0];
+  return (
+    <aside className="sticky top-0 flex h-screen w-[220px] flex-none flex-col gap-6 border-r border-hairline bg-surface-1 px-3 py-4">
+      <Link href={UrlGenerator.home()} className="px-2 no-underline">
+        <Brand />
+      </Link>
 
-    {NAV_ITEMS.length > 0 && workspaces.length > 0 && (
-      <nav aria-label="Pages" className="flex flex-col gap-0.5">
-        {NAV_ITEMS.map(({ title, url, icon: Icon, counted }) =>
-          counted === 'work' ? (
-            <WorkNavLink
-              key={url}
-              title={title}
-              url={url}
-              icon={<Icon className="size-4 shrink-0" aria-hidden />}
-              waiting={waitingWork}
-            />
-          ) : (
-            <NavLink
-              key={url}
-              title={title}
-              url={url}
-              icon={<Icon className="size-4 shrink-0" aria-hidden />}
-            />
-          )
-        )}
-      </nav>
-    )}
-
-    <div className="mt-auto flex flex-col gap-1 border-t border-hairline pt-3">
-      {readiness !== undefined && readiness < 100 && <ReadinessRing percent={readiness} />}
-      {balanceLowDays !== undefined && (
-        <Link
-          href={UrlGenerator.agency('billing')}
-          className="flex h-8 items-center gap-2.5 rounded-md px-3 text-label text-ink no-underline hover:bg-wash"
-        >
-          <CircleMinus className="size-4 flex-none text-ink-secondary" aria-hidden />
-          <span className="tabular-nums">
-            Balance low · {balanceLowDays === 1 ? '1 day left' : `${balanceLowDays} days left`}
-          </span>
-        </Link>
+      {open && (
+        <nav aria-label="Pages" className="flex flex-col gap-0.5">
+          {navItems(open.id).map(({ title, url, icon: Icon, counted }) =>
+            counted === 'work' ? (
+              <WorkNavLink
+                key={url}
+                title={title}
+                url={url}
+                icon={<Icon className="size-4 shrink-0" aria-hidden />}
+                waiting={waitingWork}
+              />
+            ) : (
+              <NavLink
+                key={url}
+                title={title}
+                url={url}
+                icon={<Icon className="size-4 shrink-0" aria-hidden />}
+              />
+            )
+          )}
+        </nav>
       )}
-      <ProfileMenu name={user.full_name?.trim() || user.email} workspaces={workspaces} />
-    </div>
-  </aside>
-);
+
+      <div className="mt-auto flex flex-col gap-1 border-t border-hairline pt-3">
+        {readiness !== undefined && readiness < 100 && open && (
+          <ReadinessRing workspace={open.id} percent={readiness} />
+        )}
+        {balanceLowDays !== undefined && (
+          <Link
+            href={UrlGenerator.agency('billing')}
+            className="flex h-8 items-center gap-2.5 rounded-md px-3 text-label text-ink no-underline hover:bg-wash"
+          >
+            <CircleMinus className="size-4 flex-none text-ink-secondary" aria-hidden />
+            <span className="tabular-nums">
+              Balance low · {balanceLowDays === 1 ? '1 day left' : `${balanceLowDays} days left`}
+            </span>
+          </Link>
+        )}
+        <ProfileMenu name={user.full_name?.trim() || user.email} workspaces={workspaces} />
+      </div>
+    </aside>
+  );
+};
 
 export default Sidebar;

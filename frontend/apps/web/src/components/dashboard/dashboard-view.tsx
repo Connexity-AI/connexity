@@ -19,6 +19,8 @@ import {
 
 import { cn } from '@workspace/ui/lib/utils';
 
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
+
 import type { DashboardArea, DashboardPublic } from '@/client/types.gen';
 import type { FC, ReactNode, RefObject } from 'react';
 
@@ -278,6 +280,7 @@ const AreaRow: FC<{
   period: string;
   agent: string | null | undefined;
 }> = ({ area, first, period, agent }) => {
+  const ws = useWorkspaceId();
   const status = STATUS[area.status];
   const Icon = status.icon;
   const links = area.status === 'critical' || area.status === 'warning';
@@ -322,7 +325,10 @@ const AreaRow: FC<{
     first && 'md:border-t-0'
   );
   return links ? (
-    <Link href={UrlGenerator.issuesInArea(area.key, { period, agent })} className={cn(className, 'hover:bg-wash')}>
+    <Link
+      href={UrlGenerator.issuesInArea(ws, area.key, { period, agent })}
+      className={cn(className, 'hover:bg-wash')}
+    >
       {body}
     </Link>
   ) : (
@@ -332,10 +338,11 @@ const AreaRow: FC<{
 
 /** The Dashboard. Every number comes from the backend; nothing here is sample data. */
 export const DashboardView: FC<{ dashboard: DashboardPublic }> = ({ dashboard }) => {
+  const ws = useWorkspaceId();
   const router = useRouter();
   const go = (changes: { period?: string; agent?: string | null }) =>
     router.push(
-      UrlGenerator.dashboard({
+      UrlGenerator.dashboard(ws, {
         period: changes.period ?? dashboard.period,
         agent:
           changes.agent === null ? undefined : (changes.agent ?? dashboard.agent_id ?? undefined),

@@ -21,6 +21,7 @@ import { cn } from '@workspace/ui/lib/utils';
 
 import { clock, shortDuration, timeLabel } from '@/components/calls/format';
 import { LatencyBar } from '@/components/calls/latency-bar';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 
 import type {
   CallScreenEntry,
@@ -264,6 +265,7 @@ interface Props {
 
 /** A single call (designs/screens/Connexity Call.dc.html). Read only. */
 export const CallView: FC<Props> = ({ call, recordingUrl, startAt }) => {
+  const ws = useWorkspaceId();
   const audio = useRef<HTMLAudioElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const [t, setT] = useState(0);
@@ -412,7 +414,7 @@ export const CallView: FC<Props> = ({ call, recordingUrl, startAt }) => {
     <div className="flex max-w-[1120px] min-w-[880px] flex-col gap-6">
       <div className="flex min-h-10 flex-wrap items-center gap-3">
         <Link
-          href={UrlGenerator.calls()}
+          href={UrlGenerator.calls(ws)}
           title="Back to Calls"
           className="-ml-1.5 flex size-8 flex-none items-center justify-center rounded-lg text-ink-secondary no-underline hover:bg-wash"
         >
@@ -577,7 +579,9 @@ export const CallView: FC<Props> = ({ call, recordingUrl, startAt }) => {
               <div className="flex min-w-0 flex-col gap-2 pb-2">
                 <Link
                   href={
-                    finding.issue_id ? UrlGenerator.issue(finding.issue_id) : UrlGenerator.issues()
+                    finding.issue_id
+                      ? UrlGenerator.issue(ws, finding.issue_id)
+                      : UrlGenerator.issues(ws)
                   }
                   title="Open the issue"
                   className="grid grid-cols-[16px_minmax(0,1fr)] items-center gap-3 text-left text-ink no-underline"
@@ -623,7 +627,9 @@ export const CallView: FC<Props> = ({ call, recordingUrl, startAt }) => {
               )}
               <Link
                 href={
-                  finding.issue_id ? UrlGenerator.issue(finding.issue_id) : UrlGenerator.issues()
+                  finding.issue_id
+                    ? UrlGenerator.issue(ws, finding.issue_id)
+                    : UrlGenerator.issues(ws)
                 }
                 title="Open the issue"
                 className="grid grid-cols-[16px_minmax(0,1fr)] items-center gap-3 text-left text-ink no-underline"
