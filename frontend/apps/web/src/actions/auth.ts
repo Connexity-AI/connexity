@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { UrlGenerator } from '@/common/url-generator/url-generator';
 
+import { sessionCookie } from '@/lib/session';
 import { InvitesService, LoginService, PasswordResetService, UsersService } from '@/client/sdk.gen';
 import { isErrorApiResult, isSuccessApiResult } from '@/utils/api';
 import { getApiErrorMessage } from '@/utils/error';
@@ -19,16 +20,7 @@ export const setSessionCookie = async (accessToken: string, expires: number): Pr
   const { NODE_ENV } = getPublicEnv();
   const cookieStore = await cookies();
 
-  cookieStore.set({
-    name: AUTH_COOKIE,
-    value: accessToken,
-    expires: new Date(Number(expires) * 1000),
-    httpOnly: true,
-    secure: NODE_ENV === 'production',
-    path: '/',
-    sameSite: 'lax',
-    domain: undefined,
-  });
+  cookieStore.set(sessionCookie(accessToken, expires, NODE_ENV === 'production'));
 };
 
 export const loginAction = async (body: BodyLoginLoginAccessToken): Promise<ApiResult> => {

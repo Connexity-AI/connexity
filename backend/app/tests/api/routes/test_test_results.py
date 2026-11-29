@@ -230,7 +230,7 @@ def test_a_full_run_decides_the_verdict_and_a_set_never_does(
 
     detail = _runs(client, user, agent, run_id=failed).json()
     call = detail["data"]["run"]["calls"][0]
-    assert call["url"].endswith(f"/calls/{call['id']}")
+    assert call["url"].endswith(f"/{user.company_id}/calls/{call['id']}")
     assert any("version 15" in s for s in detail["next_steps"])
 
     # The simulated call opens on the call screen, judged and failed.

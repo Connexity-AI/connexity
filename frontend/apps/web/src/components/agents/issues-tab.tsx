@@ -10,6 +10,7 @@ import { cn } from '@workspace/ui/lib/utils';
 
 import { parseTime } from '@/components/calls/format';
 import { SeverityLabel } from '@/components/issues/issues-view';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 
 import type { IssueListPublic } from '@/client/types.gen';
 import type { FC } from 'react';
@@ -35,6 +36,7 @@ interface Props {
  * opens its issue.
  */
 export const IssuesTab: FC<Props> = ({ issues }) => {
+  const ws = useWorkspaceId();
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const open = issues.tiles.open;
   return (
@@ -89,7 +91,7 @@ export const IssuesTab: FC<Props> = ({ issues }) => {
                     {group.issues.map((issue) => (
                       <Link
                         key={issue.id}
-                        href={UrlGenerator.issue(issue.id)}
+                        href={UrlGenerator.issue(ws, issue.id)}
                         title="Open the issue"
                         className={cn(
                           'grid min-h-11 items-center gap-4 px-6 text-body text-ink no-underline hover:bg-wash',

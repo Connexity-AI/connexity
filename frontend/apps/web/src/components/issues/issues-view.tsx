@@ -21,6 +21,7 @@ import { cn } from '@workspace/ui/lib/utils';
 
 import { parseTime } from '@/components/calls/format';
 import { Picker } from '@/components/common/picker';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 
 import type { IssueGroupPublic, IssueListItemPublic, IssueListPublic } from '@/client/types.gen';
 import type { FC } from 'react';
@@ -104,71 +105,74 @@ const Group: FC<{ group: IssueGroupPublic; expanded: boolean; onToggle: () => vo
   group,
   expanded,
   onToggle,
-}) => (
-  <div className="border-t border-hairline">
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={expanded}
-      className="flex min-h-12 w-full cursor-pointer select-none items-center gap-2 border-0 bg-transparent px-6 text-left text-body text-ink hover:bg-wash"
-    >
-      <span className="flex flex-none text-ink-secondary">
-        {expanded ? (
-          <ChevronDown className="size-4" aria-hidden />
-        ) : (
-          <ChevronRight className="size-4" aria-hidden />
-        )}
-      </span>
-      <span>{group.category.label}</span>
-      <span className="text-label text-ink-secondary">
-        {count(group.issue_count, 'issue', 'issues')} ·{' '}
-        {count(group.calls_affected, 'call', 'calls')}
-      </span>
-      {group.critical > 0 && (
-        <span className="inline-flex h-[22px] flex-none items-center gap-1 rounded-md bg-critical-bg px-1.5 text-label font-medium text-critical">
-          <OctagonAlert className="size-3.5" aria-hidden />
-          {group.critical} critical
+}) => {
+  const ws = useWorkspaceId();
+  return (
+    <div className="border-t border-hairline">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className="flex min-h-12 w-full cursor-pointer select-none items-center gap-2 border-0 bg-transparent px-6 text-left text-body text-ink hover:bg-wash"
+      >
+        <span className="flex flex-none text-ink-secondary">
+          {expanded ? (
+            <ChevronDown className="size-4" aria-hidden />
+          ) : (
+            <ChevronRight className="size-4" aria-hidden />
+          )}
         </span>
-      )}
-    </button>
-    {expanded && (
-      <div className="pb-2">
-        {group.issues.map((issue) => (
-          <Link
-            key={issue.id}
-            href={UrlGenerator.issue(issue.id)}
-            title="Open the issue"
-            className={cn(
-              'grid min-h-11 items-center gap-4 pr-6 pl-12 text-body text-ink no-underline hover:bg-wash',
-              COLUMNS
-            )}
-          >
-            <span className="flex flex-col py-2.5">
-              <span className="text-pretty">{issue.title}</span>
-              {issue.check_type === SPEC_RULE_BROKEN && (
-                <span className="text-label text-ink-muted">Spec rule broken</span>
+        <span>{group.category.label}</span>
+        <span className="text-label text-ink-secondary">
+          {count(group.issue_count, 'issue', 'issues')} ·{' '}
+          {count(group.calls_affected, 'call', 'calls')}
+        </span>
+        {group.critical > 0 && (
+          <span className="inline-flex h-[22px] flex-none items-center gap-1 rounded-md bg-critical-bg px-1.5 text-label font-medium text-critical">
+            <OctagonAlert className="size-3.5" aria-hidden />
+            {group.critical} critical
+          </span>
+        )}
+      </button>
+      {expanded && (
+        <div className="pb-2">
+          {group.issues.map((issue) => (
+            <Link
+              key={issue.id}
+              href={UrlGenerator.issue(ws, issue.id)}
+              title="Open the issue"
+              className={cn(
+                'grid min-h-11 items-center gap-4 pr-6 pl-12 text-body text-ink no-underline hover:bg-wash',
+                COLUMNS
               )}
-            </span>
-            <span className="truncate text-label text-ink-secondary">{issue.agent_name}</span>
-            <span className="flex">
-              <SeverityLabel severity={issue.severity} />
-            </span>
-            <span className="whitespace-nowrap text-label">
-              {count(issue.calls_affected, 'call', 'calls')}
-              {share(issue) && <span className="text-ink-muted"> · {share(issue)}</span>}
-            </span>
-            <span className="flex text-label">
-              <StatusLabel issue={issue} />
-            </span>
-            <span className="whitespace-nowrap text-label text-ink-secondary">
-              {lastSeen(issue.last_seen_at)}
-            </span>
-          </Link>
-        ))}
-      </div>
-    )}
-  </div>
-);
+            >
+              <span className="flex flex-col py-2.5">
+                <span className="text-pretty">{issue.title}</span>
+                {issue.check_type === SPEC_RULE_BROKEN && (
+                  <span className="text-label text-ink-muted">Spec rule broken</span>
+                )}
+              </span>
+              <span className="truncate text-label text-ink-secondary">{issue.agent_name}</span>
+              <span className="flex">
+                <SeverityLabel severity={issue.severity} />
+              </span>
+              <span className="whitespace-nowrap text-label">
+                {count(issue.calls_affected, 'call', 'calls')}
+                {share(issue) && <span className="text-ink-muted"> · {share(issue)}</span>}
+              </span>
+              <span className="flex text-label">
+                <StatusLabel issue={issue} />
+              </span>
+              <span className="whitespace-nowrap text-label text-ink-secondary">
+                {lastSeen(issue.last_seen_at)}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface Props {
   issues: IssueListPublic;

@@ -9,71 +9,87 @@ export class UrlGenerator {
     return '/' as Route;
   }
 
+  // ── One workspace ──
+  // Every page of a workspace has the workspace first in its path, so a link opens in
+  // the workspace it is about (plans/2026-11-29-link-opens-workspace.md).
+
   /** Work; with an agent, its question cards open under its waiting row. */
-  static work(answerAgentId?: string) {
-    return (answerAgentId ? `/work/?answer=${answerAgentId}` : '/work/') as Route;
+  static work(workspace: string, answerAgentId?: string) {
+    const answer = answerAgentId ? `?answer=${answerAgentId}` : '';
+    return `/${workspace}/work/${answer}` as Route;
   }
 
-  static agents() {
-    return '/agents/' as Route;
+  static agents(workspace: string) {
+    return `/${workspace}/agents/` as Route;
   }
 
-  static agent(id: string) {
-    return `/agents/${id}/` as Route;
+  static agent(workspace: string, id: string) {
+    return `/${workspace}/agents/${id}/` as Route;
   }
 
   /** One tab of an agent's page, as Work's Done rows link. */
-  static agentTab(id: string, tab: 'spec' | 'tests' | 'calls' | 'issues') {
-    return `/agents/${id}/?tab=${tab}` as Route;
+  static agentTab(workspace: string, id: string, tab: 'spec' | 'tests' | 'calls' | 'issues') {
+    return `/${workspace}/agents/${id}/?tab=${tab}` as Route;
   }
 
-  static calls() {
-    return '/calls/' as Route;
+  static calls(workspace: string) {
+    return `/${workspace}/calls/` as Route;
   }
 
-  static call(id: string, atSeconds?: number) {
+  static call(workspace: string, id: string, atSeconds?: number) {
     const at = atSeconds != null ? `?t=${Math.floor(atSeconds)}` : '';
-    return `/calls/${id}/${at}` as Route;
+    return `/${workspace}/calls/${id}/${at}` as Route;
   }
 
-  static issues() {
-    return '/issues/' as Route;
+  static issues(workspace: string) {
+    return `/${workspace}/issues/` as Route;
   }
 
   /** Issues of one area (a category key) over the same period and agent, as the
    * Dashboard's area rows link. */
-  static issuesInArea(category: string, options?: { period?: string; agent?: string | null }) {
+  static issuesInArea(
+    workspace: string,
+    category: string,
+    options?: { period?: string; agent?: string | null }
+  ) {
     const query = new URLSearchParams({ category });
     if (options?.period) query.set('period', options.period);
     if (options?.agent) query.set('agent', options.agent);
-    return `/issues/?${query.toString()}` as Route;
+    return `/${workspace}/issues/?${query.toString()}` as Route;
   }
 
   /** One agent's open critical issues over a period (on one version when given), as the
    * Agents list and the agent Overview link their critical count. */
-  static criticalIssues(agent: string, period?: string, version?: string | null) {
+  static criticalIssues(
+    workspace: string,
+    agent: string,
+    period?: string,
+    version?: string | null
+  ) {
     const query = new URLSearchParams({ agent, severity: 'critical' });
     if (period && period !== '30d') query.set('period', period);
     if (version) query.set('version', version);
-    return `/issues/?${query.toString()}` as Route;
+    return `/${workspace}/issues/?${query.toString()}` as Route;
   }
 
   /** The Dashboard, for all agents or one, over a period. */
-  static dashboard(options?: { period?: string; agent?: string }) {
+  static dashboard(workspace: string, options?: { period?: string; agent?: string }) {
     const query = new URLSearchParams();
     if (options?.period && options.period !== '30d') query.set('period', options.period);
     if (options?.agent) query.set('agent', options.agent);
     const tail = query.toString();
-    return (tail ? `/dashboard/?${tail}` : '/dashboard/') as Route;
+    return `/${workspace}/dashboard/${tail ? `?${tail}` : ''}` as Route;
   }
 
-  static issue(id: string) {
-    return `/issues/${id}/` as Route;
+  static issue(workspace: string, id: string) {
+    return `/${workspace}/issues/${id}/` as Route;
   }
 
-  static issueCalls(id: string) {
-    return `/calls/?issue=${id}` as Route;
+  static issueCalls(workspace: string, id: string) {
+    return `/${workspace}/calls/?issue=${id}` as Route;
   }
+
+  // ── Outside a workspace ──
 
   static account() {
     return '/account/' as Route;

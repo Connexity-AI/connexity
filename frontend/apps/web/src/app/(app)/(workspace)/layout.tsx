@@ -1,5 +1,5 @@
+import { readWorkspaces } from '@/lib/workspaces';
 import { NoWorkspaces } from '@/components/shell/no-workspaces';
-import { WorkspacesService } from '@/client/sdk.gen';
 
 import type { FC, ReactNode } from 'react';
 
@@ -15,11 +15,10 @@ interface Props {
  * The empty state shows only when the list was read and is empty. A read that failed
  * is an error like any other, never an invitation to create a workspace.
  */
-const WorkspaceLayout: FC<Props> = async ({ children }) => {
-  const { data: workspaces } = await WorkspacesService.listWorkspaces();
-  if (!workspaces) throw new Error('The workspaces could not be loaded.');
+const WorkspacesLayout: FC<Props> = async ({ children }) => {
+  const workspaces = await readWorkspaces();
   if (workspaces.length === 0) return <NoWorkspaces />;
   return children;
 };
 
-export default WorkspaceLayout;
+export default WorkspacesLayout;

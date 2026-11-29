@@ -119,7 +119,9 @@ def test_questions_then_a_confirmed_batch_complete_onboarding(
     assert answered.status_code == 200, answered.text
     body = answered.json()
     ready = body["next_steps"][0]
-    assert 'Your dashboard is ready"' in ready and "/dashboard" in ready
+    assert (
+        'Your dashboard is ready"' in ready and f"/{user.company_id}/dashboard" in ready
+    )
     assert _completed_at(db, user) is not None
     stored = db.get(Clarification, change)
     assert stored is not None and stored.answer_proposed is True

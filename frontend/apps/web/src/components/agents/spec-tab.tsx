@@ -20,6 +20,7 @@ import { cn } from '@workspace/ui/lib/utils';
 
 import { parseTime } from '@/components/calls/format';
 import { Picker } from '@/components/common/picker';
+import { useWorkspaceId } from '@/hooks/use-workspace-id';
 
 import type { SpecGroupPublic, SpecPublic, SpecRulePublic } from '@/client/types.gen';
 import type { Route } from 'next';
@@ -263,6 +264,7 @@ interface Props {
  * read only. The open-clarifications tile and "In conflict" open the questions on Work.
  */
 export const SpecTab: FC<Props> = ({ spec, liveSince, onCompare }) => {
+  const ws = useWorkspaceId();
   const [changesOnly, setChangesOnly] = useState(false);
   const version = spec.spec;
 
@@ -323,7 +325,7 @@ export const SpecTab: FC<Props> = ({ spec, liveSince, onCompare }) => {
             severity={conflicts > 0 ? 'warning' : undefined}
           />
           <Link
-            href={UrlGenerator.work(spec.agent_id)}
+            href={UrlGenerator.work(ws, spec.agent_id)}
             title="Answer on Work"
             className="rounded-xl text-ink no-underline hover:opacity-90"
           >
@@ -402,7 +404,7 @@ export const SpecTab: FC<Props> = ({ spec, liveSince, onCompare }) => {
             key={group.category}
             group={group}
             changesOnly={changesOnly}
-            questionsHref={UrlGenerator.work(spec.agent_id)}
+            questionsHref={UrlGenerator.work(ws, spec.agent_id)}
           />
         ))}
       </section>

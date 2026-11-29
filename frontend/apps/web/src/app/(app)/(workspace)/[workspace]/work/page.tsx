@@ -1,11 +1,12 @@
 import { Suspense } from 'react';
+
 import { dehydrate } from '@tanstack/react-query';
 
+import getQueryClient from '@/lib/react-query/getQueryClient';
 import ErrorBoundarySuspense from '@/components/common/error-boundary-suspense';
 import { HydrateProvider } from '@/components/common/hydrate-provider';
-import { WorkView } from '@/components/work/work-view';
 import { workQuery } from '@/components/work/work-query';
-import getQueryClient from '@/lib/react-query/getQueryClient';
+import { WorkView } from '@/components/work/work-view';
 
 import type { FC } from 'react';
 
