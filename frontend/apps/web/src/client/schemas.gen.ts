@@ -1365,305 +1365,6 @@ export const Body_login_login_access_tokenSchema = {
   title: 'Body_login-login_access_token',
 } as const;
 
-export const Body_oauth_authorize_allowSchema = {
-  properties: {
-    response_type: {
-      type: 'string',
-      title: 'Response Type',
-    },
-    client_id: {
-      type: 'string',
-      title: 'Client Id',
-    },
-    redirect_uri: {
-      type: 'string',
-      title: 'Redirect Uri',
-    },
-    code_challenge: {
-      type: 'string',
-      title: 'Code Challenge',
-    },
-    code_challenge_method: {
-      type: 'string',
-      title: 'Code Challenge Method',
-    },
-    scope: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Scope',
-    },
-    state: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'State',
-    },
-    resource: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Resource',
-    },
-  },
-  type: 'object',
-  required: [
-    'response_type',
-    'client_id',
-    'redirect_uri',
-    'code_challenge',
-    'code_challenge_method',
-  ],
-  title: 'Body_oauth-authorize_allow',
-} as const;
-
-export const Body_oauth_authorize_cancelSchema = {
-  properties: {
-    response_type: {
-      type: 'string',
-      title: 'Response Type',
-    },
-    client_id: {
-      type: 'string',
-      title: 'Client Id',
-    },
-    redirect_uri: {
-      type: 'string',
-      title: 'Redirect Uri',
-    },
-    code_challenge: {
-      type: 'string',
-      title: 'Code Challenge',
-    },
-    code_challenge_method: {
-      type: 'string',
-      title: 'Code Challenge Method',
-    },
-    scope: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Scope',
-    },
-    state: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'State',
-    },
-    resource: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Resource',
-    },
-  },
-  type: 'object',
-  required: [
-    'response_type',
-    'client_id',
-    'redirect_uri',
-    'code_challenge',
-    'code_challenge_method',
-  ],
-  title: 'Body_oauth-authorize_cancel',
-} as const;
-
-export const Body_oauth_authorize_confirmSchema = {
-  properties: {
-    response_type: {
-      type: 'string',
-      title: 'Response Type',
-    },
-    client_id: {
-      type: 'string',
-      title: 'Client Id',
-    },
-    redirect_uri: {
-      type: 'string',
-      title: 'Redirect Uri',
-    },
-    code_challenge: {
-      type: 'string',
-      title: 'Code Challenge',
-    },
-    code_challenge_method: {
-      type: 'string',
-      title: 'Code Challenge Method',
-    },
-    email: {
-      type: 'string',
-      title: 'Email',
-      default: '',
-    },
-    password: {
-      type: 'string',
-      title: 'Password',
-      default: '',
-    },
-    scope: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Scope',
-    },
-    state: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'State',
-    },
-    resource: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Resource',
-    },
-  },
-  type: 'object',
-  required: [
-    'response_type',
-    'client_id',
-    'redirect_uri',
-    'code_challenge',
-    'code_challenge_method',
-  ],
-  title: 'Body_oauth-authorize_confirm',
-} as const;
-
-export const Body_oauth_authorize_signup_confirmSchema = {
-  properties: {
-    response_type: {
-      type: 'string',
-      title: 'Response Type',
-    },
-    client_id: {
-      type: 'string',
-      title: 'Client Id',
-    },
-    redirect_uri: {
-      type: 'string',
-      title: 'Redirect Uri',
-    },
-    code_challenge: {
-      type: 'string',
-      title: 'Code Challenge',
-    },
-    code_challenge_method: {
-      type: 'string',
-      title: 'Code Challenge Method',
-    },
-    email: {
-      type: 'string',
-      title: 'Email',
-      default: '',
-    },
-    password: {
-      type: 'string',
-      title: 'Password',
-      default: '',
-    },
-    full_name: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Full Name',
-    },
-    scope: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Scope',
-    },
-    state: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'State',
-    },
-    resource: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Resource',
-    },
-  },
-  type: 'object',
-  required: [
-    'response_type',
-    'client_id',
-    'redirect_uri',
-    'code_challenge',
-    'code_challenge_method',
-  ],
-  title: 'Body_oauth-authorize_signup_confirm',
-} as const;
-
 export const Body_oauth_tokenSchema = {
   properties: {
     grant_type: {
@@ -3451,6 +3152,98 @@ export const ComponentVersionSummarySchema = {
   type: 'object',
   required: ['id', 'kind', 'name', 'ref', 'version', 'fingerprint', 'first_seen_at'],
   title: 'ComponentVersionSummary',
+} as const;
+
+export const ConnectionAnswerSchema = {
+  properties: {
+    return_to: {
+      type: 'string',
+      title: 'Return To',
+      description: "The assistant's own callback address, where the person goes next",
+    },
+  },
+  type: 'object',
+  required: ['return_to'],
+  title: 'ConnectionAnswer',
+} as const;
+
+export const ConnectionRequestSchema = {
+  properties: {
+    response_type: {
+      type: 'string',
+      title: 'Response Type',
+      default: '',
+    },
+    client_id: {
+      type: 'string',
+      title: 'Client Id',
+      default: '',
+    },
+    redirect_uri: {
+      type: 'string',
+      title: 'Redirect Uri',
+      default: '',
+    },
+    code_challenge: {
+      type: 'string',
+      title: 'Code Challenge',
+      default: '',
+    },
+    code_challenge_method: {
+      type: 'string',
+      title: 'Code Challenge Method',
+      default: '',
+    },
+    scope: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Scope',
+    },
+    state: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'State',
+    },
+    resource: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Resource',
+    },
+  },
+  type: 'object',
+  title: 'ConnectionRequest',
+  description: 'What an assistant sends to `/oauth/authorize`.',
+} as const;
+
+export const ConnectionRequestPublicSchema = {
+  properties: {
+    assistant: {
+      type: 'string',
+      title: 'Assistant',
+      description: 'The name of the assistant that asks',
+    },
+  },
+  type: 'object',
+  required: ['assistant'],
+  title: 'ConnectionRequestPublic',
 } as const;
 
 export const CountAgainRequestSchema = {
@@ -11241,6 +11034,21 @@ export const PasswordResetNewSchema = {
   title: 'PasswordResetNew',
 } as const;
 
+export const PersonalAccessTokenCreateSchema = {
+  properties: {
+    name: {
+      type: 'string',
+      maxLength: 60,
+      minLength: 1,
+      title: 'Name',
+      description: 'What the person calls it, to tell their tokens apart',
+    },
+  },
+  type: 'object',
+  required: ['name'],
+  title: 'PersonalAccessTokenCreate',
+} as const;
+
 export const PersonalAccessTokenCreatedSchema = {
   properties: {
     id: {
@@ -11342,9 +11150,19 @@ export const PersonalAccessTokensPublicSchema = {
       type: 'integer',
       title: 'Count',
     },
+    can_create: {
+      type: 'boolean',
+      title: 'Can Create',
+      description: 'Whether this Connexity has an MCP address to connect to',
+    },
+    suggested_name: {
+      type: 'string',
+      title: 'Suggested Name',
+      description: "A name none of the person's working tokens has",
+    },
   },
   type: 'object',
-  required: ['data', 'count'],
+  required: ['data', 'count', 'can_create', 'suggested_name'],
   title: 'PersonalAccessTokensPublic',
 } as const;
 

@@ -1,12 +1,15 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Annotated
 
+from pydantic import StringConstraints
 from sqlalchemy import DateTime, text
 from sqlmodel import Field, SQLModel
 
 PERSONAL_ACCESS_TOKEN_PREFIX = "cxp_"
 PERSONAL_ACCESS_TOKEN_VISIBLE_CHARS = 12
 CLAUDE_CODE_TOKEN_NAME = "Claude Code"
+PERSONAL_ACCESS_TOKEN_NAME_MAX_LENGTH = 60
 
 
 class PersonalAccessToken(SQLModel, table=True):
@@ -55,6 +58,23 @@ class PersonalAccessTokenPublic(SQLModel):
 class PersonalAccessTokensPublic(SQLModel):
     data: list[PersonalAccessTokenPublic]
     count: int
+    can_create: bool = Field(
+        description="Whether this Connexity has an MCP address to connect to"
+    )
+    suggested_name: str = Field(
+        description="A name none of the person's working tokens has"
+    )
+
+
+class PersonalAccessTokenCreate(SQLModel):
+    name: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=1,
+            max_length=PERSONAL_ACCESS_TOKEN_NAME_MAX_LENGTH,
+        ),
+    ] = Field(description="What the person calls it, to tell their tokens apart")
 
 
 class PersonalAccessTokenCreated(PersonalAccessTokenPublic):

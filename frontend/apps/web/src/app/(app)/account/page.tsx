@@ -1,4 +1,3 @@
-import { listWorkspaces } from '@/actions/workspaces';
 import { AssistantAccess } from '@/components/account/assistant-access';
 import ErrorBoundarySuspense from '@/components/common/error-boundary-suspense';
 import { TokensService } from '@/client/sdk.gen';
@@ -6,13 +5,16 @@ import { TokensService } from '@/client/sdk.gen';
 import type { FC } from 'react';
 
 const AssistantAccessSection: FC = async () => {
-  const [result, workspaces] = await Promise.all([
-    TokensService.listPersonalAccessTokens(),
-    listWorkspaces(),
-  ]);
+  const result = await TokensService.listPersonalAccessTokens();
   if (!result.data) throw new Error('Assistant access could not be loaded.');
 
-  return <AssistantAccess tokens={result.data.data} workspaceCount={workspaces.length} />;
+  return (
+    <AssistantAccess
+      tokens={result.data.data}
+      canCreate={result.data.can_create}
+      suggestedName={result.data.suggested_name}
+    />
+  );
 };
 
 /**

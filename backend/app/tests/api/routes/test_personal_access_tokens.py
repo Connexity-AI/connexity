@@ -114,6 +114,77 @@ def test_creating_again_keeps_earlier_tokens_working(
     assert _workspaces(client, second["token"]).status_code == 200
 
 
+def _named(client: TestClient, user: User, name: str):
+    return client.post(
+        f"{API}/personal-access-tokens", json={"name": name}, cookies=_web(user)
+    )
+
+
+def test_a_token_takes_the_name_it_is_given(client: TestClient, db: Session) -> None:
+    user = _person(db)
+
+    r = _named(client, user, "  Claude Code, work laptop ")
+
+    assert r.status_code == 201, r.text
+    assert r.json()["name"] == "Claude Code, work laptop"
+    assert [t["name"] for t in _listed(client, user)] == ["Claude Code, work laptop"]
+
+
+def test_tokens_without_a_name_are_numbered(client: TestClient, db: Session) -> None:
+    user = _person(db)
+
+    first, second = _create(client, user), _create(client, user)
+    assert [first["name"], second["name"]] == ["Claude Code", "Claude Code 2"]
+
+    page = client.get(f"{API}/personal-access-tokens", cookies=_web(user)).json()
+    assert page["suggested_name"] == "Claude Code 3"
+    assert page["can_create"] is True
+
+    # A revoked token's name is free again.
+    client.delete(f"{API}/personal-access-tokens/{first['id']}", cookies=_web(user))
+    assert _create(client, user)["name"] == "Claude Code"
+
+
+def test_a_name_in_use_is_refused_in_any_case(client: TestClient, db: Session) -> None:
+    user, other = _person(db), _person(db)
+    assert _named(client, user, "Work laptop").status_code == 201
+
+    taken = _named(client, user, "work LAPTOP")
+
+    assert taken.status_code == 409
+    assert taken.json()["detail"] == "You already have a token with this name."
+    assert len(_listed(client, user)) == 1
+    # Another person's tokens have names of their own.
+    assert _named(client, other, "Work laptop").status_code == 201
+
+
+def test_a_name_has_1_to_60_characters(client: TestClient, db: Session) -> None:
+    user = _person(db)
+
+    for name in ("", "   ", "x" * 61):
+        assert _named(client, user, name).status_code == 422
+    assert _named(client, user, "x" * 60).status_code == 201
+
+
+def test_the_setup_prompt_replaces_an_entry_that_exists(
+    client: TestClient, db: Session
+) -> None:
+    prompt = _create(client, _person(db))["setup_prompt"]
+
+    assert "already exists" in prompt
+    assert "claude mcp remove --scope user connexity" in prompt
+
+
+def test_a_tokens_name_is_the_assistant_people_see(
+    client: TestClient, db: Session
+) -> None:
+    user = _person(db)
+    token = _named(client, user, "Work laptop").json()["token"]
+    assert _workspaces(client, token).status_code == 200
+
+    assert _assistant_step(client, user)[1].startswith("Work laptop")
+
+
 def test_tokens_need_a_signed_in_person(client: TestClient) -> None:
     assert client.post(f"{API}/personal-access-tokens").status_code == 401
     assert client.get(f"{API}/personal-access-tokens").status_code == 401
@@ -130,6 +201,8 @@ def test_without_an_mcp_address_no_token_is_created(
 
     assert r.status_code == 409
     assert crud.list_personal_access_tokens(session=db, user_id=user.id) == []
+    page = client.get(f"{API}/personal-access-tokens", cookies=_web(user)).json()
+    assert page["can_create"] is False
 
 
 def test_revoking_cuts_the_assistant_off(client: TestClient, db: Session) -> None:

@@ -75,7 +75,8 @@ shows no "Forgot password?" and nothing else changes:
 | `SMTP_PASSWORD` | A Resend API key restricted to sending: the secret `connexity-smtp-password` |
 | `EMAILS_FROM_EMAIL`, `EMAILS_FROM_NAME` | `no-reply@mail.connexity.ai`, `Connexity` |
 
-`SITE_URL` is already set; the link in the email is built from it.
+`SITE_URL` is already set; the link in the email is built from it. So is the address of
+the page where a person approves an assistant (`/connect`).
 
 Each secret grants `roles/secretmanager.secretAccessor` to the services' runtime account
 (`731878021100-compute@developer.gserviceaccount.com`) on the secret itself; a new secret

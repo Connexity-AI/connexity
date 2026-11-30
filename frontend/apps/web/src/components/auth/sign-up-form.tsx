@@ -16,7 +16,7 @@ import type { FC, FormEvent } from 'react';
 const PASSWORD_MIN_LENGTH = 8;
 const EMAIL_PATTERN = /.+@.+\..+/;
 
-type SignUpError = 'emailTaken' | 'shortPassword' | 'other' | null;
+type SignUpError = 'emailTaken' | 'invalidEmail' | 'shortPassword' | 'other' | null;
 
 export const SignUpForm: FC = () => {
   const router = useRouter();
@@ -90,7 +90,9 @@ export const SignUpForm: FC = () => {
           error={error === 'shortPassword' && 'Use at least 8 characters.'}
         />
         <div className="flex flex-col gap-2 pt-2">
-          {error === 'other' && <span className="text-label text-critical">{message}</span>}
+          {(error === 'other' || error === 'invalidEmail') && (
+            <span className="text-label text-critical">{message}</span>
+          )}
           <Button type="submit" className="h-10 w-full" disabled={isPending}>
             Create account
           </Button>

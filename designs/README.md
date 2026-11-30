@@ -41,6 +41,7 @@ screen looks, the exported page wins over the prompts that produced it.
 | `Connexity Workspaces.dc.html` | Agency settings › Workspaces in every state: the table, the delete dialog, deleting, done, failed, the last workspace and the email, on one canvas (`19-delete-workspace.md`) | Delete workspace data |
 | `Connexity Workspace Deleting.dc.html` | The full page for a person whose open workspace was deleted | Delete workspace data |
 | `Connexity Settings.dc.html` | Workspace settings | Milestones 7, 8 and 10 |
+| `Connexity Assistant Connect.dc.html` | Every state of connecting an assistant: the page it opens, Connect assistant on Work, Create token in Account ([`30-connect-assistant.md`](./30-connect-assistant.md); export of 2026-11-30) | Built with 102.572 |
 | `Connexity Account.dc.html`, `Connexity Agency.dc.html` | Personal settings, agency settings and billing | Milestone 9 |
 | `Connexity Home.dc.html` | Dashboard (was Home) | Milestone 10 |
 | `Connexity Roadmap.dc.html` | Replaced by Work; the zoomed-out roadmap is parked until after the demo | Superseded |

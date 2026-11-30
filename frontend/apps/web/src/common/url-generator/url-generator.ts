@@ -119,6 +119,11 @@ export class UrlGenerator {
     return '/forgot-password/' as Route;
   }
 
+  /** The page an assistant opens, with its request as the query. */
+  static connect(query: string) {
+    return `/connect/?${query}` as Route;
+  }
+
   // ── API ──
 
   static apiClientProxy() {

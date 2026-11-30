@@ -19,6 +19,7 @@ import {
   Lock,
   Pause,
   Phone,
+  Plus,
   RotateCw,
   Siren,
   Wrench,
@@ -357,26 +358,43 @@ const Row: FC<RowProps> = ({ task, lit, dimmed, selected, onOpen, onHover, drag 
   );
 };
 
-/** "Show how": connecting an assistant (designs/16-work.md, frame 1). */
-const ConnectHelp: FC<{ mcpUrl?: string | null }> = ({ mcpUrl }) => (
-  <div className="flex flex-col gap-3">
-    <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-body text-ink">
-      <li>Copy the Connexity MCP address.</li>
-      <li>Add it to Claude Code or another assistant.</li>
-      <li>Sign in when your assistant asks.</li>
-    </ol>
-    {mcpUrl ? (
-      <ConnectAssistant mcpUrl={mcpUrl} />
-    ) : (
-      <span className="text-label text-ink-secondary">
-        The MCP address is not configured on this deployment, so there is no way to connect an
-        assistant yet.
-      </span>
-    )}
-    <span className="text-label text-ink-muted">
-      From here on, your assistant does the setup with you.
-    </span>
-  </div>
+/** "Show how" and "Connect assistant": connecting an assistant. */
+const ConnectHelp: FC<{ mcpUrl?: string | null; connectedBefore: boolean }> = ({
+  mcpUrl,
+  connectedBefore,
+}) =>
+  mcpUrl ? (
+    <ConnectAssistant mcpUrl={mcpUrl} connectedBefore={connectedBefore} />
+  ) : (
+    <p className="m-0 text-pretty text-ink-secondary">
+      The MCP address is not configured on this deployment, so there is no way to connect an
+      assistant yet.
+    </p>
+  );
+
+/** "Connect assistant", when no onboarding task stands for it. */
+const ConnectPanel: FC<{
+  mcpUrl?: string | null;
+  connectedBefore: boolean;
+  onClose: () => void;
+}> = ({ mcpUrl, connectedBefore, onClose }) => (
+  <aside
+    aria-label="Connect assistant"
+    className="fixed top-0 right-0 z-20 flex h-screen w-[400px] max-w-full flex-col gap-5 overflow-y-auto border-l border-hairline bg-surface-1 px-6 py-5"
+  >
+    <div className="flex items-center justify-end">
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="flex size-8 items-center justify-center rounded-md border-0 bg-transparent text-ink-secondary hover:bg-wash"
+      >
+        <X className="size-4" />
+      </button>
+    </div>
+    <h2 className="m-0 text-title font-medium text-pretty text-ink">Connect assistant</h2>
+    <ConnectHelp mcpUrl={mcpUrl} connectedBefore={connectedBefore} />
+  </aside>
 );
 
 const Group: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
@@ -485,7 +503,7 @@ const Panel: FC<{
           </>
         )}
       </div>
-      {task.key === CONNECT && <ConnectHelp mcpUrl={mcpUrl} />}
+      {task.key === CONNECT && <ConnectHelp mcpUrl={mcpUrl} connectedBefore={false} />}
       <RefList title="Blocks" refs={task.blocks ?? []} onOpen={onOpen} />
       <RefList title="Blocked by" refs={task.blocked_by ?? []} onOpen={onOpen} />
       <div className="flex flex-col gap-2 border-t border-hairline pt-4">
@@ -543,6 +561,7 @@ export const WorkView: FC = () => {
     queryClient.setQueryData(workWaitingKey(ws), work.waiting);
   }, [queryClient, ws, work.waiting]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [doneOpen, setDoneOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
@@ -610,6 +629,17 @@ export const WorkView: FC = () => {
     hover ? [...(hover.blocks ?? []), ...(hover.blocked_by ?? [])].map((ref) => ref.key) : []
   );
   const open = selected ? byKey.get(selected) : undefined;
+  // One panel at a time.
+  const openTask = (key: string) => {
+    setConnecting(false);
+    setSelected(key);
+  };
+  // While the onboarding task stands for connecting, its own panel opens.
+  const openConnect = () => {
+    if (byKey.has(CONNECT)) return openTask(CONNECT);
+    setSelected(null);
+    setConnecting(true);
+  };
 
   const row = (task: WorkTaskPublic) => (
     <Fragment key={task.key}>
@@ -618,7 +648,7 @@ export const WorkView: FC = () => {
         lit={related.has(task.key)}
         dimmed={related.size > 0 && !related.has(task.key) && task.key !== hovered}
         selected={task.key === selected}
-        onOpen={() => setSelected(task.key)}
+        onOpen={() => openTask(task.key)}
         onHover={setHovered}
         drag={
           task.state === 'to_do' && task.kind !== 'incident' && task.key !== CONNECT
@@ -692,7 +722,19 @@ export const WorkView: FC = () => {
     <div className="flex max-w-[960px] flex-col gap-5">
       <PageBar
         title="Work"
-        caption={caption}
+        caption={
+          <span className="flex items-center gap-3">
+            {caption}
+            <button
+              type="button"
+              onClick={openConnect}
+              className="flex h-7 items-center gap-1.5 rounded-sm border border-hairline bg-transparent pr-2.5 pl-2 text-label whitespace-nowrap text-ink-secondary hover:border-border-control hover:bg-wash hover:text-ink"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Connect assistant
+            </button>
+          </span>
+        }
         actions={
           <span className="flex items-center gap-2 text-label text-ink-muted">
             {updatedLabel(dataUpdatedAt, now)}
@@ -790,7 +832,14 @@ export const WorkView: FC = () => {
           task={open}
           mcpUrl={work.mcp_url}
           onClose={() => setSelected(null)}
-          onOpen={(key) => setSelected(key)}
+          onOpen={openTask}
+        />
+      )}
+      {connecting && !open && (
+        <ConnectPanel
+          mcpUrl={work.mcp_url}
+          connectedBefore={Boolean(work.assistant_connected)}
+          onClose={() => setConnecting(false)}
         />
       )}
     </div>

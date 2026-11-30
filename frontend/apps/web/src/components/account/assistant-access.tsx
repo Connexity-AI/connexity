@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from 'react';
 
+import { Button } from '@workspace/ui/components/ui/button';
 import { cn } from '@workspace/ui/lib/utils';
 
 import { revokePersonalAccessTokenAction } from '@/actions/personal-access-tokens';
+import { CreateTokenDialog } from '@/components/account/create-token-dialog';
 import { isErrorApiResult } from '@/utils/api';
 
 import type { PersonalAccessTokenPublic } from '@/client/types.gen';
@@ -12,7 +14,10 @@ import type { FC } from 'react';
 
 interface Props {
   tokens: PersonalAccessTokenPublic[];
-  workspaceCount: number;
+  /** The deployment has an MCP address to connect to. */
+  canCreate: boolean;
+  /** A name none of these tokens has. */
+  suggestedName: string;
 }
 
 /**
@@ -20,11 +25,11 @@ interface Props {
  * Lists the person's personal access tokens; OAuth connections come with the Account
  * feature.
  */
-export const AssistantAccess: FC<Props> = ({ tokens, workspaceCount }) => {
+export const AssistantAccess: FC<Props> = ({ tokens, canCreate, suggestedName }) => {
   const [revoked, setRevoked] = useState<Set<string>>(new Set());
   const [failed, setFailed] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const reach = `Reaches ${workspaceCount} workspace${workspaceCount === 1 ? '' : 's'}`;
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const revoke = (token: PersonalAccessTokenPublic) => {
     setFailed(null);
@@ -40,10 +45,34 @@ export const AssistantAccess: FC<Props> = ({ tokens, workspaceCount }) => {
 
   return (
     <div className="overflow-hidden rounded-xl border border-hairline bg-surface-1">
-      <div className="px-6 py-4 text-pretty text-ink-secondary">
-        Anything your assistant does is recorded as done by your assistant on your behalf. An
-        assistant reaches exactly the workspaces you can access.
+      <div className="flex items-start justify-between gap-6 py-4 pr-4 pl-6">
+        <span className="text-pretty text-ink-secondary">
+          Anything your assistant does is recorded as done by your assistant on your behalf. An
+          assistant reaches exactly the workspaces you can access.
+        </span>
+        {canCreate && (
+          <Button
+            variant="secondary"
+            className="h-8 flex-none text-label"
+            onClick={() => setDialogOpen(true)}
+          >
+            Create token
+          </Button>
+        )}
       </div>
+      {!canCreate && (
+        <div className="border-t border-hairline px-6 py-3.5 text-pretty">
+          The MCP address is not configured on this deployment, so there is no way to connect an
+          assistant yet.
+        </div>
+      )}
+      {tokens.length === 0 && (
+        <div className="flex min-h-[52px] items-center border-t border-hairline px-6 py-3.5 text-pretty text-ink-secondary">
+          {canCreate
+            ? 'No tokens yet. Create one to connect Claude Code with a setup prompt.'
+            : 'No tokens yet.'}
+        </div>
+      )}
       {tokens.map((token) => {
         const gone = revoked.has(token.id);
         return (
@@ -52,10 +81,14 @@ export const AssistantAccess: FC<Props> = ({ tokens, workspaceCount }) => {
             className="flex min-h-[52px] items-center justify-between gap-3 border-t border-hairline pr-4 pl-6"
           >
             <span className="flex flex-col">
-              <span className={cn(gone ? 'text-ink-muted' : 'text-ink')}>{token.name}</span>
-              <span className="text-label text-ink-muted">
-                {gone ? 'No access' : failed === token.id ? 'Could not revoke. Try again.' : reach}
+              <span className={cn('wrap-anywhere', gone ? 'text-ink-muted' : 'text-ink')}>
+                {token.name}
               </span>
+              {failed === token.id && !gone && (
+                <span role="alert" className="text-label text-critical">
+                  Could not revoke. Try again.
+                </span>
+              )}
             </span>
             {gone ? (
               <span className="text-label text-ink-muted">Revoked</span>
@@ -72,6 +105,11 @@ export const AssistantAccess: FC<Props> = ({ tokens, workspaceCount }) => {
           </div>
         );
       })}
+      <CreateTokenDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        suggestedName={suggestedName}
+      />
     </div>
   );
 };

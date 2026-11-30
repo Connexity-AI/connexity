@@ -102,10 +102,15 @@
 
 <sc-if value="{{ onAssist }}" hint-placeholder-val="{{ false }}">
 <div style="background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden">
-<div style="padding:16px 24px;color:var(--ink2);text-wrap:pretty">Anything your assistant does is recorded as done by your assistant on your behalf. An assistant reaches exactly the workspaces you can access.</div>
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:16px 16px 16px 24px">
+<span style="color:var(--ink2);text-wrap:pretty">Anything your assistant does is recorded as done by your assistant on your behalf. An assistant reaches exactly the workspaces you can access.</span>
+<sc-if value="{{ hasMcp }}" hint-placeholder-val="{{ true }}"><button onClick="{{ openCreate }}" style="flex:none;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap" style-hover="background:var(--wash)">Create token</button></sc-if>
+</div>
+<sc-if value="{{ noMcp }}" hint-placeholder-val="{{ false }}"><div style="padding:14px 24px;border-top:1px solid var(--border);text-wrap:pretty">The MCP address is not configured on this deployment, so there is no way to connect an assistant yet.</div></sc-if>
+<sc-if value="{{ noTokens }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;min-height:52px;padding:14px 24px;border-top:1px solid var(--border);color:var(--ink2);text-wrap:pretty">{{ emptyLine }}</div></sc-if>
 <sc-for list="{{ assistants }}" as="a" hint-placeholder-count="2">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px 0 24px;border-top:1px solid var(--border)">
-<span style="display:flex;flex-direction:column"><span style="{{ a.nameStyle }}">{{ a.name }}</span><span style="font-size:13px;line-height:18px;color:var(--ink3)">{{ a.reach }}</span></span>
+<span style="{{ a.nameStyle }}">{{ a.name }}</span>
 <sc-if value="{{ a.live }}"><button onClick="{{ a.revoke }}" style="height:28px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:var(--ink2);font-size:13px;cursor:pointer" style-hover="background:var(--wash);color:var(--ink)">Revoke</button></sc-if>
 <sc-if value="{{ a.gone }}"><span style="font-size:13px;color:var(--ink3)">Revoked</span></sc-if>
 </div>
@@ -147,9 +152,42 @@
 </div>
 </main>
 </div>
+<sc-if value="{{ dlgOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.48);display:flex;justify-content:center;align-items:flex-start;padding:160px 16px 0">
+<div role="dialog" aria-modal="true" aria-labelledby="ct-title" style="width:460px;max-width:100%;background:var(--s2);border:1px solid var(--border);border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.32);display:flex;flex-direction:column">
+<div style="padding:20px 24px 0"><h2 id="ct-title" style="margin:0;font-size:17px;line-height:24px;font-weight:500">Create token</h2></div>
+<sc-if value="{{ dlgForm }}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{ createTok }}" noValidate="{{ true }}" style="margin:0;display:flex;flex-direction:column">
+<div style="padding:16px 24px 20px;display:flex;flex-direction:column;gap:6px">
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;line-height:18px;color:var(--ink2)">Name</span><input value="{{ tokName }}" onChange="{{ onTokName }}" aria-invalid="{{ tokBad }}" style="{{ tokStyle }}"></label>
+<sc-if value="{{ tokHint }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;line-height:18px;color:var(--ink3);text-wrap:pretty">So you can tell your tokens apart, for example Claude Code, work laptop</span></sc-if>
+<sc-if value="{{ tokLong }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">Use 60 characters or fewer.</span></sc-if>
+<sc-if value="{{ tokTaken }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">You already have a token with this name.</span></sc-if>
+</div>
+<sc-if value="{{ createFailed }}" hint-placeholder-val="{{ false }}"><span role="alert" style="padding:0 24px 16px;font-size:13px;line-height:18px;color:var(--crit)">Could not create the token. Try again.</span></sc-if>
+<div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;border-top:1px solid var(--border)">
+<button type="button" onClick="{{ closeCreate }}" style="height:36px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--ink2);font-size:15px;cursor:pointer" style-hover="background:var(--wash);color:var(--ink)">Cancel</button>
+<sc-if value="{{ notCreating }}" hint-placeholder-val="{{ true }}"><button type="submit" disabled="{{ cantCreate }}" style="{{ createStyle }}">Create and copy setup prompt</button></sc-if>
+<sc-if value="{{ creating }}" hint-placeholder-val="{{ false }}"><button type="button" disabled="{{ true }}" aria-busy="true" style="{{ createStyle }}">Creating…</button></sc-if>
+</div>
+</form>
+</sc-if>
+<sc-if value="{{ dlgDone }}" hint-placeholder-val="{{ false }}">
+<div style="padding:16px 24px 20px">
+<sc-if value="{{ copiedOk }}" hint-placeholder-val="{{ true }}"><span role="status" style="text-wrap:pretty">Copied. Paste it into Claude Code, in the app or the terminal.</span></sc-if>
+<sc-if value="{{ copyErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="color:var(--crit)">Could not copy. Try again.</span></sc-if>
+</div>
+<div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;border-top:1px solid var(--border)">
+<button onClick="{{ copyAgain }}" style="height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:15px;cursor:pointer" style-hover="background:var(--wash)">Copy again</button>
+<button onClick="{{ closeCreate }}" style="height:36px;padding:0 16px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:500;cursor:pointer" style-hover="opacity:.88">Done</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;section&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;profile&quot;,&quot;security&quot;,&quot;assistant&quot;,&quot;notify&quot;,&quot;delete&quot;],&quot;default&quot;:&quot;profile&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onlyApprover&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;section&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;profile&quot;,&quot;security&quot;,&quot;assistant&quot;,&quot;notify&quot;,&quot;delete&quot;],&quot;default&quot;:&quot;profile&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;onlyApprover&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;tokens&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;one&quot;,&quot;three&quot;],&quot;default&quot;:&quot;three&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;create&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;closed&quot;,&quot;open&quot;,&quot;empty&quot;,&quot;long&quot;,&quot;taken&quot;,&quot;creating&quot;,&quot;failed&quot;,&quot;copied&quot;,&quot;copyFailed&quot;],&quot;default&quot;:&quot;closed&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;mcp&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
 class Component extends DCLogic {
   static THEMES = {
     dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b' },
@@ -161,7 +199,37 @@ class Component extends DCLogic {
     super(props);
     this.state = { section: props.section || (() => { try { return new URLSearchParams(location.search).get('section'); } catch (_) { return null; } })() || 'profile', name:'Alex Morgan', saved:'Alex Morgan', email:'idle', newEmail:'', pw:'idle', pw1:'', pw2:'', pw3:'', google:false, tfa:false,
       sessions:[['Chrome on Mac · Kyiv · now', true], ['Safari on iPhone · Kyiv · 2 hours ago', false], ['Firefox on Windows · Warsaw · 3 days ago', false]],
-      revoked:{}, notifs:{ weekly:true, incidents:true, clar:true, billing:false }, confirmText:'' };
+      revoked:{}, tokens: ({ none:[], one:['Claude Code'], three:['Claude Code','Claude Code, work laptop','Claude Code 2'] })[props.tokens || 'three'].map((name, i) => ({ id:'t' + i, name })),
+      dlg: !props.create || props.create === 'closed' ? null : ['copied','copyFailed'].includes(props.create) ? 'done' : 'open', tokName: null, tokErr: ({ taken:'taken', failed:'failed' })[props.create] || null, creating: props.create === 'creating', copy: props.create === 'copyFailed' ? 'error' : 'ok', notifs:{ weekly:true, incidents:true, clar:true, billing:false }, confirmText:'' };
+  }
+  componentWillUnmount() { clearTimeout(this.tT); }
+  nextName() { const have = new Set(this.state.tokens.map(t => t.name.toLowerCase())); if (!have.has('claude code')) return 'Claude Code'; let n = 2; while (have.has('claude code ' + n)) n++; return 'Claude Code ' + n; }
+  tokenVals() {
+    const S = this.state, mcp = this.props.mcp !== false, pc = this.props.create;
+    const name = S.tokName ?? (pc === 'empty' ? '' : pc === 'long' ? 'Claude Code on the shared build machine in the Kyiv office, second floor' : pc === 'taken' ? 'Claude Code' : this.nextName());
+    const t = name.trim(), long = t.length > 60, taken = S.tokErr === 'taken', bad = long || taken;
+    const off = !t || long || S.creating;
+    const copyIt = () => { try { navigator.clipboard.writeText('Connect to Connexity: claude mcp add --transport http connexity https://mcp.connexity.ai/mcp --header "Authorization: Bearer cx_pat_' + Math.random().toString(36).slice(2, 14) + '"').catch(() => {}); } catch (_) {} this.setState({ copy:'ok' }); };
+    const isDone = S.dlg === 'done';
+    return {
+      hasMcp: mcp, noMcp: !mcp, noTokens: S.tokens.length === 0,
+      emptyLine: mcp ? 'No tokens yet. Create one to connect Claude Code with a setup prompt.' : 'No tokens yet.',
+      openCreate: () => { this.setState({ dlg:'open', tokName: null, tokErr:null, creating:false, copy:'ok' }); },
+      closeCreate: () => this.setState({ dlg:null, tokName:null, tokErr:null, creating:false }),
+      dlgOpen: !!S.dlg, dlgForm: !!S.dlg && !isDone, dlgDone: !!S.dlg && isDone,
+      tokName: name, onTokName: e => this.setState({ tokName: e.target.value, tokErr: null }),
+      tokBad: bad, tokHint: !bad, tokLong: long, tokTaken: taken && !long, createFailed: S.tokErr === 'failed',
+      tokStyle: { height:40, width:'100%', padding:'0 12px', borderRadius:8, border:'1px solid ' + (bad ? 'var(--crit)' : 'var(--bc)'), background:'var(--s1)', color:'var(--ink)', fontSize:15, outline:'none' },
+      cantCreate: off, creating: S.creating, notCreating: !S.creating,
+      createStyle: { height:36, padding:'0 16px', borderRadius:8, border:0, background:'var(--accent)', color:'var(--on-accent)', fontSize:15, fontWeight:500, cursor: off ? 'default' : 'pointer', opacity: off ? (S.creating ? 0.56 : 0.4) : 1 },
+      createTok: e => { e.preventDefault(); if (off) return;
+        if (this.state.tokens.some(x => x.name.toLowerCase() === t.toLowerCase())) return this.setState({ tokErr:'taken' });
+        const fail = this.props.create === 'failed' && !this.failedOnce;
+        this.setState({ creating:true, tokErr:null }); clearTimeout(this.tT);
+        this.tT = setTimeout(() => { if (fail) { this.failedOnce = true; return this.setState({ creating:false, tokErr:'failed' }); }
+          this.setState(s => ({ creating:false, dlg:'done', tokens: s.tokens.concat({ id:'n' + Date.now(), name:t }) })); copyIt(); }, 900); },
+      copiedOk: S.copy !== 'error', copyErr: S.copy === 'error', copyAgain: copyIt
+    };
   }
   renderVals() {
     const C = Component, S = this.state;
@@ -172,7 +240,7 @@ class Component extends DCLogic {
     const sw = on => ({ track:{ flex:'none', width:32, height:18, borderRadius:9, background: on ? 'var(--accent)' : 'var(--unch-bg)', border: on ? 0 : '1px solid var(--bc)', position:'relative' },
       knob:{ position:'absolute', top: on ? 2 : 1, left: on ? 16 : 1, width:14, height:14, borderRadius:7, background: on ? 'var(--on-accent)' : 'var(--ink2)', transition:'left 150ms' } });
     return {
-      rootStyle: { ...C.THEMES[this.props.theme === 'light' ? 'light' : 'dark'], background:'var(--s0)', color:'var(--ink)', fontFamily:"'Figtree', system-ui, sans-serif", fontSize:15, lineHeight:'22px', fontVariantNumeric:'tabular-nums', minHeight:'100vh', WebkitFontSmoothing:'antialiased' },
+      rootStyle: { ...C.THEMES[this.props.theme === 'light' ? 'light' : 'dark'], background:'var(--s0)', color:'var(--ink)', fontFamily:"'Figtree', system-ui, sans-serif", fontSize:15, lineHeight:'22px', fontVariantNumeric:'tabular-nums', minHeight:'100vh', WebkitFontSmoothing:'antialiased', position:'relative' },
       sections: C.SECTIONS.map(([id, label]) => ({ label, style: nav(S.section === id), pick: () => this.setState({ section:id }) })),
       pickDelete: () => this.setState({ section:'delete' }),
       deleteNavStyle: { ...nav(S.section === 'delete'), color: S.section === 'delete' ? 'var(--ink)' : 'var(--ink3)' },
@@ -195,8 +263,9 @@ class Component extends DCLogic {
       tfaText: S.tfa ? 'On' : 'Off', tfaAction: S.tfa ? 'Turn off' : 'Set up', toggleTfa: () => this.setState(s => ({ tfa: !s.tfa })),
       sessions: S.sessions.map(([text, current], i) => ({ text, current, other: !current, out: () => this.setState(s => ({ sessions: s.sessions.filter((_, j) => j !== i) })) })),
       hasOthers: S.sessions.some(x => !x[1]), signOutOthers: () => this.setState(s => ({ sessions: s.sessions.filter(x => x[1]) })),
-      assistants: [['claude-code','Claude Code on Alex\u2019s MacBook'],['claude-desktop','Claude Desktop']].map(([id, name]) => ({ name, reach: S.revoked[id] ? 'No access' : 'Reaches 6 workspaces', live: !S.revoked[id], gone: !!S.revoked[id],
-        nameStyle:{ color: S.revoked[id] ? 'var(--ink3)' : 'var(--ink)' }, revoke: () => this.setState(s => ({ revoked:{ ...s.revoked, [id]:true } })) })),
+      assistants: S.tokens.map(({ id, name }) => ({ name, live: !S.revoked[id], gone: !!S.revoked[id],
+        nameStyle:{ color: S.revoked[id] ? 'var(--ink3)' : 'var(--ink)', overflowWrap:'anywhere' }, revoke: () => this.setState(s => ({ revoked:{ ...s.revoked, [id]:true } })) })),
+      ...this.tokenVals(),
       notifs: [['weekly','Weekly report'],['incidents','Incident alerts'],['clar','Clarifications waiting for me'],['billing','Billing']].map(([k, name]) => ({ name, ...sw(S.notifs[k]), toggle: () => this.setState(s => ({ notifs:{ ...s.notifs, [k]: !s.notifs[k] } })) })),
       blocked: !!this.props.onlyApprover, canDelete: !this.props.onlyApprover,
       confirmText: S.confirmText, onConfirm: e => this.setState({ confirmText: e.target.value }), confirmHint: C.EMAIL, notTyped: !typed,

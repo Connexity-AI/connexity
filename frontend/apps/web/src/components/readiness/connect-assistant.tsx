@@ -9,10 +9,11 @@ import { UrlGenerator } from '@/common/url-generator/url-generator';
 import { Button } from '@workspace/ui/components/ui/button';
 import { cn } from '@workspace/ui/lib/utils';
 
+import { copyFetched } from '@/lib/copy-fetched';
 import { createSetupPromptAction } from '@/actions/personal-access-tokens';
 import { CopyField } from '@/components/readiness/copy-field';
 
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 const COPIED_FOR_MS = 2000;
 /** While no assistant is connected, Readiness is reloaded this often so step 1 ticks. */
@@ -26,35 +27,11 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id'];
 type PromptState = 'idle' | 'copied' | 'error';
 
-/**
- * Copy text that is still being fetched. A clipboard write must start inside the click,
- * and the prompt comes from the server, so the write is given a promise of the text
- * (Safari refuses a write that starts after an await). Falls back to a plain write.
- */
-const copyFetched = async (fetchText: () => Promise<string | null>): Promise<boolean> => {
-  const text = fetchText();
-  try {
-    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-      const blob = text.then((value) => {
-        if (value === null) throw new Error('No setup prompt');
-        return new Blob([value], { type: 'text/plain' });
-      });
-      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
-      return true;
-    }
-    const value = await text;
-    if (value === null) return false;
-    await navigator.clipboard.writeText(value);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** Reload the page's server data every few seconds while mounted and visible. */
-const useRefreshWhileOpen = () => {
+/** Reload the page's server data every few seconds while mounted, visible and wanted. */
+const useRefreshWhileOpen = (wanted: boolean) => {
   const router = useRouter();
   useEffect(() => {
+    if (!wanted) return;
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') router.refresh();
     }, REFRESH_EVERY_MS);
@@ -66,22 +43,34 @@ const useRefreshWhileOpen = () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onShow);
     };
-  }, [router]);
+  }, [router, wanted]);
 };
+
+const Step: FC<{ number: number; children: ReactNode }> = ({ number, children }) => (
+  <div className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-3">
+    <span className="flex size-6 items-center justify-center rounded-full bg-unchecked-bg text-label font-medium text-ink-secondary">
+      {number}
+    </span>
+    <div className="flex min-w-0 flex-col gap-2 leading-6">{children}</div>
+  </div>
+);
 
 interface Props {
   mcpUrl: string;
+  /** Whether an assistant of the workspace has connected before: the panel is then the
+   * bare way to connect one more, without the setup's steps. */
+  connectedBefore: boolean;
 }
 
 /**
- * Readiness step 1 while no assistant is connected (designs/screens/Connexity
- * Onboarding.dc.html; 12-adjustments.md item 26).
+ * How to connect an assistant, in Work's panel (designs/screens/Connexity Work.dc.html;
+ * Connexity Assistant Connect, frames 6a to 6h).
  */
-export const ConnectAssistant: FC<Props> = ({ mcpUrl }) => {
+export const ConnectAssistant: FC<Props> = ({ mcpUrl, connectedBefore }) => {
   const [tab, setTab] = useState<Tab>('code');
   const [prompt, setPrompt] = useState<PromptState>('idle');
   const [isCopying, setIsCopying] = useState(false);
-  useRefreshWhileOpen();
+  useRefreshWhileOpen(!connectedBefore);
 
   useEffect(() => {
     if (prompt !== 'copied') return;
@@ -96,9 +85,35 @@ export const ConnectAssistant: FC<Props> = ({ mcpUrl }) => {
     setPrompt(copied ? 'copied' : 'error');
   };
 
+  const copyButton = (
+    <span className="flex flex-col items-start gap-2">
+      <Button
+        type="button"
+        onClick={copyPrompt}
+        disabled={isCopying}
+        className="h-9 min-w-[168px] px-4"
+      >
+        {prompt === 'copied' ? 'Copied' : 'Copy setup prompt'}
+      </Button>
+      {prompt === 'error' ? (
+        <span role="alert" className="text-label text-pretty text-critical">
+          Could not create the setup prompt. Try again.
+        </span>
+      ) : (
+        <span className="text-label text-pretty text-ink-muted">
+          Creates a personal access token for you. You can revoke it in{' '}
+          <Link href={UrlGenerator.account()} className="text-ink-secondary">
+            Account
+          </Link>
+          .
+        </span>
+      )}
+    </span>
+  );
+
   return (
-    <div className="ml-[30px] flex flex-col gap-3.5">
-      <div role="tablist" className="flex gap-5">
+    <div className="flex flex-col gap-4">
+      <div role="tablist" className="flex gap-5 border-b border-hairline">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
@@ -107,7 +122,7 @@ export const ConnectAssistant: FC<Props> = ({ mcpUrl }) => {
             aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={cn(
-              'cursor-pointer border-0 border-b bg-transparent px-0 pb-1 text-label',
+              '-mb-px cursor-pointer border-0 border-b bg-transparent px-0 pb-2 text-label',
               tab === id ? 'border-ink text-ink' : 'border-transparent text-ink-secondary'
             )}
           >
@@ -116,41 +131,62 @@ export const ConnectAssistant: FC<Props> = ({ mcpUrl }) => {
         ))}
       </div>
 
-      {tab === 'code' && (
-        <div role="tabpanel" className="flex flex-col items-start gap-2.5">
-          <span className="text-pretty text-ink-secondary">
-            Paste this into Claude Code, in the app or the terminal.
-          </span>
-          <Button
-            type="button"
-            onClick={copyPrompt}
-            disabled={isCopying}
-            className="h-9 min-w-[168px] px-4"
-          >
-            {prompt === 'copied' ? 'Copied' : 'Copy setup prompt'}
-          </Button>
-          {prompt === 'error' ? (
-            <span role="alert" className="text-label text-pretty text-critical">
-              Could not create the setup prompt. Try again.
+      {tab === 'code' &&
+        (connectedBefore ? (
+          <div role="tabpanel" className="flex flex-col items-start gap-2.5">
+            <span className="text-pretty text-ink-secondary">
+              Paste this into Claude Code, in the app or the terminal.
             </span>
-          ) : (
-            <span className="text-label text-pretty text-ink-muted">
-              Creates a personal access token for you. You can revoke it in{' '}
-              <Link href={UrlGenerator.account()} className="text-ink-secondary">
-                Account
-              </Link>
-              .
+            {copyButton}
+            <span className="text-label text-pretty text-ink-secondary">
+              Already connected on that machine? The prompt replaces that connection.
             </span>
-          )}
-        </div>
-      )}
+          </div>
+        ) : (
+          <div role="tabpanel" className="flex flex-col gap-4">
+            <Step number={1}>
+              <span>Copy the setup prompt</span>
+              {copyButton}
+            </Step>
+            <Step number={2}>
+              <span className="text-pretty">
+                Paste it into Claude Code, in the app or the terminal
+              </span>
+            </Step>
+          </div>
+        ))}
 
-      {tab === 'web' && (
-        <div role="tabpanel" className="flex flex-col gap-2.5">
-          <span className="text-ink-secondary">Settings → Connectors → Add custom connector</span>
-          <CopyField value={mcpUrl} />
-          <span className="text-ink-secondary">then click Connect and sign in.</span>
-        </div>
+      {tab === 'web' &&
+        (connectedBefore ? (
+          <div role="tabpanel" className="flex flex-col gap-2.5">
+            <span className="text-ink-secondary">Settings → Connectors → Add custom connector</span>
+            <CopyField value={mcpUrl} />
+            <span className="text-ink-secondary">then click Connect and sign in.</span>
+          </div>
+        ) : (
+          <div role="tabpanel" className="flex flex-col gap-4">
+            <Step number={1}>
+              <span>Copy the Connexity MCP address</span>
+              <CopyField value={mcpUrl} />
+            </Step>
+            <Step number={2}>
+              <span className="flex flex-col gap-0.5">
+                <span>Add it as a custom connector</span>
+                <span className="text-label text-pretty text-ink-secondary">
+                  Settings → Connectors → Add custom connector
+                </span>
+              </span>
+            </Step>
+            <Step number={3}>
+              <span>Sign in to Connexity when it asks</span>
+            </Step>
+          </div>
+        ))}
+
+      {!connectedBefore && (
+        <span className="text-pretty text-ink-secondary">
+          From here on, your assistant does the setup with you.
+        </span>
       )}
     </div>
   );

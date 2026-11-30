@@ -54,6 +54,24 @@ def list_personal_access_tokens(
     )
 
 
+def is_token_name_taken(*, session: Session, user_id: uuid.UUID, name: str) -> bool:
+    """Whether a token of the person's that still works has this name, in any case."""
+    tokens = list_personal_access_tokens(session=session, user_id=user_id)
+    return name.casefold() in {token.name.casefold() for token in tokens}
+
+
+def next_token_name(*, session: Session, user_id: uuid.UUID, name: str) -> str:
+    """The name, or the first free "name 2", "name 3"."""
+    tokens = list_personal_access_tokens(session=session, user_id=user_id)
+    taken = {token.name.casefold() for token in tokens}
+    free = name
+    number = 1
+    while free.casefold() in taken:
+        number += 1
+        free = f"{name} {number}"
+    return free
+
+
 def get_personal_access_token(
     *, session: Session, token_id: uuid.UUID, user_id: uuid.UUID
 ) -> PersonalAccessToken | None:
