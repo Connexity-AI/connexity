@@ -38,7 +38,7 @@ def test_sign_up_creates_one_open_workspace_named_from_the_domain(
     r = client.get(f"{API}/workspaces/", cookies=cookies)
 
     assert r.status_code == 200
-    assert [(w["name"], w["is_open"]) for w in r.json()] == [
+    assert [(w["name"], w["opened_last"]) for w in r.json()] == [
         (f"Bright Dental {suffix.capitalize()}", True)
     ]
 
@@ -56,7 +56,7 @@ def test_create_switch_and_scope(client: TestClient) -> None:
     assert created.status_code == 200, created.text
     second = created.json()
     assert second["name"] == "Kestrel Plumbing"
-    assert second["is_open"] is False
+    assert second["opened_last"] is False
     assert _agent_names(client, cookies) == ["First workspace agent"]
 
     opened = client.post(f"{API}/workspaces/{second['id']}/open", cookies=cookies)
@@ -64,11 +64,10 @@ def test_create_switch_and_scope(client: TestClient) -> None:
     second_cookies = {settings.AUTH_COOKIE: opened.json()["access_token"]}
     assert _agent_names(client, second_cookies) == []
     listed = client.get(f"{API}/workspaces/", cookies=second_cookies).json()
-    assert {w["name"]: w["is_open"] for w in listed}["Kestrel Plumbing"] is True
+    assert {w["name"]: w["opened_last"] for w in listed}["Kestrel Plumbing"] is True
 
-    # The old cookie still works and follows the workspace open now (accepted:
-    # switching in one tab switches the others).
-    assert _agent_names(client, cookies) == []
+    # A page of the first workspace stays in it.
+    assert _agent_names(client, cookies) == ["First workspace agent"]
 
     back = client.post(f"{API}/workspaces/{first_id}/open", cookies=second_cookies)
     assert back.status_code == 200
@@ -132,10 +131,8 @@ def test_an_admin_who_reaches_no_workspace_stays_in_with_none_open(
     db.commit()
 
     needs_one = client.get(f"{API}/agents/list", cookies=cookies)
-    assert needs_one.status_code == 409
-    assert (
-        needs_one.json()["detail"] == "No workspace is open. Create a workspace first."
-    )
+    assert needs_one.status_code == 404
+    assert needs_one.json()["detail"] == "Workspace not found"
     assert client.get(f"{API}/users/me", cookies=cookies).status_code == 200
     # Put back, so no access row is left without its workspace's agency.
     db.add(WorkspaceMember(user_id=user.id, company_id=user.company_id))

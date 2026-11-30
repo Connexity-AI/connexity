@@ -16,6 +16,7 @@ from app.models.category import Category
 from app.services.n8n import N8nError
 from app.services.retell import PLAYGROUND_PACER
 from app.services.retell_versions import RetellReadError
+from app.tests.utils.client import WorkspaceClient
 from app.tests.utils.user import (
     authentication_token_from_email,
     authentication_token_with_password,
@@ -76,7 +77,7 @@ def db() -> Generator[Session, None, None]:
 
 @pytest.fixture(scope="module")
 def client() -> Generator[TestClient, None, None]:
-    with TestClient(app) as c:
+    with WorkspaceClient(app) as c:
         yield c
 
 

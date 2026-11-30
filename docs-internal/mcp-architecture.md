@@ -71,7 +71,7 @@ A workspace is a company: one client of an agency. Every backend `/mcp` route ex
 (`require_mcp_workspace` in `backend/app/api/deps.py`).
 
 - Access is decided in one place: `backend/app/crud/workspace.py`. A person reaches
-  the workspaces they are a member of (`workspace_member`). The workspace open on the
+  the workspaces they are a member of (`workspace_member`). The workspace opened last on the
   web (`user.company_id`) plays no part in MCP: every call names its workspace.
 - A workspace the person cannot reach answers 404 "Workspace not found", the same as one
   that does not exist.

@@ -19,7 +19,7 @@ export interface NavItem {
  *
  * A page is added here by the feature that builds it, never before: nothing appears on
  * screen that does not work end to end (CLAUDE.md rule 14). Keep the decided order when
- * adding one. Each links into the open workspace.
+ * adding one. Each links into the page's workspace.
  */
 export const navItems = (workspace: string): readonly NavItem[] => [
   { title: 'Work', url: UrlGenerator.work(workspace), icon: ListChecks, counted: 'work' },

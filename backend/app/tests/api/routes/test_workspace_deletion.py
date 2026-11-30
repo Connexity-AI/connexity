@@ -555,12 +555,10 @@ def test_an_agencys_last_workspace_can_be_deleted_and_its_admin_stays_in(
     # The same session goes on, with no workspace open.
     assert client.get(f"{API}/users/me", cookies=session).status_code == 200
     assert client.get(f"{API}/workspaces/", cookies=session).json() == []
-    # Routes that need a workspace say so; the agency's own routes work.
+    # The workspace is not found any more; the agency's own routes work.
     needs_one = client.get(f"{API}/readiness", cookies=session)
-    assert needs_one.status_code == 409
-    assert (
-        needs_one.json()["detail"] == "No workspace is open. Create a workspace first."
-    )
+    assert needs_one.status_code == 404
+    assert needs_one.json()["detail"] == "Workspace not found"
     assert client.get(f"{API}/agencies/{agency.id}", cookies=session).status_code == 200
     table = client.get(f"{API}/agencies/{agency.id}/workspaces", cookies=session).json()
     assert table["workspaces"] == []

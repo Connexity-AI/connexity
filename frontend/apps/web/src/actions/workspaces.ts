@@ -12,7 +12,7 @@ export const listWorkspaces = async (): Promise<WorkspacePublic[]> => {
   return result.data ?? [];
 };
 
-/** Make a workspace the open one, and swap the session cookie to match. */
+/** Remember a workspace as the one opened last, and swap the session cookie to match. */
 export const openWorkspaceAction = async (workspaceId: string): Promise<ApiResult> => {
   const apiResponse = await WorkspacesService.openWorkspace({
     path: { workspace_id: workspaceId },
@@ -24,11 +24,14 @@ export const openWorkspaceAction = async (workspaceId: string): Promise<ApiResul
   return result;
 };
 
-/** Create a workspace and open it, as the New workspace dialog does. */
-export const createWorkspaceAction = async (name: string): Promise<ApiResult> => {
-  const apiResponse = await WorkspacesService.createWorkspace({ body: { name } });
+/** Create a workspace in the agency; with none named, in the one the backend picks. */
+export const createWorkspaceAction = async (
+  name: string,
+  agencyId?: string
+): Promise<ApiResult<WorkspacePublic>> => {
+  const apiResponse = await WorkspacesService.createWorkspace({
+    body: { name, agency_id: agencyId },
+  });
   const { response: _, ...result } = apiResponse;
-
-  if (!isSuccessApiResult(result)) return result;
-  return openWorkspaceAction(result.data.id);
+  return result;
 };

@@ -26,17 +26,17 @@ const PERIODS = ['this', 'last', '30d'] as const;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** The agency of the workspace the person has open. */
+/** The agency of the workspace the person opened last. */
 const AgencySettings: FC<{
   section: Section;
   justPaid: boolean;
   period?: string;
   topUpSession?: string;
 }> = async ({ section, justPaid, period, topUpSession }) => {
-  const open = (await listWorkspaces()).find((w) => w.is_open);
-  // With no workspace open, the agency the person is an Admin of.
+  const last = (await listWorkspaces()).find((w) => w.opened_last);
+  // With none, the agency the person is an Admin of.
   const agencyId =
-    open?.agency_id ??
+    last?.agency_id ??
     (await AgenciesService.listAgencies()).data?.find((a) => a.role === 'admin')?.id;
   if (!agencyId) notFound();
   const path = { agency_id: agencyId };

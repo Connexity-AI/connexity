@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 # with workspace data would be missed.
 KEPT_TABLES = frozenset(
     {
-        "user",  # a person's open workspace; people are not deleted
+        "user",  # the workspace a person opened last; people are not deleted
         "usage_record",  # invoices
         "agent",  # reduced to id and name
         "workspace_deletion",  # the record of the deletion itself

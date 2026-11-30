@@ -1,9 +1,10 @@
+import contextlib
 import uuid
 from collections.abc import Generator
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import (
     APIKeyCookie,
     HTTPAuthorizationCredentials,
@@ -68,8 +69,8 @@ def get_current_user(session: SessionDep, cookie: CookieDep, bearer: BearerDep) 
 
     # The token names the workspace that was open when it was issued. It stays valid
     # while the person is still a member of that workspace, or after that workspace
-    # was deleted while they reach another; requests are scoped to the
-    # workspace open now (`user.company_id`), which another tab may have switched.
+    # was deleted while they reach another. It scopes nothing: each request names
+    # its workspace (`get_current_company_id`).
     if not _is_member(session=session, user=user, cid=token_data.cid):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -80,7 +81,8 @@ def get_current_user(session: SessionDep, cookie: CookieDep, bearer: BearerDep) 
 
 
 def _is_member(*, session: Session, user: User, cid: str | None) -> bool:
-    """Whether the person still belongs to the token's workspace and the open one."""
+    """Whether the person still belongs to the token's workspace and to the one they
+    opened last."""
     from app import crud
 
     if cid is None:
@@ -93,14 +95,14 @@ def _is_member(*, session: Session, user: User, cid: str | None) -> bool:
     token_workspace = session.get(Company, workspace_id)
     if token_workspace is not None and token_workspace.deleted_at is not None:
         # A deleted workspace is not a change to the person's access: the session
-        # goes on in the workspace they have open now, when they reach one. The web
+        # goes on in the workspace they opened last, when they reach one. The web
         # app tells them (`components/shell/workspace-deleted.tsx`).
         needed = {user.company_id}
     if crud.is_member_of_all(session=session, user=user, workspace_ids=needed):
         return True
     # A person who reaches no workspace at all has none to open. An Admin of an
     # agency is let in all the same, to create its next workspace and reach its
-    # settings; routes that need a workspace answer 409 (`get_current_company_id`).
+    # settings; a route scoped to a workspace has none they could name.
     return not crud.list_accessible_workspaces(
         session=session, user=user
     ) and crud.may_be_without_a_workspace(session=session, user=user)
@@ -109,19 +111,36 @@ def _is_member(*, session: Session, user: User, cid: str | None) -> bool:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-NO_WORKSPACE_OPEN = "No workspace is open. Create a workspace first."
+WORKSPACE_HEADER = "X-Workspace-Id"
+NO_WORKSPACE_NAMED = f"Name the workspace in the {WORKSPACE_HEADER} header."
+
+# Left out of the schema: the web app adds it to every request in one place, so the
+# generated calls do not each ask for it.
+WorkspaceHeader = Annotated[
+    str | None, Header(alias=WORKSPACE_HEADER, include_in_schema=False)
+]
 
 
-def get_current_company_id(session: SessionDep, current_user: CurrentUser) -> uuid.UUID:
-    """The workspace the person has open, which every workspace route is scoped to.
-    An Admin whose agency has no workspace has none open: those routes answer 409."""
+def get_current_company_id(
+    session: SessionDep, current_user: CurrentUser, named: WorkspaceHeader = None
+) -> uuid.UUID:
+    """The workspace the request names, which every workspace route is scoped to
+    (plans/2026-11-30-request-names-workspace.md). Nothing falls back to the one the
+    person opened last: that would show one workspace's data on another's page.
+
+    A workspace they cannot reach answers the same as one that does not exist."""
     from app import crud
 
-    if not crud.is_member_of_all(
-        session=session, user=current_user, workspace_ids={current_user.company_id}
+    if not named:
+        raise HTTPException(status_code=400, detail=NO_WORKSPACE_NAMED)
+    workspace_id: uuid.UUID | None = None
+    with contextlib.suppress(ValueError):
+        workspace_id = uuid.UUID(named)
+    if workspace_id is None or not crud.is_member_of_all(
+        session=session, user=current_user, workspace_ids={workspace_id}
     ):
-        raise HTTPException(status_code=409, detail=NO_WORKSPACE_OPEN)
-    return current_user.company_id
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    return workspace_id
 
 
 CurrentCompany = Annotated[uuid.UUID, Depends(get_current_company_id)]

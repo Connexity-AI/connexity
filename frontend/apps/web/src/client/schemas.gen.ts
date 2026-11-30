@@ -16947,9 +16947,11 @@ export const WorkspacePublicSchema = {
       type: 'string',
       title: 'Name',
     },
-    is_open: {
+    opened_last: {
       type: 'boolean',
-      title: 'Is Open',
+      title: 'Opened Last',
+      description:
+        'The workspace this person opened last, in any tab: where they land when a page has no workspace in its path. It scopes no data.',
     },
     agency_id: {
       type: 'string',
@@ -16962,7 +16964,7 @@ export const WorkspacePublicSchema = {
     },
   },
   type: 'object',
-  required: ['id', 'name', 'is_open', 'agency_id', 'agency_name'],
+  required: ['id', 'name', 'opened_last', 'agency_id', 'agency_name'],
   title: 'WorkspacePublic',
 } as const;
 

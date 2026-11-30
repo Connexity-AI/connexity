@@ -16,6 +16,8 @@ import type { FC } from 'react';
 interface Props {
   user: UserPublic;
   workspaces: WorkspacePublic[];
+  /** The workspace of the page, which the links stay in; none when there is none. */
+  workspace?: WorkspacePublic;
   /** Tasks waiting for the person, for the Work entry. */
   waitingWork?: number;
   /** Setup completeness; the ring shows until it is 100. */
@@ -28,24 +30,27 @@ interface Props {
 export const Sidebar: FC<Props> = ({
   user,
   workspaces,
+  workspace,
   waitingWork,
   readiness,
   balanceLowDays,
 }) => {
-  // The pages link into the open workspace; with none open, there are none to show.
-  const open = workspaces.find((w) => w.is_open) ?? workspaces[0];
   return (
     <aside className="sticky top-0 flex h-screen w-[220px] flex-none flex-col gap-6 border-r border-hairline bg-surface-1 px-3 py-4">
-      <Link href={UrlGenerator.home()} className="px-2 no-underline">
+      <Link
+        href={workspace ? UrlGenerator.work(workspace.id) : UrlGenerator.home()}
+        className="px-2 no-underline"
+      >
         <Brand />
       </Link>
 
-      {open && (
+      {workspace && (
         <nav aria-label="Pages" className="flex flex-col gap-0.5">
-          {navItems(open.id).map(({ title, url, icon: Icon, counted }) =>
+          {navItems(workspace.id).map(({ title, url, icon: Icon, counted }) =>
             counted === 'work' ? (
               <WorkNavLink
                 key={url}
+                workspace={workspace.id}
                 title={title}
                 url={url}
                 icon={<Icon className="size-4 shrink-0" aria-hidden />}
@@ -64,8 +69,8 @@ export const Sidebar: FC<Props> = ({
       )}
 
       <div className="mt-auto flex flex-col gap-1 border-t border-hairline pt-3">
-        {readiness !== undefined && readiness < 100 && open && (
-          <ReadinessRing workspace={open.id} percent={readiness} />
+        {readiness !== undefined && readiness < 100 && workspace && (
+          <ReadinessRing workspace={workspace.id} percent={readiness} />
         )}
         {balanceLowDays !== undefined && (
           <Link
@@ -78,7 +83,11 @@ export const Sidebar: FC<Props> = ({
             </span>
           </Link>
         )}
-        <ProfileMenu name={user.full_name?.trim() || user.email} workspaces={workspaces} />
+        <ProfileMenu
+          name={user.full_name?.trim() || user.email}
+          workspaces={workspaces}
+          workspace={workspace}
+        />
       </div>
     </aside>
   );

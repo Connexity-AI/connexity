@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 
 import { UrlGenerator } from '@/common/url-generator/url-generator';
 
@@ -16,7 +15,7 @@ import {
 import { cn } from '@workspace/ui/lib/utils';
 
 import { createWorkspaceAction } from '@/actions/workspaces';
-import { isErrorApiResult } from '@/utils/api';
+import { isErrorApiResult, isSuccessApiResult } from '@/utils/api';
 import { getApiErrorMessage } from '@/utils/error';
 
 import type { FC, FormEvent } from 'react';
@@ -26,11 +25,12 @@ const NAME_MAX_LENGTH = 255;
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The agency to create it in; with none, the backend picks the person's. */
+  agencyId?: string;
 }
 
 /** New workspace (designs/screens/Connexity Sidebar.dc.html): creates and opens it. */
-export const NewWorkspaceDialog: FC<Props> = ({ open, onOpenChange }) => {
-  const router = useRouter();
+export const NewWorkspaceDialog: FC<Props> = ({ open, onOpenChange, agencyId }) => {
   const [name, setName] = useState('');
   const [failure, setFailure] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -50,11 +50,12 @@ export const NewWorkspaceDialog: FC<Props> = ({ open, onOpenChange }) => {
     event.preventDefault();
     if (!canCreate) return;
     startTransition(async () => {
-      const result = await createWorkspaceAction(name.trim());
+      const result = await createWorkspaceAction(name.trim(), agencyId);
       if (isErrorApiResult(result)) return setFailure(getApiErrorMessage(result.error));
+      if (!isSuccessApiResult(result)) return;
       change(false);
-      router.push(UrlGenerator.home());
-      router.refresh();
+      // A full load, as when choosing a workspace in the menu.
+      window.location.assign(UrlGenerator.work(result.data.id));
     });
   };
 

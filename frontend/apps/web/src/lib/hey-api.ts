@@ -2,6 +2,7 @@ import { isServer } from '@/utils/runtime';
 import { UrlGenerator } from '@/common/url-generator/url-generator';
 import { getPublicEnv } from '@/config/process-env';
 import { fetchWithDevBackendRetry } from '@/lib/backend-fetch';
+import { WORKSPACE_HEADER, workspaceInPath } from '@/lib/workspace-path';
 
 import type { CreateClientConfig } from '@/client/client.gen';
 
@@ -21,7 +22,7 @@ export const createClientConfig: CreateClientConfig = (config) => {
 
 const serverFetch: typeof fetch = async (input, init = {}) => {
   // Note: Dynamic import to avoid bundling 'next/headers' on client
-  const { cookies } = await import('next/headers');
+  const { cookies, headers: requestHeaders } = await import('next/headers');
 
   const cookieStore = await cookies();
   const cookieHeader = cookieStore
@@ -33,12 +34,23 @@ const serverFetch: typeof fetch = async (input, init = {}) => {
   const headers = new Headers(init.headers);
   headers.append('Cookie', cookieHeader);
 
+  // The workspace of the page this runs for, put there by src/proxy.ts. A call that
+  // names one itself keeps it.
+  const workspace = (await requestHeaders()).get(WORKSPACE_HEADER);
+  if (workspace && !headers.has(WORKSPACE_HEADER)) headers.set(WORKSPACE_HEADER, workspace);
+
   // test skeletons styling
   // await waitMs(3000);
 
   const response = fetchWithDevBackendRetry(input, { ...init, headers });
 
   return response;
+};
+
+/** Names the workspace of the page in the address bar, unless the call names its own. */
+const nameWorkspace = (headers: Headers): void => {
+  const workspace = workspaceInPath(window.location.pathname);
+  if (workspace && !headers.has(WORKSPACE_HEADER)) headers.set(WORKSPACE_HEADER, workspace);
 };
 
 /** Client-side fetch: forwards requests to api/client-proxy/[...path]/route.ts */
@@ -67,11 +79,13 @@ const clientFetch: typeof fetch = async (input, init = {}) => {
   // state from the original origin (causing ERR_ALPN_NEGOTIATION_FAILED), so
   // copy the relevant fields onto a plain init object instead.
   if (input instanceof Request) {
+    const requestHeaders = new Headers(input.headers);
+    nameWorkspace(requestHeaders);
     const bodyless = input.method === 'GET' || input.method === 'HEAD';
     const body = bodyless ? undefined : await input.arrayBuffer();
     return fetch(proxyUrl, {
       method: input.method,
-      headers: input.headers,
+      headers: requestHeaders,
       body,
       signal: input.signal,
       redirect: input.redirect,
@@ -80,6 +94,7 @@ const clientFetch: typeof fetch = async (input, init = {}) => {
   }
 
   const headers = new Headers(init.headers);
+  nameWorkspace(headers);
 
   return fetch(proxyUrl, { ...init, headers, credentials: 'include' });
 };

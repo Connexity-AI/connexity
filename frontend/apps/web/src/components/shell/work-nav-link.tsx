@@ -4,11 +4,12 @@ import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import NavLink from '@/components/shell/nav-link';
-import { WORK_WAITING_KEY } from '@/components/work/work-query';
+import { workWaitingKey } from '@/components/work/work-query';
 
 import type { FC, ReactNode } from 'react';
 
 interface Props {
+  workspace: string;
   title: string;
   url: string;
   icon: ReactNode;
@@ -17,14 +18,14 @@ interface Props {
 }
 
 /** The Work entry: its warm count follows Work's reloads with no request of its own. */
-export const WorkNavLink: FC<Props> = ({ title, url, icon, waiting }) => {
+export const WorkNavLink: FC<Props> = ({ workspace, title, url, icon, waiting }) => {
   const queryClient = useQueryClient();
   // A new count from the layout (after a move or an answer) wins too.
   useEffect(() => {
-    if (waiting !== undefined) queryClient.setQueryData(WORK_WAITING_KEY, waiting);
-  }, [queryClient, waiting]);
+    if (waiting !== undefined) queryClient.setQueryData(workWaitingKey(workspace), waiting);
+  }, [queryClient, workspace, waiting]);
   const { data } = useQuery({
-    queryKey: WORK_WAITING_KEY,
+    queryKey: workWaitingKey(workspace),
     queryFn: () => waiting ?? 0,
     initialData: waiting ?? 0,
     staleTime: Infinity,

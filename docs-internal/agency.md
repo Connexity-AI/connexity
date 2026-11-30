@@ -96,16 +96,15 @@ An agency can have no workspace: before its first, or after its last was deleted
 - **Who is let in:** a person who reaches no workspace signs in only when they are an
   Admin of an agency (Decided by Dmytro, 2026-11-24). A Member who reaches none is
   refused with "You no longer have access to any workspace."
-- **Their session** has no workspace open. Routes that are scoped to a workspace answer
-  409 "No workspace is open. Create a workspace first." (`get_current_company_id`).
-  Routes about the person, their agencies, Agency settings and Billing work.
+- **Their session** has no workspace to name in a request, so the routes scoped to one
+  (see Which workspace a request is for) have nothing to answer. Routes about the person, their agencies, Agency settings and Billing work.
 - **Creating a workspace** with none open puts it in the agency the person is an Admin
   of and opens it at once, so their session goes on. An Admin of several agencies says
   which.
 - **The web app** shows "No workspaces yet" with "New workspace" in place of the pages
   that show one workspace (the route group `app/(app)/(workspace)`); Agency settings and
   Account sit outside that group and stay reachable. Agency settings finds its agency
-  through the open workspace, or, with none, the agency the person is an Admin of.
+  through the workspace opened last, or, with none, the agency the person is an Admin of.
 - **The subscription** is untouched: an agency with no workspace keeps paying until an
   Admin cancels.
 - **An assistant** lists no workspaces and is told to create one for an Admin, or to
@@ -117,13 +116,11 @@ Every page of a workspace has the workspace's id first in its path:
 `/<workspace>/work`, `/<workspace>/dashboard`, `/<workspace>/agents/<id>`,
 `/<workspace>/calls/<id>`, `/<workspace>/issues/<id>` and their lists (Decided by
 Dmytro, 2026-11-29). Agency settings, Account, sign-in, invites and `/mcp-docs` have no
-workspace in their path. `/` opens Work of the open workspace.
+workspace in their path. `/` opens Work of the workspace opened last.
 
-- **Another of the person's workspaces:** `frontend/apps/web/src/proxy.ts` opens it
-  through `POST /api/v1/workspaces/{id}/open` before the page renders, sets the new
-  session cookie, and the page renders in that same request. The switch is silent: only
-  the sidebar's workspace name changes. The open workspace is the person's, so their
-  other tabs follow on their next load.
+- **Another of the person's workspaces:** the page shows it, with nothing to choose and no
+  redirect; only the sidebar's workspace name is another. Their other tabs stay in
+  their own workspaces.
 - **A workspace the person cannot reach, or none:** the 404 page, which says neither
   where the page is nor whether it exists. So does a call, issue or agent that is not in
   the path's workspace.
@@ -133,11 +130,32 @@ workspace in their path. `/` opens Work of the open workspace.
   link and a test run's simulated call `url`. A new link into a workspace page does the
   same.
 
+## Which workspace a request is for
+
+Every request to a route scoped to a workspace names it in the `X-Workspace-Id` header
+(Decided by Dmytro, 2026-11-30; `get_current_company_id` in `app/api/deps.py`). One that
+names none is a 400; a workspace the person cannot reach answers 404, as one that does
+not exist. Nothing falls back to a stored workspace, so a page never shows another
+workspace's data.
+
+- **The web app** adds it in one place for each kind of request (`lib/hey-api.ts`): from
+  the address bar in the browser, and on the server from the page's path, which
+  `frontend/apps/web/src/proxy.ts` puts on the page's request. Server actions post to
+  the page's path, so they carry it too.
+- **The workspace opened last** (`user.company_id`, `opened_last` in
+  `GET /api/v1/workspaces/`) scopes no data. It says where `/` and sign-in land, what
+  Agency settings and the sidebar show on a page without a workspace in its path, and
+  the agency of a new workspace when the request names none. Loading a page of another
+  workspace updates it (`POST /api/v1/workspaces/{id}/open`, from `proxy.ts`).
+- **Changing workspace is a full page load** (the menu, creating one, the deleted
+  workspace's page), so one loaded page only ever holds one workspace's data.
+
+## Workspaces in the menu
 
 A person in more than one agency sees their workspaces grouped under the agencies'
-names: the agency of the open workspace first, the others by name. With one agency the
-menu shows no agency name. "New workspace" and "Agency settings" act on the agency of
-the open workspace. The grouping is `groupByAgency` in
+names: the agency of the page's workspace first, the others by name. With one agency the
+menu shows no agency name. "New workspace" acts on that agency; "Agency settings" on the
+agency of the workspace opened last. The grouping is `groupByAgency` in
 `frontend/apps/web/src/components/shell/profile-menu.tsx`, from the `agency_id` and
 `agency_name` that `GET /api/v1/workspaces/` returns.
 

@@ -10,7 +10,7 @@ router = APIRouter(prefix="/readiness", tags=["readiness"])
 
 @router.get("", response_model=ReadinessPublic)
 def read_readiness(session: SessionDep, company_id: CurrentCompany) -> ReadinessPublic:
-    """Readiness of the workspace open on the web."""
+    """Readiness of the workspace the request names."""
     return crud.get_readiness(
         session=session,
         company_id=company_id,

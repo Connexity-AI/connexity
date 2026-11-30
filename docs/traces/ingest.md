@@ -12,9 +12,14 @@ cannot read anything.
 ```bash
 curl -X POST "$CONNEXITY_URL/api/v1/ingest-tokens/" \
   -H "Content-Type: application/json" \
+  -H "X-Workspace-Id: $YOUR_WORKSPACE" \
   --cookie "auth_cookie=$YOUR_SESSION" \
   -d '{"name": "production agent"}'
 ```
+
+`X-Workspace-Id` is the workspace's id, the first part of the address of any of its
+pages in the web app (`/<workspace>/work`). Every call with a session cookie below needs
+it too.
 
 The response includes `token`. **It is shown only once**; Connexity stores a hash, not
 the token. Keep it in your service's secrets.

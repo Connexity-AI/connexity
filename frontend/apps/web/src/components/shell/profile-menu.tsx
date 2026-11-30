@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 import { UrlGenerator } from '@/common/url-generator/url-generator';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
@@ -18,7 +17,6 @@ import {
 import { cn } from '@workspace/ui/lib/utils';
 
 import { logoutAction } from '@/actions/auth';
-import { openWorkspaceAction } from '@/actions/workspaces';
 import { NewWorkspaceDialog } from '@/components/shell/new-workspace-dialog';
 
 import type { WorkspacePublic } from '@/client/types.gen';
@@ -36,6 +34,8 @@ const THEMES = [
 interface Props {
   name: string;
   workspaces: WorkspacePublic[];
+  /** The workspace of the page. */
+  workspace?: WorkspacePublic;
 }
 
 interface AgencyGroup {
@@ -45,10 +45,13 @@ interface AgencyGroup {
 }
 
 /**
- * Workspaces under their agencies: the open workspace's agency first, the others by
+ * Workspaces under their agencies: the page's workspace's agency first, the others by
  * name. Workspaces keep the order they came in.
  */
-export const groupByAgency = (workspaces: WorkspacePublic[]): AgencyGroup[] => {
+export const groupByAgency = (
+  workspaces: WorkspacePublic[],
+  current?: WorkspacePublic
+): AgencyGroup[] => {
   const groups = new Map<string, AgencyGroup>();
   for (const workspace of workspaces) {
     const group = groups.get(workspace.agency_id) ?? {
@@ -59,9 +62,9 @@ export const groupByAgency = (workspaces: WorkspacePublic[]): AgencyGroup[] => {
     group.workspaces.push(workspace);
     groups.set(group.id, group);
   }
-  const isOpen = (group: AgencyGroup) => group.workspaces.some((w) => w.is_open);
+  const isCurrent = (group: AgencyGroup) => group.id === current?.agency_id;
   return [...groups.values()].sort(
-    (a, b) => Number(isOpen(b)) - Number(isOpen(a)) || a.name.localeCompare(b.name)
+    (a, b) => Number(isCurrent(b)) - Number(isCurrent(a)) || a.name.localeCompare(b.name)
   );
 };
 
@@ -103,17 +106,16 @@ const ThemePicker: FC = () => {
   );
 };
 
-const WorkspaceList: FC<{ workspaces: WorkspacePublic[]; onNew: () => void }> = ({
-  workspaces,
-  onNew,
-}) => {
-  const router = useRouter();
+const WorkspaceList: FC<{
+  workspaces: WorkspacePublic[];
+  current?: WorkspacePublic;
+  onNew: () => void;
+}> = ({ workspaces, current, onNew }) => {
   const [query, setQuery] = useState('');
-  const [isPending, startTransition] = useTransition();
 
   const q = query.trim().toLowerCase();
   // Grouping uses every workspace, so searching never reorders the agencies.
-  const groups = groupByAgency(workspaces)
+  const groups = groupByAgency(workspaces, current)
     .map((group) => ({
       ...group,
       workspaces: q
@@ -124,12 +126,9 @@ const WorkspaceList: FC<{ workspaces: WorkspacePublic[]; onNew: () => void }> = 
   const isGrouped = new Set(workspaces.map((w) => w.agency_id)).size > 1;
 
   const open = (workspace: WorkspacePublic) => {
-    if (workspace.is_open) return;
-    startTransition(async () => {
-      await openWorkspaceAction(workspace.id);
-      router.push(UrlGenerator.home());
-      router.refresh();
-    });
+    if (workspace.id === current?.id) return;
+    // A full load: nothing loaded for this workspace stays on screen in the next.
+    window.location.assign(UrlGenerator.work(workspace.id));
   };
 
   return (
@@ -163,12 +162,13 @@ const WorkspaceList: FC<{ workspaces: WorkspacePublic[]; onNew: () => void }> = 
             {group.workspaces.map((workspace) => (
               <DropdownMenuItem
                 key={workspace.id}
-                disabled={isPending}
                 onSelect={() => open(workspace)}
                 className="flex h-[34px] flex-none cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-label text-ink focus:bg-wash"
               >
                 <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
-                {workspace.is_open && <Check className="size-3.5 flex-none" aria-label="Open" />}
+                {workspace.id === current?.id && (
+                  <Check className="size-3.5 flex-none" aria-label="Open" />
+                )}
               </DropdownMenuItem>
             ))}
           </div>
@@ -191,11 +191,10 @@ const WorkspaceList: FC<{ workspaces: WorkspacePublic[]; onNew: () => void }> = 
   );
 };
 
-export const ProfileMenu: FC<Props> = ({ name, workspaces }) => {
+export const ProfileMenu: FC<Props> = ({ name, workspaces, workspace }) => {
   const [isPending, startTransition] = useTransition();
   const [dialogOpen, setDialogOpen] = useState(false);
   const initial = name.trim().charAt(0).toUpperCase();
-  const openWorkspace = workspaces.find((w) => w.is_open);
 
   return (
     <>
@@ -212,9 +211,9 @@ export const ProfileMenu: FC<Props> = ({ name, workspaces }) => {
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-label text-ink">{name}</span>
-            {(openWorkspace || workspaces.length === 0) && (
+            {(workspace || workspaces.length === 0) && (
               <span className="truncate text-label text-ink-muted">
-                {openWorkspace ? openWorkspace.name : 'No workspace'}
+                {workspace ? workspace.name : 'No workspace'}
               </span>
             )}
           </span>
@@ -227,7 +226,11 @@ export const ProfileMenu: FC<Props> = ({ name, workspaces }) => {
           sideOffset={6}
           className="flex w-(--radix-dropdown-menu-trigger-width) flex-col rounded-md border-hairline bg-surface-2 p-1 text-ink shadow-menu"
         >
-          <WorkspaceList workspaces={workspaces} onNew={() => setDialogOpen(true)} />
+          <WorkspaceList
+            workspaces={workspaces}
+            current={workspace}
+            onNew={() => setDialogOpen(true)}
+          />
           <DropdownMenuSeparator className="mx-0 my-1 bg-hairline" />
           <DropdownMenuItem
             asChild
@@ -246,7 +249,11 @@ export const ProfileMenu: FC<Props> = ({ name, workspaces }) => {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <NewWorkspaceDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      <NewWorkspaceDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        agencyId={workspace?.agency_id}
+      />
     </>
   );
 };
