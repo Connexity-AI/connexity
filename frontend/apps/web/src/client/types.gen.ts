@@ -11606,9 +11606,11 @@ export type WorkspacePublic = {
    */
   name: string;
   /**
-   * Is Open
+   * Opened Last
+   *
+   * The workspace this person opened last, in any tab: where they land when a page has no workspace in its path. It scopes no data.
    */
-  is_open: boolean;
+  opened_last: boolean;
   /**
    * Agency Id
    */

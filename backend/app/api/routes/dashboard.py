@@ -1,4 +1,4 @@
-"""The Dashboard of the workspace open on the web (`services/dashboard.py`)."""
+"""The Dashboard of the workspace the request names (`services/dashboard.py`)."""
 
 import uuid
 from typing import Literal

@@ -1,9 +1,10 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { UrlGenerator } from '@/common/url-generator/url-generator';
 
 import { sessionWorkspaceId } from '@/lib/session';
+import { WORKSPACE_HEADER } from '@/lib/workspace-path';
 import { listWorkspaces } from '@/actions/workspaces';
 import { BillingStripe } from '@/components/shell/billing-stripe';
 import Sidebar from '@/components/shell/sidebar';
@@ -24,9 +25,12 @@ async function getAuthenticatedUser(): Promise<UserPublic | undefined> {
 }
 
 /** What waits for the person on Work, the same number as the page; none when unread. */
-async function waitingWork(): Promise<number | undefined> {
+async function waitingWork(workspace: string | undefined): Promise<number | undefined> {
+  if (!workspace) return undefined;
   try {
-    const result = await WorkService.readWorkCounts();
+    const result = await WorkService.readWorkCounts({
+      headers: { [WORKSPACE_HEADER]: workspace },
+    });
     return result.data?.waiting;
   } catch {
     return undefined;
@@ -34,9 +38,12 @@ async function waitingWork(): Promise<number | undefined> {
 }
 
 /** Setup completeness for the sidebar's ring; none when it cannot be read. */
-async function readinessPercent(): Promise<number | undefined> {
+async function readinessPercent(workspace: string | undefined): Promise<number | undefined> {
+  if (!workspace) return undefined;
   try {
-    const result = await ReadinessService.readReadiness();
+    const result = await ReadinessService.readReadiness({
+      headers: { [WORKSPACE_HEADER]: workspace },
+    });
     return result.data?.percent;
   } catch {
     return undefined;
@@ -69,13 +76,16 @@ const AppLayout: FC<Props> = async ({ children }) => {
   // A session stays valid after its workspace is deleted while the person reaches
   // another one. That workspace is no longer in their list: say so, once, in full.
   const openedIn = sessionWorkspaceId((await cookies()).get(AUTH_COOKIE)?.value);
-  const another = workspaces.find((w) => w.is_open) ?? workspaces[0];
-  if (openedIn && another && !workspaces.some((w) => w.id === openedIn))
-    return <WorkspaceDeleted workspace={{ id: another.id, name: another.name }} />;
+  const last = workspaces.find((w) => w.opened_last) ?? workspaces[0];
+  if (openedIn && last && !workspaces.some((w) => w.id === openedIn))
+    return <WorkspaceDeleted workspace={{ id: last.id, name: last.name }} />;
+  // The path's workspace; on a page without one, the workspace opened last.
+  const named = (await headers()).get(WORKSPACE_HEADER);
+  const workspace = workspaces.find((w) => w.id === named) ?? last;
   const [waiting, readiness, money] = await Promise.all([
-    waitingWork(),
-    readinessPercent(),
-    agencyMoney(another?.agency_id),
+    waitingWork(workspace?.id),
+    readinessPercent(workspace?.id),
+    agencyMoney(workspace?.agency_id),
   ]);
 
   return (
@@ -83,6 +93,7 @@ const AppLayout: FC<Props> = async ({ children }) => {
       <Sidebar
         user={currentUser}
         workspaces={workspaces}
+        workspace={workspace}
         waitingWork={waiting}
         readiness={readiness}
         balanceLowDays={money?.state === 'low' ? (money.days_left ?? undefined) : undefined}

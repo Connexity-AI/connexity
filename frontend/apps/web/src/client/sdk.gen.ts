@@ -1805,9 +1805,9 @@ export class WorkspacesService {
   /**
    * Create Workspace
    *
-   * A workspace for a new client, in the agency of the workspace the person has
-   * open unless another is named; with no workspace open, in the agency they are an
-   * Admin of. Only an Admin of that agency may create one.
+   * A workspace for a new client, in the agency named; with none named, in that of
+   * the workspace the person opened last, or, with none, the agency they are an Admin
+   * of. Only an Admin of that agency may create one.
    */
   public static createWorkspace<ThrowOnError extends boolean = false>(
     options: Options<WorkspacesCreateWorkspaceData, ThrowOnError>
@@ -1863,7 +1863,7 @@ export class ReadinessService {
   /**
    * Read Readiness
    *
-   * Readiness of the workspace open on the web.
+   * Readiness of the workspace the request names.
    */
   public static readReadiness<ThrowOnError extends boolean = false>(
     options?: Options<ReadinessReadReadinessData, ThrowOnError>
@@ -3825,7 +3825,7 @@ export class IssuesService {
   /**
    * List Issues
    *
-   * The Issues page: the open workspace's issues grouped by category, worst first.
+   * The Issues page: the workspace's issues grouped by category, worst first.
    *
    * The tiles follow the agent, its version and the period only. ``q`` matches words in
    * an issue's title, or its whole id.

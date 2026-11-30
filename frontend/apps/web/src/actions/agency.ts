@@ -87,13 +87,13 @@ export const previewDeletionAction = async (
 };
 
 /**
- * After a deletion, give the person who deleted a session in the workspace they have
- * open now. Without it, a person who deleted the workspace they were in would be shown
+ * After a deletion, give the person who deleted a session in a workspace they still
+ * reach. Without it, a person who deleted the workspace they were in would be shown
  * the page meant for everyone else who had it open.
  */
 const moveSession = async (): Promise<void> => {
-  const open = (await listWorkspaces()).find((w) => w.is_open);
-  if (open) await openWorkspaceAction(open.id);
+  const last = (await listWorkspaces()).find((w) => w.opened_last);
+  if (last) await openWorkspaceAction(last.id);
 };
 
 type DeletionResult = { ok: true; state: DeletionState } | { ok: false; message: string };

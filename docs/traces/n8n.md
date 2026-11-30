@@ -13,10 +13,14 @@ Add an n8n connection with the API:
 ```bash
 curl -X POST "$CONNEXITY_URL/api/v1/integrations/" \
   -H "Content-Type: application/json" --cookie "auth_cookie=$YOUR_SESSION" \
+  -H "X-Workspace-Id: $YOUR_WORKSPACE" \
   -d '{"provider": "n8n", "name": "Production n8n",
        "base_url": "https://your-name.app.n8n.cloud", "api_key": "..."}'
 ```
 
+- `X-Workspace-Id` is the workspace's id, the first part of the address of any of its
+  pages in the web app (`/<workspace>/work`). Every call with a session cookie on this
+  page needs it.
 - The connection belongs to your company. A company can connect several instances.
 - The key is stored encrypted and never returned.
 - Connexity only reads: the list of workflows, and executions. If your n8n plan has

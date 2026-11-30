@@ -82,8 +82,8 @@ goes on when they reach another workspace (`_is_member` in `app/api/deps.py`). T
 layout sees that the session's workspace is no longer in the person's list and shows the
 full page "This workspace is being deleted." with a link that opens another workspace
 (`components/shell/workspace-deleted.tsx`). A person who reaches no other workspace is
-refused, as before. The person who deleted gets a session in their open workspace right
-away, so they stay on the Workspaces table.
+refused, as before. The person who deleted gets a session in a workspace they still
+reach right away, so they stay on the Workspaces table.
 
 ## The assistant
 

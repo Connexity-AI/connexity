@@ -1,4 +1,4 @@
-"""The Calls page: the open workspace's calls, newest first, searchable and filtered."""
+"""The Calls page: the workspace's calls, newest first, searchable and filtered."""
 
 import uuid
 from typing import Literal

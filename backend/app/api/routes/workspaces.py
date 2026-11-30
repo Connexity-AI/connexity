@@ -1,7 +1,9 @@
 """The workspaces a person belongs to on the web: list, create and open.
 
-Opening a workspace makes it the one every web route is scoped to, and answers with a
-new session token for the frontend to set as the auth cookie.
+Opening a workspace remembers it as the one the person opened last, where they land
+next, and answers with a new session token for the frontend to set as the auth cookie.
+It scopes nothing: every request to a workspace route names its workspace
+(`deps.get_current_company_id`).
 """
 
 import uuid
@@ -29,7 +31,7 @@ def list_workspaces(
         WorkspacePublic(
             id=workspace.id,
             name=workspace.name,
-            is_open=workspace.id == current_user.company_id,
+            opened_last=workspace.id == current_user.company_id,
             agency_id=workspace.agency_id,
             agency_name=agencies[workspace.agency_id].name,
         )
@@ -41,9 +43,9 @@ def list_workspaces(
 def create_workspace(
     session: SessionDep, current_user: CurrentUser, workspace_in: WorkspaceCreate
 ) -> WorkspacePublic:
-    """A workspace for a new client, in the agency of the workspace the person has
-    open unless another is named; with no workspace open, in the agency they are an
-    Admin of. Only an Admin of that agency may create one."""
+    """A workspace for a new client, in the agency named; with none named, in that of
+    the workspace the person opened last, or, with none, the agency they are an Admin
+    of. Only an Admin of that agency may create one."""
     name = workspace_in.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="A workspace needs a name")
@@ -93,7 +95,7 @@ def create_workspace(
     return WorkspacePublic(
         id=workspace.id,
         name=workspace.name,
-        is_open=had_none_open,
+        opened_last=had_none_open,
         agency_id=agency.id,
         agency_name=agency.name,
     )

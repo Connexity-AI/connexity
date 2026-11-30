@@ -32,7 +32,7 @@ import { moveWorkTaskAction } from '@/actions/work';
 import { timeLabel } from '@/components/calls/format';
 import { ConnectAssistant } from '@/components/readiness/connect-assistant';
 import { QuestionCards } from '@/components/work/question-cards';
-import { WORK_POLL_MS, WORK_WAITING_KEY, workQuery } from '@/components/work/work-query';
+import { WORK_POLL_MS, workQuery, workWaitingKey } from '@/components/work/work-query';
 import { useWorkspaceId } from '@/hooks/use-workspace-id';
 import { isErrorApiResult } from '@/utils/api';
 
@@ -533,15 +533,15 @@ export const WorkView: FC = () => {
     refetch,
     dataUpdatedAt,
   } = useSuspenseQuery({
-    ...workQuery(),
+    ...workQuery(ws),
     refetchInterval: dragKey ? false : WORK_POLL_MS,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });
   // The sidebar's count follows each reload.
   useEffect(() => {
-    queryClient.setQueryData(WORK_WAITING_KEY, work.waiting);
-  }, [queryClient, work.waiting]);
+    queryClient.setQueryData(workWaitingKey(ws), work.waiting);
+  }, [queryClient, ws, work.waiting]);
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [doneOpen, setDoneOpen] = useState(false);

@@ -88,7 +88,7 @@ def list_issues(
         description="Only issues found on this agent version's calls; with agent_id",
     ),
 ) -> IssueListPublic:
-    """The Issues page: the open workspace's issues grouped by category, worst first.
+    """The Issues page: the workspace's issues grouped by category, worst first.
 
     The tiles follow the agent, its version and the period only. ``q`` matches words in
     an issue's title, or its whole id.

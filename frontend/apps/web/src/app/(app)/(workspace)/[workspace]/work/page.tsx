@@ -10,10 +10,15 @@ import { WorkView } from '@/components/work/work-view';
 
 import type { FC } from 'react';
 
-const Work: FC = async () => {
+interface Props {
+  params: Promise<{ workspace: string }>;
+}
+
+const Work: FC<Props> = async ({ params }) => {
+  const { workspace } = await params;
   const queryClient = getQueryClient();
   // Awaited: the list is the page, so it is in the first HTML; the view then polls it.
-  await queryClient.prefetchQuery(workQuery());
+  await queryClient.prefetchQuery(workQuery(workspace));
 
   return (
     <HydrateProvider state={dehydrate(queryClient)}>
@@ -30,9 +35,9 @@ const Work: FC = async () => {
  * working on what, what waits for the person, and what was done this week. It reloads
  * by itself every 10 seconds while open (plans/2026-11-19-work-updates-itself.md).
  */
-const WorkPage: FC = () => (
+const WorkPage: FC<Props> = ({ params }) => (
   <ErrorBoundarySuspense fallback={null}>
-    <Work />
+    <Work params={params} />
   </ErrorBoundarySuspense>
 );
 

@@ -33,7 +33,10 @@ class WorkspaceMember(SQLModel, table=True):
 class WorkspacePublic(SQLModel):
     id: uuid.UUID
     name: str
-    is_open: bool
+    opened_last: bool = Field(
+        description="The workspace this person opened last, in any tab: where they "
+        "land when a page has no workspace in its path. It scopes no data."
+    )
     agency_id: uuid.UUID
     agency_name: str
 

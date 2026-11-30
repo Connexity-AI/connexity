@@ -5,8 +5,8 @@ decides access, on the web and through MCP: a person reaches the workspaces they
 member of (`workspace_member`) in an agency they are in (`agency_member`). Those rows
 follow the person's place in the workspace's
 agency and are written by `app/crud/agency.py`; a new workspace is made there too
-(`add_workspace`). `user.company_id` is the workspace the person has open
-on the web; every web route scopes by it.
+(`add_workspace`). `user.company_id` is the workspace the person opened
+last on the web: where they land next. It scopes no data.
 """
 
 import uuid
@@ -67,7 +67,7 @@ def is_member_of_all(
 
 
 def open_workspace(*, session: Session, user: User, workspace: Company) -> User:
-    """Make the workspace the one this person has open on the web.
+    """Remember the workspace as the one this person opened last on the web.
 
     The caller must have checked access with `get_accessible_workspace`.
     """

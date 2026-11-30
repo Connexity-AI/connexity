@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import { UrlGenerator } from '@/common/url-generator/url-generator';
 import { X } from 'lucide-react';
 
@@ -26,18 +24,19 @@ const Dashes: FC<{ moving?: boolean }> = ({ moving = false }) => (
 );
 
 /** A page that does not exist, as a failed call transfer
- * (designs/screens/Connexity 404.dc.html). No sidebar; one way back, to Work. */
+ * (designs/screens/Connexity 404.dc.html). No sidebar; one way back, to Work, with a full
+ * load: the page it stands in for may have loaded another workspace. */
 const NotFound: FC = () => (
   <div className="flex min-h-screen w-full flex-col bg-surface-0 text-ink">
     <style>{FLOW}</style>
     <div className="flex-none px-5 py-4 sm:px-8 sm:py-6">
-      <Link
+      <a
         href={UrlGenerator.home()}
         aria-label="Connexity, go to Work"
         className="inline-flex no-underline"
       >
         <Brand />
-      </Link>
+      </a>
     </div>
     <main className="flex flex-1 items-center justify-center px-6 pb-24 sm:px-8 sm:pb-32">
       <div className="flex w-full max-w-[440px] flex-col items-center text-center">
@@ -63,12 +62,12 @@ const NotFound: FC = () => (
             This page
           </span>
         </div>
-        <Link
+        <a
           href={UrlGenerator.home()}
           className="mt-10 inline-flex h-9 items-center rounded-lg bg-accent-ink px-4 text-body font-medium text-on-accent no-underline hover:opacity-90"
         >
           Back to Work
-        </Link>
+        </a>
       </div>
     </main>
   </div>
