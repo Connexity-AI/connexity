@@ -2,7 +2,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select, update
 
 from app.core.security import hash_api_token as hash_token
 from app.models.personal_access_token import (
@@ -108,9 +108,18 @@ def use_personal_access_token(
     last = row.last_used_at
     if last is not None and last.tzinfo is None:
         last = last.replace(tzinfo=UTC)
-    if last is None or now - last >= LAST_USED_RESOLUTION:
-        row.last_used_at = now
-        session.add(row)
+    if row.first_used_at is None or last is None or now - last >= LAST_USED_RESOLUTION:
+        # The database keeps the first one, so two first calls at once agree.
+        session.execute(
+            update(PersonalAccessToken)
+            .where(col(PersonalAccessToken.id) == row.id)
+            .values(
+                first_used_at=func.coalesce(
+                    col(PersonalAccessToken.first_used_at), last or now
+                ),
+                last_used_at=now,
+            )
+        )
         session.commit()
         session.refresh(row)
     return row
@@ -121,7 +130,7 @@ def assistants_by_token(
 ) -> list[tuple[datetime, str, uuid.UUID]]:
     """Tokens of the workspace's members that an assistant has used and still work.
 
-    Each as (first seen, name, the person); a token counts as connected from its first
+    Each as (first used, name, the person); a token counts as connected from its first
     use until it is revoked.
     """
     members = select(WorkspaceMember.user_id).where(
@@ -136,8 +145,8 @@ def assistants_by_token(
     ).all()
     found: list[tuple[datetime, str, uuid.UUID]] = []
     for row in rows:
-        created = row.created_at
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=UTC)
-        found.append((created, row.name, row.user_id))
+        first = row.first_used_at or row.created_at
+        if first.tzinfo is None:
+            first = first.replace(tzinfo=UTC)
+        found.append((first, row.name, row.user_id))
     return found
