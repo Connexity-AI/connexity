@@ -1,15 +1,20 @@
 """Personal access tokens: created on the web, used by an assistant over MCP."""
 
+import importlib
 import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlmodel import Session
 
 from app import crud
 from app.core import security
 from app.core.config import settings
+from app.core.db import engine
 from app.models import User, UserCreate
 from app.models.personal_access_token import PersonalAccessToken
 from app.tests.utils.utils import random_email, random_lower_string
@@ -267,6 +272,136 @@ def test_using_a_token_records_when(client: TestClient, db: Session) -> None:
 
     [listed] = _listed(client, user)
     assert listed["last_used_at"] is not None
+
+
+def _row(db: Session, token_id: str) -> PersonalAccessToken:
+    db.expire_all()
+    row = db.get(PersonalAccessToken, uuid.UUID(token_id))
+    assert row is not None
+    return row
+
+
+def test_the_first_use_is_recorded_once(client: TestClient, db: Session) -> None:
+    user = _person(db)
+    created = _create(client, user)
+    row = _row(db, created["id"])
+    assert (row.first_used_at, row.last_used_at) == (None, None)
+
+    _workspaces(client, created["token"])
+    row = _row(db, created["id"])
+    first = row.first_used_at
+    assert first is not None and first == row.last_used_at
+
+    # A later call moves the last use only.
+    row.last_used_at = first - timedelta(minutes=5)
+    db.add(row)
+    db.commit()
+    _workspaces(client, created["token"])
+    row = _row(db, created["id"])
+    assert row.first_used_at == first
+    assert row.last_used_at is not None and row.last_used_at >= first
+    assert "first_used_at" not in _listed(client, user)[0]
+
+
+def test_two_first_calls_at_once_keep_one_first_use(
+    client: TestClient, db: Session
+) -> None:
+    created = _create(client, _person(db))
+    with Session(engine) as one, Session(engine) as two:
+        # Both read the token before either has written.
+        for session in (one, two):
+            assert session.get(PersonalAccessToken, uuid.UUID(created["id"]))
+        crud.use_personal_access_token(session=one, token=created["token"])
+        first = _row(db, created["id"]).first_used_at
+        crud.use_personal_access_token(session=two, token=created["token"])
+
+    assert first is not None
+    assert _row(db, created["id"]).first_used_at == first
+
+
+def test_a_token_used_while_the_change_was_deploying(
+    client: TestClient, db: Session
+) -> None:
+    """Used by the version before, which records no first use."""
+    created = _create(client, _person(db))
+    row = _row(db, created["id"])
+    before = datetime.now(UTC) - timedelta(seconds=20)
+    row.last_used_at = before
+    db.add(row)
+    db.commit()
+
+    _workspaces(client, created["token"])
+
+    assert _row(db, created["id"]).first_used_at == before
+
+
+def test_a_refused_token_records_nothing(client: TestClient, db: Session) -> None:
+    user = _person(db)
+    created = _create(client, user)
+    client.delete(f"{API}/personal-access-tokens/{created['id']}", cookies=_web(user))
+
+    assert _workspaces(client, created["token"]).status_code == 401
+    assert _row(db, created["id"]).first_used_at is None
+
+
+def test_connected_is_when_the_token_was_first_used(
+    client: TestClient, db: Session
+) -> None:
+    user = _person(db)
+    later, sooner = _create(client, user), _create(client, user)
+    for made, days in ((later, 3), (sooner, 2)):
+        row = _row(db, made["id"])
+        row.created_at = datetime.now(UTC) - timedelta(days=days)
+        db.add(row)
+        db.commit()
+
+    # The token made last is the one used first.
+    _workspaces(client, sooner["token"])
+    _workspaces(client, later["token"])
+
+    assistants = crud.assistants_by_token(session=db, company_id=user.company_id)
+    assert [name for _, name, _ in sorted(assistants)] == [
+        sooner["name"],
+        later["name"],
+    ]
+    done = client.get(f"{API}/work", cookies=_web(user)).json()["done"]
+    at = next(d["at"] for d in done if d["title"] == "Assistant connected")
+    assert datetime.now(UTC) - datetime.fromisoformat(at) < timedelta(minutes=1)
+
+
+def test_tokens_used_before_take_their_creation_time(
+    client: TestClient, db: Session
+) -> None:
+    user = _person(db)
+    used, unused = _create(client, user), _create(client, user)
+    _workspaces(client, used["token"])
+    made = _row(db, used["id"]).created_at
+    # End the session's transaction, or its lock on the table blocks the ALTER below.
+    db.commit()
+    migration = importlib.import_module("app.alembic.versions.0063_token_first_used")
+
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            # As before the migration: no column yet.
+            conn.execute(
+                text("ALTER TABLE personal_access_token DROP COLUMN first_used_at")
+            )
+            with Operations.context(MigrationContext.configure(conn)):
+                migration.upgrade()
+            first = dict(
+                conn.execute(  # type: ignore[arg-type]
+                    text(
+                        "SELECT id, first_used_at FROM personal_access_token "
+                        "WHERE user_id = :user"
+                    ),
+                    {"user": user.id},
+                ).all()
+            )
+        finally:
+            tx.rollback()
+
+    assert first == {uuid.UUID(used["id"]): made, uuid.UUID(unused["id"]): None}
 
 
 @pytest.mark.parametrize(
