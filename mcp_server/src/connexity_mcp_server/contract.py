@@ -103,7 +103,8 @@ TOOLS: dict[str, ToolEntry] = {
     ),
     "get_next_task": ToolEntry(
         "start",
-        "Takes the single most important task, with its facts, rules and steps.",
+        "Takes the single most important task, with its facts, rules and steps. What "
+        "the first scan finds is not a task until the scan is done.",
         "getting-started",
     ),
     "list_tasks": ToolEntry(
@@ -121,15 +122,20 @@ TOOLS: dict[str, ToolEntry] = {
     # Connect
     "connect_voice_platform": ToolEntry(
         "connect",
-        "Links the workspace to your voice platform with your API key.",
+        "Links the workspace to your voice platform with your API key, and moves your "
+        "assistant on to the next setup step.",
         "connect",
     ),
     "add_agents": ToolEntry(
-        "connect", "Adds the client's agents, linked to their Retell agents.", "connect"
+        "connect",
+        "Adds the client's agents, linked to their Retell agents, and moves your "
+        "assistant on to the scan.",
+        "connect",
     ),
     "scan_calls": ToolEntry(
         "connect",
-        "Brings the added agents' last 30 days of calls in, and checks each one; "
+        "Brings the added agents' last 30 days of calls in, and checks each one; Work "
+        "shows your assistant on the scan while it runs; "
         "included for an agency with no subscription, up to a limit in observed "
         "minutes.",
         "calls",

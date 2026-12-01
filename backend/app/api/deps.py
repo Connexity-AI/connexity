@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from sqlmodel import Session
 
 from app.core import security
+from app.core.assistant_names import product_name
 from app.core.config import settings
 from app.core.db import engine
 from app.models import TokenPayload, User
@@ -232,8 +233,8 @@ McpCurrentUser = Annotated[User, Depends(require_mcp_user)]
 def mcp_assistant_name(
     request: Request, session: SessionDep, _user: McpCurrentUser
 ) -> str | None:
-    """The name of the assistant making this MCP call: as it registered ("Claude"), or
-    its personal access token's name ("Claude Code")."""
+    """The name of the assistant making this MCP call: its product name ("Claude Code"),
+    or its personal access token's name, which is the person's own and never shortened."""
     from app.models.oauth import OAuthClient
 
     token_name = getattr(request.state, "mcp_token_name", None)
@@ -244,7 +245,7 @@ def mcp_assistant_name(
         return None
     client = session.get(OAuthClient, client_id)
     name = (client.client_name or "").strip() if client else ""
-    return name[:255] or None
+    return product_name(name) if name else None
 
 
 McpAssistantName = Annotated[str | None, Depends(mcp_assistant_name)]

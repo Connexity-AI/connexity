@@ -11165,6 +11165,22 @@ export type WorkDonePublic = {
 };
 
 /**
+ * WorkFoundPublic
+ *
+ * What the scan has found so far; it becomes tasks when the scan is done.
+ */
+export type WorkFoundPublic = {
+  /**
+   * Issues
+   */
+  issues: number;
+  /**
+   * Critical
+   */
+  critical: number;
+};
+
+/**
  * WorkHolderPublic
  *
  * Who holds a task: the person, their assistant and its session.
@@ -11341,6 +11357,10 @@ export type WorkTaskPublic = {
    * Issue Id
    */
   issue_id?: string | null;
+  /**
+   * On the first scan while it runs: the issues found so far
+   */
+  found?: WorkFoundPublic | null;
   holder?: WorkHolderPublic | null;
   /**
    * Blocks

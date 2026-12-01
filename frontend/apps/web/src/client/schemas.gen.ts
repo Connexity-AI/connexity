@@ -16271,6 +16271,23 @@ export const WorkDonePublicSchema = {
   title: 'WorkDonePublic',
 } as const;
 
+export const WorkFoundPublicSchema = {
+  properties: {
+    issues: {
+      type: 'integer',
+      title: 'Issues',
+    },
+    critical: {
+      type: 'integer',
+      title: 'Critical',
+    },
+  },
+  type: 'object',
+  required: ['issues', 'critical'],
+  title: 'WorkFoundPublic',
+  description: 'What the scan has found so far; it becomes tasks when the scan is done.',
+} as const;
+
 export const WorkHolderPublicSchema = {
   properties: {
     person: {
@@ -16510,6 +16527,17 @@ export const WorkTaskPublicSchema = {
         },
       ],
       title: 'Issue Id',
+    },
+    found: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/WorkFoundPublic',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: 'On the first scan while it runs: the issues found so far',
     },
     holder: {
       anyOf: [

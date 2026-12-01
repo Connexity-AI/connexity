@@ -216,8 +216,9 @@ def test_the_scan_brings_in_the_window_in_steps(
         "finished": False,
     }
     assert "Call `scan_calls` again: 2 of 5 calls" in body["next_steps"][0]
-    step3 = _readiness(client, user)["data"]["steps"][2]
-    assert (step3["state"], step3["detail"]) == (
+    added, scan = _readiness(client, user)["data"]["steps"][2:]
+    assert (added["state"], added["detail"]) == ("done", "1 agent")
+    assert (scan["state"], scan["detail"]) == (
         "in_progress",
         "2 of 5 calls · 0 of 1 agent",
     )
@@ -233,7 +234,7 @@ def test_the_scan_brings_in_the_window_in_steps(
     )
     readiness = _readiness(client, user)
     steps = readiness["data"]["steps"]
-    assert (steps[2]["state"], steps[2]["detail"]) == ("done", "1 agent · 5 calls")
+    assert (steps[2]["state"], steps[2]["detail"]) == ("done", "1 agent")
     assert (steps[3]["state"], steps[3]["detail"]) == (
         "done",
         "5 calls across 1 agent",
@@ -361,15 +362,21 @@ def test_an_agent_added_after_the_first_scan(client: TestClient, db: Session) ->
     _scan_to_the_end(client, user)
     later = _add(db, user, integration, "agent_later")
 
-    steps = _readiness(client, user)["data"]["steps"]
-    assert steps[2]["state"] == "in_progress"
-    assert steps[3]["state"] == "done"
-    assert any("scan_calls" in s for s in _readiness(client, user)["next_steps"])
+    readiness = _readiness(client, user)
+    steps = readiness["data"]["steps"]
+    # Its scan is the open step; what the first scan unlocked stays unlocked.
+    assert [s["state"] for s in steps[2:]] == ["done", "not_started"]
+    assert readiness["data"]["first_scan_done"] is True
+    assert any("scan_calls" in s for s in readiness["next_steps"])
+    _scan(client, user)  # counts the new agent's window only
+    assert _readiness(client, user)["data"]["steps"][3]["detail"] == (
+        "0 of 1 call · 0 of 1 agent"
+    )
 
     _scan_to_the_end(client, user)
 
     assert _stored(db, later) == ["call_b"]
-    assert _readiness(client, user)["data"]["steps"][2]["state"] == "done"
+    assert _readiness(client, user)["data"]["steps"][3]["state"] == "done"
 
 
 @respx.mock

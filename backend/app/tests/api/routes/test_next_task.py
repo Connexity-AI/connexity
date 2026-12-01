@@ -111,14 +111,24 @@ def _kinds(tasks: list[Task]) -> list[str]:
 
 
 def test_the_list_is_in_connexitys_order(db: Session) -> None:
-    user, front, night = _workspace(db, setup_done=False)
+    user, front, night = _workspace(db)
 
     tasks = work_list(session=db, company_id=user.company_id)
 
-    groups = [task.group for task in tasks]
+    groups = [task.group for task in tasks if task.kind is not TaskKind.SPEC]
     assert groups == sorted(groups)  # Critical, then setup, then the rest
     assert tasks[0].kind is TaskKind.ISSUE_FIX and tasks[0].group == Group.CRITICAL
     assert tasks[0].agent_id == front.id
+    review = next(t for t in tasks if t.kind is TaskKind.CALLS_TO_REVIEW)
+    assert review.group == Group.OTHER
+    assert review.agent_id == night.id and review.calls == 1
+
+
+def test_before_the_first_scan_ends_the_list_is_its_steps(db: Session) -> None:
+    user, _, night = _workspace(db, setup_done=False)
+
+    tasks = work_list(session=db, company_id=user.company_id)
+
     setup = [t for t in tasks if t.group == Group.SETUP]
     # Onboarding steps in Readiness's order. Before the first scan, the specs are one
     # onboarding row, and no agent has its own spec task yet. While onboarding runs,
@@ -130,13 +140,15 @@ def test_the_list_is_in_connexitys_order(db: Session) -> None:
     assert onboarding_rows[-1].key == "onboarding:specs"
     assert onboarding_rows[-1].title == "Write the spec for each agent"
     assert f"spec:{night.id}" not in {t.key for t in tasks}
-    other = {t.kind: t for t in tasks if t.group == Group.OTHER}
-    assert TaskKind.CLARIFICATIONS not in other
+    # What the scan finds is counted on its step, and is no task yet.
+    assert [t for t in tasks if t.group != Group.SETUP] == []
+    scan = next(t for t in tasks if t.key == "onboarding:first_scan")
+    assert scan.found is not None
+    assert scan.found.issues >= 1 and scan.found.critical >= 1
+    assert any("found so far" in fact for fact in scan.facts)
     questions = setup[-1]
     assert questions.for_person is True
     assert questions.title == "Answer 2 questions about Back office"
-    review = other[TaskKind.CALLS_TO_REVIEW]
-    assert review.agent_id == night.id and review.calls == 1
 
 
 def test_a_blocker_moves_directly_above_the_highest_task_it_blocks() -> None:

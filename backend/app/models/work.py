@@ -34,6 +34,13 @@ class WorkTaskRefPublic(BaseModel):
     waiting_for_person: bool = False
 
 
+class WorkFoundPublic(BaseModel):
+    """What the scan has found so far; it becomes tasks when the scan is done."""
+
+    issues: int
+    critical: int
+
+
 class WorkTaskPublic(BaseModel):
     key: str
     kind: TaskKind
@@ -50,6 +57,10 @@ class WorkTaskPublic(BaseModel):
     agent_id: uuid.UUID | None = None
     agent_name: str | None = None
     issue_id: uuid.UUID | None = None
+    found: WorkFoundPublic | None = Field(
+        default=None,
+        description="On the first scan while it runs: the issues found so far",
+    )
     holder: WorkHolderPublic | None = None
     blocks: list[WorkTaskRefPublic] = Field(default_factory=list)
     blocked_by: list[WorkTaskRefPublic] = Field(default_factory=list)

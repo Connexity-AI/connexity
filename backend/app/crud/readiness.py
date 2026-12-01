@@ -3,10 +3,10 @@
 - Assistant connected: a member of the workspace holds a usable assistant connection,
   OAuth or a personal access token (see `connected_assistants`).
 - Voice platform connected: the workspace has a voice platform integration.
-- Agents and calls synced: in progress once agents linked to a voice platform are added;
-  done once every added Retell agent's first scan has finished.
-- First scan done: done the first time step 3 is done, and stays done when agents are
-  added later (`Company.first_scan_done_at`).
+- Agents added: done once agents linked to a voice platform are added.
+- First scan done: done once every added Retell agent's scan has finished. It is open
+  again while an agent added later is scanned; what the first scan unlocked
+  (`Company.first_scan_done_at`) stays unlocked.
 """
 
 import uuid
@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, col, func, select
 
+from app.core.assistant_names import product_name
 from app.core.config import settings
 from app.models.agent import Agent
 from app.models.call import Call
@@ -117,7 +118,9 @@ def _aware(moment: datetime) -> datetime:
 
 
 def _client_name(client: OAuthClient) -> str:
-    return (client.client_name or "").strip() or "An assistant"
+    if not (client.client_name or "").strip():
+        return "An assistant"
+    return product_name(client.client_name)
 
 
 def connected_voice_platforms(*, session: Session, company_id: uuid.UUID) -> list[str]:
@@ -169,32 +172,40 @@ def _plural(n: int, word: str) -> str:
     return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
-def _sync_step(
-    *, session: Session, company_id: uuid.UUID, agents: list[Agent]
+def agents_to_scan(*, session: Session, company_id: uuid.UUID) -> list[Agent]:
+    """The added Retell agents whose past calls are not all in yet."""
+    return [
+        agent
+        for agent in linked_agents(session=session, company_id=company_id)
+        if agent.platform == Platform.RETELL and agent.scan_done_at is None
+    ]
+
+
+def _scan_step(
+    *, session: Session, company_id: uuid.UUID, agents: list[Agent], done_once: bool
 ) -> tuple[ReadinessStepState, str | None]:
-    """Step 3's state and detail."""
-    if not agents:
-        return ReadinessStepState.NOT_STARTED, None
-    calls = synced_call_count(session=session, company_id=company_id)
+    """The scan's state, and how far it is. ``done_once``: the workspace's first scan
+    was finished, so only agents added since are left to scan."""
     scanned = [a for a in agents if a.platform == Platform.RETELL]
-    finished = [a for a in scanned if a.scan_done_at is not None]
-    if scanned and len(finished) == len(scanned):
-        return (
-            ReadinessStepState.DONE,
-            f"{_plural(len(agents), 'agent')} · {_plural(calls, 'call')}",
-        )
-    started = [a for a in scanned if a.scan_total is not None]
+    left = [a for a in scanned if a.scan_done_at is None]
+    if done_once and not left:
+        calls = synced_call_count(session=session, company_id=company_id)
+        detail = f"{_plural(calls, 'call')} across {_plural(len(agents), 'agent')}"
+        missing = calls_without_versions(session=session, company_id=company_id)
+        if missing:
+            detail += f" · {_plural(missing, 'call')} without versions"
+        return ReadinessStepState.DONE, detail
+    scope = left if done_once else scanned
+    started = [a for a in scope if a.scan_total is not None]
     if not started:
-        return (
-            ReadinessStepState.IN_PROGRESS,
-            f"{_plural(len(agents), 'agent')} · {_plural(calls, 'call')}",
-        )
+        return ReadinessStepState.NOT_STARTED, None
     total = sum(a.scan_total or 0 for a in started)
     stored = sum(stored_in_window(session=session, agent=a) for a in started)
+    finished = [a for a in scope if a.scan_done_at is not None]
     return (
         ReadinessStepState.IN_PROGRESS,
         f"{min(stored, total):,} of {_plural(total, 'call')} · "
-        f"{len(finished)} of {_plural(len(scanned), 'agent')}",
+        f"{len(finished)} of {_plural(len(scope), 'agent')}",
     )
 
 
@@ -248,19 +259,9 @@ def get_readiness(
     )
     platforms = connected_voice_platforms(session=session, company_id=company_id)
     agents = linked_agents(session=session, company_id=company_id)
-    sync_state, sync_detail = _sync_step(
-        session=session, company_id=company_id, agents=agents
-    )
     company = session.get(Company, company_id)
     # Set by the scan step that finished every agent (`app/services/first_scan.py`).
     first_scan_done = company is not None and company.first_scan_done_at is not None
-    scan_detail: str | None = None
-    if first_scan_done:
-        calls = synced_call_count(session=session, company_id=company_id)
-        scan_detail = f"{_plural(calls, 'call')} across {_plural(len(agents), 'agent')}"
-        missing = calls_without_versions(session=session, company_id=company_id)
-        if missing:
-            scan_detail += f" · {_plural(missing, 'call')} without versions"
 
     def state(done: bool) -> ReadinessStepState:
         return ReadinessStepState.DONE if done else ReadinessStepState.NOT_STARTED
@@ -276,8 +277,16 @@ def get_readiness(
             state(bool(platforms)),
             ", ".join(platforms) or None,
         ),
-        ReadinessStepKey.SYNC: (sync_state, sync_detail),
-        ReadinessStepKey.FIRST_SCAN: (state(first_scan_done), scan_detail),
+        ReadinessStepKey.SYNC: (
+            state(bool(agents)),
+            _plural(len(agents), "agent") if agents else None,
+        ),
+        ReadinessStepKey.FIRST_SCAN: _scan_step(
+            session=session,
+            company_id=company_id,
+            agents=agents,
+            done_once=first_scan_done,
+        ),
     }
     steps = [
         ReadinessStep(

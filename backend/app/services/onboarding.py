@@ -91,9 +91,9 @@ ONBOARDING_STEPS: tuple[OnboardingStep, ...] = (
     OnboardingStep(
         key=ReadinessStepKey.SYNC.value,
         title="Add the agents to watch",
-        readiness_name="Agents and calls synced",
+        readiness_name="Agents added",
         who=Actor.ASSISTANT,
-        done_when="Done when every added agent's first scan has finished.",
+        done_when="Done when the agents to watch are added.",
         instructions=(
             Instruction(
                 "add",
@@ -102,12 +102,6 @@ ONBOARDING_STEPS: tuple[OnboardingStep, ...] = (
                 "ask the person which belong to this client, then call `add_agents` "
                 "with their Retell agent ids.",
             ),
-            Instruction(
-                "scan",
-                "Bring in the added agents' calls from the last {scan_days} days: call "
-                "`scan_calls` and keep calling it until it says finished. Tell the "
-                "person how far it has got from time to time.",
-            ),
         ),
     ),
     OnboardingStep(
@@ -115,13 +109,14 @@ ONBOARDING_STEPS: tuple[OnboardingStep, ...] = (
         title="Scan recent calls",
         readiness_name="First scan done",
         who=Actor.ASSISTANT,
-        done_when="Done the first time every added agent's calls from the last "
-        "{scan_days} days are in.",
+        done_when="Done when every added agent's calls from the last {scan_days} days "
+        "are in.",
         instructions=(
             Instruction(
                 "scan",
-                "Keep calling `scan_calls` until it says finished; tell the person how "
-                "far it has got.",
+                "Bring in the added agents' calls from the last {scan_days} days: call "
+                "`scan_calls` and keep calling it until it says finished. Tell the "
+                "person how far it has got from time to time.",
             ),
         ),
     ),

@@ -23,7 +23,7 @@ from app.crud.clarification import state_counts
 from app.models.assistant_task import AssistantTask
 from app.models.company import Company
 from app.models.enums import ClarificationState
-from app.models.readiness import ReadinessStepKey, ReadinessStepState
+from app.models.readiness import ReadinessStepState
 from app.services.onboarding import ANSWERS
 from app.services.spec import agents_needing_specs
 
@@ -48,11 +48,8 @@ class OnboardingProgress(NamedTuple):
 
 def progress(*, session: Session, company_id: uuid.UUID) -> OnboardingProgress:
     readiness = crud.get_readiness(session=session, company_id=company_id, mcp_url=None)
-    scanned = any(
-        step.key is ReadinessStepKey.FIRST_SCAN
-        and step.state is ReadinessStepState.DONE
-        for step in readiness.steps
-    )
+    # Stays true when agents are added later: their own scans still run.
+    scanned = readiness.first_scan_done
     counts = state_counts(session=session, company_id=company_id)
     return OnboardingProgress(
         scanned=scanned,

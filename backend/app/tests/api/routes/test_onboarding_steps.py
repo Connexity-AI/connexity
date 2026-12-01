@@ -65,7 +65,7 @@ class _Task:
 def test_an_onboarding_task_gets_its_own_steps() -> None:
     steps = " ".join(_task_steps(_Task()))  # type: ignore[arg-type]
     assert "`connect_voice_platform`" in steps
-    assert "`get_readiness`" in steps
+    assert "connexity://guides/readiness" in steps
 
 
 def test_swapping_two_steps_swaps_them_everywhere(
