@@ -61,6 +61,7 @@ The server reads these environment variables:
 - `MCP_OAUTH_DISCOVERY_URL` optional override
 - `MCP_OAUTH_JWKS_URL` optional override
 - `MCP_OAUTH_RESOURCE_SERVER_URL` optional override; defaults to `${MCP_PUBLIC_BASE_URL}${MCP_PATH}`
+- `MCP_DOCS_URL` optional; the docs a request without a token is pointed to, `https://app.connexity.ai/mcp-docs` by default
 
 Local-dev fallbacks are built in:
 
@@ -71,6 +72,14 @@ The MCP server forwards the authenticated user's MCP OAuth access token to the
 Connexity backend for `/mcp/*` requests. The backend validates that token and
 uses the user id for audit fields. Every tool except `list_workspaces` is scoped to a
 workspace the user can reach.
+
+## Answers to people and crawlers
+
+A request to the MCP endpoint without a token that works gets a 401 whose body says where
+the docs are (`MCP_DOCS_URL`). Its status, `WWW-Authenticate` header and `error` code are
+the ones assistants sign in from, and do not change. Every answer carries
+`X-Robots-Tag: noindex, nofollow`; `/robots.txt` lets crawlers read, so that they see it
+(`public_answers.py`).
 
 ## Mandatory OAuth for MCP transport
 
