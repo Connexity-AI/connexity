@@ -17,7 +17,14 @@ from app.crud import work as crud_work
 from app.models import ReadinessStepKey, User
 from app.models.assistant_task import AssistantTask
 from app.models.enums import AssistantTaskState, TaskKind
-from app.services.work import FIRST_SCAN_STEP, NO_ASSISTANT, Task, work_list
+from app.services.work import (
+    FIRST_SCAN_STEP,
+    NO_ASSISTANT,
+    Task,
+    _aware,
+    scan_result,
+    work_list,
+)
 
 _FOLLOWED = {f"onboarding:{key.value}" for key in ReadinessStepKey}
 
@@ -48,6 +55,10 @@ def follow_onboarding(
     for row in mine:
         if row.task_key not in _FOLLOWED or row.task_key in live:
             continue
+        if row.task_key == FIRST_SCAN_STEP:
+            row.title += " · " + scan_result(
+                session=session, company_id=company_id, since=_aware(row.taken_at)
+            )
         crud_work.end_tasks(session=session, rows=[row], state=AssistantTaskState.DONE)
         after = next(
             (
@@ -86,6 +97,7 @@ def _take(
     assistant: str,
     session_name: str,
 ) -> None:
+    now = datetime.now(UTC)
     try:
         with session.begin_nested():
             session.add(
@@ -98,6 +110,9 @@ def _take(
                     taken_by_email=person.email,
                     assistant_name=assistant,
                     session_name=session_name,
+                    taken_at=now,
+                    # Seen: it tells a step Connexity placed from one handed out.
+                    last_seen_at=now,
                 )
             )
     except IntegrityError:

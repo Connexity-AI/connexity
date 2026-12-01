@@ -11,6 +11,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
 
 from sqlmodel import Session, col, func, select
 
@@ -172,13 +173,35 @@ def _plural(n: int, word: str) -> str:
     return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
-def agents_to_scan(*, session: Session, company_id: uuid.UUID) -> list[Agent]:
-    """The added Retell agents whose past calls are not all in yet."""
-    return [
+class ScanProgress(NamedTuple):
+    """How far the scan is: over every added agent in the first scan, and after it over
+    the agents added since."""
+
+    agents: list[Agent]
+    agents_done: int
+    stored: int
+    # None: no agent's calls have been counted yet.
+    total: int | None
+
+
+def scan_progress(*, session: Session, company_id: uuid.UUID) -> ScanProgress:
+    company = session.get(Company, company_id)
+    done_once = company is not None and company.first_scan_done_at is not None
+    scope = [
         agent
         for agent in linked_agents(session=session, company_id=company_id)
-        if agent.platform == Platform.RETELL and agent.scan_done_at is None
+        if agent.platform == Platform.RETELL
+        and not (done_once and agent.scan_done_at is not None)
     ]
+    started = [a for a in scope if a.scan_total is not None]
+    total = sum(a.scan_total or 0 for a in started)
+    stored = sum(stored_in_window(session=session, agent=a) for a in started)
+    return ScanProgress(
+        agents=scope,
+        agents_done=sum(1 for a in scope if a.scan_done_at is not None),
+        stored=min(stored, total),
+        total=total if started else None,
+    )
 
 
 def _scan_step(
@@ -186,26 +209,20 @@ def _scan_step(
 ) -> tuple[ReadinessStepState, str | None]:
     """The scan's state, and how far it is. ``done_once``: the workspace's first scan
     was finished, so only agents added since are left to scan."""
-    scanned = [a for a in agents if a.platform == Platform.RETELL]
-    left = [a for a in scanned if a.scan_done_at is None]
-    if done_once and not left:
+    scan = scan_progress(session=session, company_id=company_id)
+    if done_once and not scan.agents:
         calls = synced_call_count(session=session, company_id=company_id)
         detail = f"{_plural(calls, 'call')} across {_plural(len(agents), 'agent')}"
         missing = calls_without_versions(session=session, company_id=company_id)
         if missing:
             detail += f" · {_plural(missing, 'call')} without versions"
         return ReadinessStepState.DONE, detail
-    scope = left if done_once else scanned
-    started = [a for a in scope if a.scan_total is not None]
-    if not started:
+    if scan.total is None:
         return ReadinessStepState.NOT_STARTED, None
-    total = sum(a.scan_total or 0 for a in started)
-    stored = sum(stored_in_window(session=session, agent=a) for a in started)
-    finished = [a for a in scope if a.scan_done_at is not None]
     return (
         ReadinessStepState.IN_PROGRESS,
-        f"{min(stored, total):,} of {_plural(total, 'call')} · "
-        f"{len(finished)} of {_plural(len(scope), 'agent')}",
+        f"{scan.stored:,} of {_plural(scan.total, 'call')} · "
+        f"{scan.agents_done} of {_plural(len(scan.agents), 'agent')} done",
     )
 
 

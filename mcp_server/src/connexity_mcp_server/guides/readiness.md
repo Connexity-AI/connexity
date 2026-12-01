@@ -14,10 +14,10 @@ next. Call it again after each step and tell the person what changed.
    repeat the key.
 3. **Agents added:** done when the agents the person chose are added with `add_agents`.
 4. **First scan done:** in progress while the added agents' past calls come in and are
-   checked ("640 of 1,284 calls · 2 of 5 agents"); done when every added agent's scan has
+   checked ("640 of 1,284 calls · 2 of 5 agents done"); done when every added agent's scan has
    finished, with how many calls and agents are in Connexity and how many calls have no
    resolved version. It is open again while an agent added later is scanned; only that
-   agent's spec waits for it.
+   agent's spec and findings wait for it.
 
 Connexity shows the person the step you are on: when your own call finishes the step your
 session holds (`connect_voice_platform`, `add_agents`, the last `scan_calls`), the next
@@ -34,7 +34,7 @@ it has got; tell the person now and then.
 - Calls after the scan starts are pulled from Retell every minute; nothing needs setting
   in Retell.
 - Issues it finds, and calls it could not check, are counted on its step and are not
-  tasks yet; they become tasks when the first scan is done. `list_issues` has them all
+  tasks yet; they become tasks when the scan is done. `list_issues` has them all
   along.
 - Calls already stored, by the minute pull or an earlier step, are skipped. If Retell
   cannot be reached, call it again: it carries on where it stopped.

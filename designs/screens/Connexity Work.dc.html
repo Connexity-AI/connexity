@@ -65,12 +65,13 @@
 <span style="{{ r.iconBoxDim }}"><sc-if value="{{ r.tClar }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg></sc-if><sc-if value="{{ r.tFix }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></sc-if><sc-if value="{{ r.tSetup }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if><sc-if value="{{ r.tInc }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 1 1 10 0v6"></path><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"></path><path d="M21 12h1"></path><path d="M18.5 4.5 18 5"></path><path d="M2 12h1"></path><path d="M12 2v1"></path><path d="m4.929 4.929.707.707"></path><path d="M12 12v6"></path></svg></sc-if><sc-if value="{{ r.tSpec }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></sc-if><sc-if value="{{ r.tCalls }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"></path></svg></sc-if><sc-if value="{{ r.tTests }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"></path><path d="M8.5 2h7"></path><path d="M7 16h10"></path></svg></sc-if><sc-if value="{{ r.tOnb }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" x2="4" y1="22" y2="15"></line></svg></sc-if></span>
 <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
 <span style="{{ r.textStyle }}">{{ r.text }}</span>
-<span style="display:flex;gap:6px;flex-wrap:wrap;font-size:13px;line-height:18px;color:var(--ink2)"><span>{{ r.typeWord }}</span><sc-if value="{{ r.isCrit }}"><span>·</span><span style="color:var(--crit);font-weight:500">Critical</span></sc-if><sc-if value="{{ r.hasSub }}"><span>·</span><span>{{ r.sub }}</span></sc-if></span>
-<sc-if value="{{ r.hasAfter }}"><span style="display:flex;gap:4px;flex-wrap:wrap;font-size:13px;line-height:18px;color:var(--ink3)"><span>Blocked by:</span><span onClick="{{ r.openAfter }}" style="color:var(--ink2);text-decoration:underline;text-decoration-color:var(--bc);text-underline-offset:2px;cursor:pointer" style-hover="color:var(--ink)">{{ r.after }}</span></span></sc-if>
+<span style="display:flex;gap:6px;flex-wrap:wrap;font-size:13px;line-height:18px;color:var(--ink2)"><span>{{ r.typeWord }}</span><sc-if value="{{ r.isCrit }}"><span>·</span><span style="color:var(--crit);font-weight:500">Critical</span></sc-if><sc-if value="{{ r.hasSub }}"><span>·</span><span>{{ r.sub }}</span></sc-if><sc-if value="{{ r.hasProg }}"><span>·</span><span>{{ r.prog }}</span></sc-if></span>
+<sc-if value="{{ r.hasAfter }}"><span style="display:flex;gap:4px;flex-wrap:wrap;font-size:13px;line-height:18px;color:var(--ink3)"><span>Blocked by:</span><sc-for list="{{ r.afters }}" as="a" hint-placeholder-count="1"><span style="display:inline-flex"><span onClick="{{ a.open }}" style="color:var(--ink2);text-decoration:underline;text-decoration-color:var(--bc);text-underline-offset:2px;cursor:pointer" style-hover="color:var(--ink)">{{ a.text }}</span><sc-if value="{{ a.comma }}"><span>,</span></sc-if></span></sc-for></span></sc-if>
+<sc-if value="{{ r.hasFound }}"><span style="display:flex;gap:4px;flex-wrap:wrap;font-size:13px;line-height:18px;color:var(--ink3)"><span>Found so far:</span><sc-if value="{{ r.foundAny }}"><a href="Connexity Issues.dc.html" onClick="{{ r.stop }}" style="color:var(--ink2);text-decoration:underline;text-decoration-color:var(--bc);text-underline-offset:2px" style-hover="color:var(--ink);opacity:1">{{ r.found }}</a></sc-if><sc-if value="{{ r.foundNone }}"><span>nothing yet</span></sc-if><sc-if value="{{ r.foundCrit }}"><span>·</span><span style="color:var(--crit);font-weight:500">{{ r.critN }}</span></sc-if><sc-if value="{{ r.foundWarn }}"><span>·</span><span style="color:var(--warn);font-weight:500">{{ r.warnN }}</span></sc-if></span></sc-if>
 </div>
 <div style="display:flex;align-items:center;justify-content:flex-end;gap:12px">
 <sc-if value="{{ r.hasWho }}">
-<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 3px;border:1px solid var(--border);border-radius:13px;font-size:13px;line-height:18px;color:var(--ink);white-space:nowrap;cursor:pointer" style-hover="border-color:var(--bc)"><span style="width:20px;height:20px;border-radius:10px;background:var(--unch-bg);color:var(--ink2);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center">{{ r.initial }}</span>{{ r.who }}</span><sc-if value="{{ r.isQuiet }}"><span style="font-size:13px;line-height:18px;color:var(--ink3);white-space:nowrap">{{ r.quietLine }}</span></sc-if></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 3px;border:1px solid var(--border);border-radius:13px;font-size:13px;line-height:18px;color:var(--ink);white-space:nowrap;cursor:pointer;max-width:340px" title="{{ r.who }}" style-hover="border-color:var(--bc)"><span style="flex:none;width:20px;height:20px;border-radius:10px;background:var(--unch-bg);color:var(--ink2);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center">{{ r.initial }}</span><span style="flex:none;max-width:300px;overflow:hidden;text-overflow:ellipsis">{{ r.who }}</span></span><sc-if value="{{ r.isQuiet }}"><span style="font-size:13px;line-height:18px;color:var(--ink3);white-space:nowrap">{{ r.quietLine }}</span></sc-if></div>
 </sc-if>
 <sc-if value="{{ r.isWaiting }}"><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="display:inline-flex;align-items:center;height:26px;padding:0 10px;border:1px solid var(--warn-bg);border-radius:13px;background:var(--warn-bg);color:var(--warn);font-size:13px;line-height:18px;font-weight:500;white-space:nowrap;cursor:pointer" style-hover="border-color:color-mix(in oklch, var(--warn) 45%, var(--warn-bg))">{{ r.wChip }}</span><sc-if value="{{ r.wAct }}"><span onClick="{{ r.toggleQ }}" style="{{ r.linkStyle }}" style-hover="color:var(--ink);text-decoration:underline">{{ r.qLink }}</span></sc-if><sc-if value="{{ r.wIsHref }}"><a href="{{ r.wHref }}" onClick="{{ r.stop }}" style="{{ r.linkStyle }}" style-hover="color:var(--ink);text-decoration:underline;opacity:1">{{ r.wLink }}</a></sc-if></div></sc-if>
 <sc-if value="{{ r.isUrgent }}"><span style="display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--unch-bg);color:var(--unch);font-size:13px;font-weight:500">Urgent</span></sc-if>
@@ -161,6 +162,14 @@
 </div>
 </sc-for>
 </div>
+<sc-if value="{{ pn.hasFound }}">
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:-8px">
+<span style="font-size:13px;line-height:18px;color:var(--ink2)">Found so far</span>
+<sc-if value="{{ pn.fAny }}"><a href="Connexity Issues.dc.html" style="display:grid;grid-template-columns:minmax(0,1fr) 16px;gap:12px;align-items:center;min-height:44px;margin:0 -10px;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none" style-hover="background:var(--wash);opacity:1"><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:baseline"><span>{{ pn.found }}</span><sc-if value="{{ pn.fCrit }}"><span style="color:var(--ink3)">·</span><span style="color:var(--crit);font-weight:500">{{ pn.critN }}</span></sc-if><sc-if value="{{ pn.fWarn }}"><span style="color:var(--ink3)">·</span><span style="color:var(--warn);font-weight:500">{{ pn.warnN }}</span></sc-if></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink3)"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></sc-if>
+<sc-if value="{{ pn.fNone }}"><span style="color:var(--ink2)">Nothing yet</span></sc-if>
+<span style="font-size:13px;line-height:18px;color:var(--ink3);text-wrap:pretty">They become tasks in To do when the scan ends.</span>
+</div>
+</sc-if>
 <sc-if value="{{ pn.hasBlocked }}">
 <div style="display:flex;flex-direction:column;gap:6px;margin-top:-8px">
 <span style="font-size:13px;line-height:18px;color:var(--ink2)">Blocked by</span>
@@ -248,7 +257,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;onb0&quot;,&quot;onb1&quot;,&quot;default&quot;,&quot;quiet&quot;,&quot;done&quot;,&quot;refreshing&quot;,&quot;hover&quot;,&quot;answering&quot;,&quot;answered&quot;,&quot;panel&quot;],&quot;default&quot;:&quot;default&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;team&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;none&quot;,&quot;idle&quot;,&quot;working2&quot;,&quot;mixed&quot;,&quot;quiet2&quot;],&quot;default&quot;:&quot;auto&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;connectOpen&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;code&quot;,&quot;web&quot;],&quot;default&quot;:&quot;code&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;mcp&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;onb0&quot;,&quot;onb1&quot;,&quot;scanStart&quot;,&quot;scan&quot;,&quot;scanNone&quot;,&quot;scanWarn&quot;,&quot;scanLong&quot;,&quot;scanFree&quot;,&quot;scanDone&quot;,&quot;scanLater&quot;,&quot;default&quot;,&quot;quiet&quot;,&quot;done&quot;,&quot;refreshing&quot;,&quot;hover&quot;,&quot;answering&quot;,&quot;answered&quot;,&quot;panel&quot;],&quot;default&quot;:&quot;default&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;team&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;none&quot;,&quot;idle&quot;,&quot;working2&quot;,&quot;mixed&quot;,&quot;quiet2&quot;],&quot;default&quot;:&quot;auto&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;connectOpen&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;panelTask&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;code&quot;,&quot;web&quot;],&quot;default&quot;:&quot;code&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;mcp&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
 class Component extends DCLogic {
   static THEMES = {
     dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b' },
@@ -285,7 +294,8 @@ class Component extends DCLogic {
     { id:'o2', text:'Connect your voice platform', step:'Asked which voice platform you use', ago:'30 seconds ago', on:'1 minute' },
     { id:'o3', text:'Add the agents to watch' },
     { id:'o4', text:'Scan recent calls' },
-    { id:'o5', text:'Write the spec for each agent' } ].map(t => ({ ...t, sub:'', type:'onb' }));
+    { id:'o5', text:'Write the spec for each agent' },
+    { id:'o6', text:'Answer the open questions' } ].map(t => ({ ...t, sub:'', type:'onb' }));
   static FIX1 = { id:'f1', text:'The booking tool fails', crit:true, sub:'23 calls', type:'fix', calls:23, issue:'I-1042' };
   static FIX2 = { id:'f2', text:'The same booking is made twice', crit:true, sub:'9 calls', type:'fix', calls:9, issue:'I-1044' };
   static SETUP = [
@@ -305,9 +315,9 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     const v = props.view;
-    this.state = { tab: props.tab === 'web' ? 'web' : 'code', prompt:'idle', sel: props.connectOpen ? (v === 'onb0' ? 'o1' : 'connect') : ({ panel:'w1', quiet:'t1' }[v] || null), linkHover: v === 'hover', refreshing:false, updated:null, qOpen: v === 'answering', qi: v === 'answering' ? 1 : 0,
+    this.state = { tab: props.tab === 'web' ? 'web' : 'code', prompt:'idle', sel: props.panelTask ? props.panelTask : props.connectOpen ? (v === 'onb0' ? 'o1' : 'connect') : ({ panel:'w1', quiet:'t1' }[v] || null), linkHover: v === 'hover', refreshing:false, updated:null, qOpen: v === 'answering', qi: v === 'answering' ? 1 : 0,
       answers: v === 'answering' ? ['Yes, once a lookup returns it', null, null] : [null, null, null], answered: v === 'answered', other:false, otherText:'', flash:null, plan:false, nextOrder:null, goalOrder: Component.GOALS.map(g => g.id),
-      hover: v === 'hover' ? 't1' : null, drag:null, gDrag:null, done: v === 'done', team:false };
+      hover: v === 'hover' ? 't1' : null, drag:null, gDrag:null, done: v === 'done' || (/^scan/.test(v || '') && v !== 'scanLater'), team:false };
     this.lastSwap = 0;
   }
   dot(kind) {
@@ -320,13 +330,43 @@ class Component extends DCLogic {
       React.createElement('circle', { cx:12, cy:12, r:9, opacity:0.6 }));
     return React.createElement('span', { style:{ display:'inline-block', flex:'none', width:8, height:8, borderRadius:4, background:'var(--warn)' } });
   }
+  scanSet(v) {
+    const me = 'Dima', mine = 'Dima\u2019s Claude Code';
+    const iss = (id, text, agent, calls, crit) => ({ id, st:'next', text, agent, sub:`${agent} \u00b7 ${calls} calls`, calls, crit, type:'fix', issue:id });
+    const base = [['Add the agents to watch', mine, '14:06'], ['Connect your voice platform', mine, '14:02'], ['Assistant connected', me, '13:58']];
+    const ask = { id:'o6', st:'next', text:'Answer the open questions', sub:'', type:'onb' };
+    if (v === 'scanDone') {
+      const sc = { id:'sc', st:'progress', text:'Write the spec for Car service booking', sub:'', agent:'Car service booking', type:'spec', owner:me, session:'Onboarding', step:'Started reading the Car service booking prompt', ago:'Just now' };
+      const sd = { id:'sd', st:'next', text:'Write the spec for Dental reception', sub:'', agent:'Dental reception', type:'spec' };
+      return { all:[sc, iss('I-1099','Book only after the address and zip code are provided','Car service booking',3,true), iss('I-1039','Booking saved for the wrong day','Car service booking',12,false), sd, iss('I-1058','Offered a slot that was already taken','Dental reception',8,false), ask],
+        dep:{ 'I-1099':'sc', 'I-1039':'sc', 'I-1058':'sd', o6:['sc','sd'] },
+        done:[['Scan recent calls \u00b7 694 calls, 3 issues found', mine, '14:31', 'Connexity Issues.dc.html']].concat(base) };
+    }
+    if (v === 'scanLater') {
+      const ag = 'Clinic after-hours';
+      return { all:[
+        { id:'o4', st:'progress', text:'Scan recent calls', sub:ag, agent:ag, type:'setup', owner:me, session:'Setup', scan:true, prog:'40 of 120 calls', progMain:'40 of 120 calls', progNote:'', fN:1, fC:0 },
+        { ...Component.FIX1, st:'progress', agent:'Car service booking', sub:'Car service booking \u00b7 23 calls', owner:me, session:'Fixes', step:'Read 8 of the 23 failed calls', ago:'1 minute ago', on:'3 minutes' },
+        { ...Component.FIX2, st:'next', agent:'Car service booking', sub:'Car service booking \u00b7 9 calls' },
+        { id:'sl', st:'next', text:'Write the spec for ' + ag, sub:'', agent:ag, type:'spec' },
+        iss('I-1058','Offered a slot that was already taken','Dental reception',8,false) ],
+        dep:{ sl:'o4' },
+        done:[[ag + ' added to watch', mine, '10:12'], ['Onboarding finished', me, 'Yesterday'], ['Spec written for Car service booking \u00b7 version 1', mine, 'Yesterday']] };
+    }
+    const F = { scan:[3,1], scanLong:[3,1], scanNone:[0,0], scanWarn:[1,0], scanFree:[3,1] }[v], free = v === 'scanFree', start = v === 'scanStart';
+    const scan = { id:'o4', st: free ? 'next' : 'progress', text:'Scan recent calls', sub:'', type:'onb', scan:true,
+      ...(free ? {} : { owner:me, dev: v === 'scanLong' ? 'work laptop' : '', session:'Onboarding' }),
+      prog: start ? '' : '199 of 694 calls \u00b7 0 of 2 agents done', progMain: start ? '' : '199 of 694 calls', progNote: start ? '' : '0 of 2 agents done', fN: F ? F[0] : null, fC: F ? F[1] : 0 };
+    return { all:[scan, { id:'o5', st:'next', text:'Write the spec for each agent', sub:'', type:'onb' }, ask], dep:{ o5:'o4', o6:'o5' }, done: base };
+  }
   renderVals() {
     const C = Component, S = this.state;
     const live = this.dot('live'), warn = this.dot('warn'), still = this.dot('quiet');
     const lbl = t => ({ alignSelf:'flex-start', display:'inline-flex', alignItems:'center', height:22, padding:'0 8px', borderRadius:6, fontSize:13, fontWeight:500, whiteSpace:'nowrap',
       background: t === 'incident' ? 'var(--crit-bg)' : 'var(--unch-bg)', color: t === 'incident' ? 'var(--crit)' : 'var(--unch)' });
-    const view = this.props.view, onb0 = view === 'onb0', onb1 = view === 'onb1', onb = onb0 || onb1;
-    const fresh = !['onb0','onb1','answering','answered','panel'].includes(view);
+    const view = this.props.view || '', onb0 = view === 'onb0', onb1 = view === 'onb1', scanV = /^scan/.test(view), onb = onb0 || onb1 || (scanV && view !== 'scanLater');
+    const SC = scanV ? this.scanSet(view) : null;
+    const fresh = !scanV && !['onb0','onb1','answering','answered','panel'].includes(view);
     const waiting = onb0 ? [{ ...C.ONB[0], st:'waiting', wChip:'Waiting for you', wAct:true }] : onb1 || S.answered ? [] : [C.W];
     const progress = onb0 ? [] : onb1 ? [{ ...C.ONB[1], st:'progress', owner:'Alex', session:'Onboarding' }] : [{ ...C.FIX1, st:'progress', owner:'Alex', session:'Onboarding', step:'Read 8 of the 23 failed calls', ago:'1 minute ago', on:'3 minutes', link:'calls' }];
     if (!onb) progress.push({ ...C.SETUP[0], st:'progress', owner:'Alex', session:'Setup', step:'Started connecting the Slack workspace', ago:'1 minute ago', on:'2 minutes' });
@@ -334,19 +374,23 @@ class Component extends DCLogic {
     if (fresh) next = [{ ...C.SETUP[0], st:'next' }].concat(next.filter(t => t.id !== 's1'));
     const gapI = C.QS.findIndex(q => q.gap);
     if (S.answered && (S.answers[gapI] || view === 'answered')) next = [{ id:'p1', st:'next', text:'Propose the prompt change: ' + C.QS[gapI].gap, sub:'Car service booking', type:'spec' }].concat(next);
+    if (SC) next = SC.all.filter(t => t.st === 'next');
     if (S.nextOrder) { const ix = id => { const i = S.nextOrder.indexOf(id); return i < 0 ? 1000 : i; }; next = next.slice().sort((a, b) => ix(a.id) - ix(b.id)); }
     const nextIds = next.map(t => t.id);
-    const all = fresh ? (S.answered ? [] : [C.CHATW]).concat([C.FIXW, C.QUIET], next) : waiting.concat(progress, next);
+    const all = SC ? SC.all.filter(t => t.st !== 'next').concat(next) : fresh ? (S.answered ? [] : [C.CHATW]).concat([C.FIXW, C.QUIET], next) : waiting.concat(progress, next);
     const moveNext = (id, to) => { const o = nextIds.filter(x => x !== id); o.splice(Math.max(0, Math.min(o.length, to)), 0, id); this.setState({ nextOrder:o }); };
     const taken = t => t.st === 'waiting' || t.st === 'progress';
-    const depOf = { f2:'w1', s4:'w1', s2:'s1', s5:'s4', o2:'o1', o3:'o2', o4:'o3', o5:'o4' };
+    const depOf = SC ? SC.dep : { f2:'w1', s4:'w1', s2:'s1', s5:'s4', o2:'o1', o3:'o2', o4:'o3', o5:'o4', o6:'o5' };
     const byId = Object.fromEntries(all.map(t => [t.id, t]));
-    const heldBy = id => all.filter(t => t.st === 'next' && depOf[t.id] === id);
+    const depsOf = t => [].concat(depOf[t.id] || []);
+    const blockers = t => t.st === 'next' ? depsOf(t).map(id => byId[id]).filter(Boolean) : [];
+    const heldBy = id => all.filter(t => t.st === 'next' && depsOf(t).includes(id));
+    const ownerName = t => t.owner ? `${t.owner}\u2019s Claude Code${t.dev ? ', ' + t.dev : ''}` : '';
     const iconFlags = t => Object.fromEntries(Object.values(C.ICONKEY).map(k => [k, C.ICONKEY[t.type] === k]));
     const iconBoxSt = t => ({ width:28, height:28, borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center', flex:'none', background: t.type === 'incident' ? 'var(--crit-bg)' : 'var(--unch-bg)', color: t.type === 'incident' ? 'var(--crit)' : 'var(--ink2)' });
     const hovT = S.drag ? null : byId[S.hover];
-    const isBlocked = t => t.st === 'next' && !!byId[depOf[t.id]];
-    const lit = !hovT ? null : hovT.st === 'waiting' && heldBy(hovT.id).length ? heldBy(hovT.id).map(t => t.id) : isBlocked(hovT) ? [depOf[hovT.id]] : null;
+    const isBlocked = t => blockers(t).length > 0;
+    const lit = !hovT ? null : hovT.st === 'waiting' && heldBy(hovT.id).length ? heldBy(hovT.id).map(t => t.id) : isBlocked(hovT) ? blockers(hovT).map(b => b.id) : null;
     const stLabel = { waiting:'Waiting for you', progress:'In progress', next:'To do' };
     const QS = fresh ? C.QS.slice(0, 2) : C.QS, qi = Math.min(S.qi, QS.length - 1), cq = QS[qi];
     const answerQ = val => { const st = this.state, i = st.qi, a = st.answers.slice(); a[i] = val;
@@ -370,10 +414,11 @@ class Component extends DCLogic {
       const gStart = i === 0 || taken(all[i - 1]) !== taken(t), gEnd = i === all.length - 1 || taken(all[i + 1]) !== taken(t);
       const isW = t.st === 'waiting', isN = t.st === 'next', sel = S.sel === t.id, hov = S.hover === t.id && !S.drag, qHere = isW && !!t.wAct && S.qOpen, lh = S.linkHover && t.id === 'w2';
       return {
-        hasAfter: isN && !!byId[depOf[t.id]], after: isN && byId[depOf[t.id]] ? byId[depOf[t.id]].text : '',
-        openAfter: e => { e.stopPropagation(); this.setState({ sel: depOf[t.id], plan:false }); },
+        hasAfter: isBlocked(t), afters: blockers(t).map((b, k, arr) => ({ text: b.text, comma: k < arr.length - 1, open: e => { e.stopPropagation(); this.setState({ sel: b.id, plan:false }); } })),
+        hasProg: !!t.prog, prog: t.prog || '', hasFound: !!t.prog && t.fN != null, foundAny: t.fN > 0, foundNone: t.fN === 0, found: t.fN === 1 ? '1 issue' : `${t.fN} issues`,
+        foundCrit: t.fC > 0, critN: `${t.fC} Critical`, foundWarn: t.fN > 0 && !t.fC, warnN: t.fN === 1 ? 'Warning' : `${t.fN} Warning`,
         showBar: isW || (!!lit && lit.includes(t.id)),
-        lockWarm: isBlocked(t) && byId[depOf[t.id]].st === 'waiting', lockMuted: isBlocked(t) && byId[depOf[t.id]].st !== 'waiting',
+        lockWarm: isBlocked(t) && blockers(t).some(b => b.st === 'waiting'), lockMuted: isBlocked(t) && !blockers(t).some(b => b.st === 'waiting'),
         textStyle: { textWrap:'pretty', color: isBlocked(t) ? 'var(--ink2)' : 'var(--ink)' }, preparedBy: t.owner ? `Prepared by ${t.owner}\u2019s Claude Code` : '',
         showQ: qHere, q: isW ? qv : {}, wChip: t.wChip || 'Waiting for you', wAct: isW && !!t.wAct, wIsHref: isW && !!t.wLink, wLink: t.wLink || '',
         wHref: t.issue ? 'Connexity Issue.dc.html?issue=' + t.issue : '#', isQuiet: !!t.quiet, quietLine: t.quiet ? `No activity since ${t.quiet}` : '',
@@ -390,7 +435,7 @@ class Component extends DCLogic {
         iconBoxDim: {  width:28, height:28, borderRadius:6, display:'flex', alignItems:'center', justifyContent:'center', flex:'none',
           background: t.type === 'incident' ? 'var(--crit-bg)' : isW ? 'var(--s1)' : 'var(--unch-bg)', color: t.type === 'incident' ? 'var(--crit)' : 'var(--ink2)' , opacity: isBlocked(t) ? 0.55 : 1 },
         isWaiting: isW, isNext: isN, isProgress: t.st === 'progress', isUrgent: false, hasWho: t.st === 'progress',
-        marker: t.quiet ? still : live, initial: t.owner ? t.owner[0] : '', who: t.owner ? `${t.owner}\u2019s Claude Code \u00b7 ${t.session}` : '',
+        marker: t.quiet ? still : live, initial: t.owner ? t.owner[0] : '', who: t.owner ? `${ownerName(t)} \u00b7 ${t.session}` : '',
         action: t.action, href: 'Connexity Action items.dc.html?agent=car', stop: e => e.stopPropagation(),
         drag: isN ? 'true' : 'false',
         style: { display:'grid', gridTemplateColumns:'16px 28px minmax(0,1fr) auto', gap:12, alignItems:'center', minHeight:64, padding:'10px 20px 10px 12px',
@@ -416,29 +461,35 @@ class Component extends DCLogic {
         copyPrompt: () => { try { navigator.clipboard.writeText('Connect to Connexity: claude mcp add --transport http connexity https://mcp.connexity.ai/mcp --header "Authorization: Bearer cx_pat_' + Math.random().toString(36).slice(2, 14) + '"').catch(() => {}); } catch (_) {}
           this.setState({ prompt:'copied' }); clearTimeout(this.pT); this.pT = setTimeout(() => this.setState({ prompt:'idle' }), 2000); } }; };
     const copyMcp = () => { try { navigator.clipboard.writeText('https://mcp.connexity.ai/mcp'); } catch (_) {} this.setState({ copied:true }); clearTimeout(this.cT); this.cT = setTimeout(() => this.setState({ copied:false }), 2000); };
-    let pn = { lead:'', hasLead:false, state:'', text:'', facts:[], links:[], holds:[], hasHolds:false, howTo:false, copyLabel:'', copy: () => {}, canAnswer:false, answer: () => {}, blocked:[], hasBlocked:false, marker:null, stateStyle:{}, ...how(false) };
+    let pn = { hasFound:false, lead:'', hasLead:false, state:'', text:'', facts:[], links:[], holds:[], hasHolds:false, howTo:false, copyLabel:'', copy: () => {}, canAnswer:false, answer: () => {}, blocked:[], hasBlocked:false, marker:null, stateStyle:{}, ...how(false) };
     if (S.sel === 'connect') pn = { ...pn, text:'Connect assistant', howTo:true, copyLabel: S.copied ? 'Copied' : 'Copy', copy: copyMcp, ...how(noAsst) };
     if (selT) {
       const f = (label, value, note, note2) => ({ label, value, note: note || '', hasNote: !!note, note2: note2 || '', hasNote2: !!note2, isChip:false, isText:true, chip:{} });
       const stName = { waiting:'Waiting for you', progress:'In progress', next:'Up next' }[selT.st];
       const facts = [{ label:'Type', value: C.TYPES[selT.type], isChip:true, isText:false, chip: lbl(selT.type), hasNote:false, note:'', hasNote2:false, note2:'' }];
-      if (!onb) facts.push(f('Agent', C.AGENT));
+      if (!onb || selT.agent) facts.push(f('Agent', selT.agent || C.AGENT));
       if (selT.calls) facts.push(f('Calls affected', `${selT.calls} calls`));
-      if (selT.st === 'next') facts.push(f('Assistant', 'Not taken yet', onb ? 'Starts when the step before it is done.' : 'Taken in your order. Drag the row to change it.'));
+      if (selT.scan) {
+        if (selT.st === 'next') facts.push(f('Assistant', 'Not taken yet', 'The next assistant to connect takes it and carries on from here.'));
+        else facts.push(f('Assistant', ownerName(selT)), f('Session', selT.session));
+        facts.push(f('Progress', selT.progMain || 'No calls in yet', selT.progNote));
+      }
+      else if (selT.st === 'next') facts.push(f('Assistant', 'Not taken yet', onb ? 'Starts when the step before it is done.' : 'Taken in your order. Drag the row to change it.'));
       else if (onb && selT.st === 'waiting') facts.push(f('Assistant', 'Not connected yet'));
-      else { facts.push(f('Assistant', 'Alex\u2019s Claude Code'), f('Session', selT.session),
+      else { facts.push(f('Assistant', ownerName(selT)), f('Session', selT.session),
         f('Latest step', selT.step, selT.ago, selT.quiet ? 'Your assistant hasn\u2019t called Connexity since then. The task stays with this session until the assistant moves on.' : ''));
         if (selT.on) facts.push(f('Worked on for', selT.on)); }
-      const links = onb ? [] : [{ label:'Open ' + C.AGENT, href:'Connexity Agent Profile.dc.html?agent=car' }];
+      const links = onb ? [] : [{ label:'Open ' + (selT.agent || C.AGENT), href:'Connexity Agent Profile.dc.html?agent=car' }];
       if (selT.issue) links.unshift({ label:'Open the issue', href:'Connexity Issue.dc.html?issue=' + selT.issue });
       if (selT.calls) links.push({ label:`See the ${selT.calls} calls`, href:'Connexity Calls.dc.html?agent=car' });
-      const bt = isBlocked(selT) ? byId[depOf[selT.id]] : null;
-      const blocked = bt ? [{ text: bt.text, state: stLabel[bt.st], stateStyle:{ fontSize:13, lineHeight:'18px', fontWeight: bt.st === 'waiting' ? 500 : 400, color: bt.st === 'waiting' ? 'var(--warn)' : 'var(--ink2)' }, ...iconFlags(bt), iconBox: iconBoxSt(bt), open: () => this.setState({ sel: bt.id, plan:false }) }] : [];
+      const blocked = blockers(selT).map(bt => ({ text: bt.text, state: stLabel[bt.st], stateStyle:{ fontSize:13, lineHeight:'18px', fontWeight: bt.st === 'waiting' ? 500 : 400, color: bt.st === 'waiting' ? 'var(--warn)' : 'var(--ink2)' }, ...iconFlags(bt), iconBox: iconBoxSt(bt), open: () => this.setState({ sel: bt.id, plan:false }) }));
       const holds = heldBy(selT.id).map(h => ({ text: h.text, ...iconFlags(h), iconBox: iconBoxSt(h), open: () => this.setState({ sel: h.id, plan:false }) }));
       pn = { lead: selT.lead || '', hasLead: !!selT.lead, state: stName, text: selT.text, facts, links, holds, hasHolds: holds.length > 0, howTo: onb0 && selT.id === 'o1', copyLabel: S.copied ? 'Copied' : 'Copy', copy: copyMcp, ...how(true),
         canAnswer: selT.st === 'waiting' && !onb && !!selT.wAct, answer: () => this.setState({ qOpen:true, sel:null }), blocked, hasBlocked: blocked.length > 0, marker: selT.st === 'progress' ? (selT.quiet ? still : live) : selT.st === 'waiting' ? warn : null,
         stateStyle: { display:'inline-flex', alignItems:'center', gap:8, fontSize:13, lineHeight:'18px', fontWeight:500, color: selT.st === 'waiting' ? 'var(--warn)' : selT.st === 'progress' ? 'var(--ink)' : 'var(--ink2)' } };
     }
+    if (selT && selT.scan && selT.progMain && selT.fN != null) { const n = selT.fN, c = selT.fC;
+      pn = { ...pn, hasFound:true, fAny: n > 0, fNone: n === 0, found: n === 1 ? '1 issue' : `${n} issues`, fCrit: c > 0, critN: `${c} Critical`, fWarn: n > 0 && !c, warnN: n === 1 ? 'Warning' : `${n} Warning` }; }
     const gById = Object.fromEntries(C.GOALS.map(g => [g.id, g]));
     const cur = gById[S.goalOrder[0]];
     const goals = S.goalOrder.map((id, i) => { const g = gById[id]; return {
@@ -453,13 +504,15 @@ class Component extends DCLogic {
     const refreshIcon = React.createElement('svg', { width:16, height:16, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:2, strokeLinecap:'round', strokeLinejoin:'round',
       style:{ display:'block', transform: view === 'refreshing' ? 'rotate(150deg)' : 'none', animation: S.refreshing && !rm ? 'cxSpin .7s ease-in-out 1' : 'none' } },
       React.createElement('path', { d:'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8' }), React.createElement('path', { d:'M21 3v5h-5' }));
-    const done = onb0 ? [] : onb1 ? [['Assistant connected','Alex\u2019s Claude Code','']] : fresh ? C.DONE5 : (S.answered ? [['3 answers added to the Car service booking spec','Alex','']] : []).concat(C.DONE);
+    const done = SC ? SC.done : onb0 ? [] : onb1 ? [['Assistant connected','Alex\u2019s Claude Code','']] : fresh ? C.DONE5 : (S.answered ? [['3 answers added to the Car service booking spec','Alex','']] : []).concat(C.DONE);
     return {
       rootStyle: { ...C.THEMES[this.props.theme === 'light' ? 'light' : 'dark'], background:'var(--s0)', color:'var(--ink)', fontFamily:"'Figtree', system-ui, sans-serif", fontSize:15, lineHeight:'22px', fontVariantNumeric:'tabular-nums', minHeight:'100vh', WebkitFontSmoothing:'antialiased' },
       ...(() => { const TL = { none:'No assistant connected', idle:'No assistant working', working2:'2 sessions working', mixed:'1 session working, 1 quiet', quiet2:'2 quiet' };
-        const line = tmP ? TL[tmP] : onb0 ? 'No assistant connected' : onb1 ? '1 session working' : fresh ? '1 session working, 1 quiet' : '2 sessions working';
-        const st = tmP === 'idle' ? 'Not working' : line, mk = tmP === 'idle' || tmP === 'quiet2' ? still : live;
-        return { teamLine: line, team: noAsst ? [] : [{ name:'Alex\u2019s Claude Code', status: st, marker: mk }] }; })(),
+        const tm = tmP || (view === 'scanFree' ? 'idle' : view === 'scanLater' ? 'working2' : null);
+        const line = tm ? TL[tm] : onb0 ? 'No assistant connected' : onb1 || scanV ? '1 session working' : fresh ? '1 session working, 1 quiet' : '2 sessions working';
+        const st = tm === 'idle' ? 'Not working' : line, mk = tm === 'idle' || tm === 'quiet2' ? still : live;
+        const nm = scanV ? `Dima\u2019s Claude Code${view === 'scanLong' ? ', work laptop' : ''}` : 'Alex\u2019s Claude Code';
+        return { teamLine: line, team: noAsst ? [] : [{ name: nm, status: st, marker: mk }] }; })(),
       openConnect: () => this.setState({ sel: noAsst && onb0 ? 'o1' : 'connect', plan:false, qOpen:false }),
       refreshIcon, updatedLine: S.updated || 'Updated 2 min ago',
       refresh: () => { if (this.state.refreshing) return; this.setState({ refreshing:true }); clearTimeout(this.rT); this.rT = setTimeout(() => this.setState({ refreshing:false, updated:'Updated just now' }), 700); }, teamOpen: S.team && !noAsst, hasDone: !onb0,

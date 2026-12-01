@@ -220,7 +220,7 @@ def test_the_scan_brings_in_the_window_in_steps(
     assert (added["state"], added["detail"]) == ("done", "1 agent")
     assert (scan["state"], scan["detail"]) == (
         "in_progress",
-        "2 of 5 calls · 0 of 1 agent",
+        "2 of 5 calls · 0 of 1 agent done",
     )
 
     last = _scan_to_the_end(client, user)
@@ -370,7 +370,7 @@ def test_an_agent_added_after_the_first_scan(client: TestClient, db: Session) ->
     assert any("scan_calls" in s for s in readiness["next_steps"])
     _scan(client, user)  # counts the new agent's window only
     assert _readiness(client, user)["data"]["steps"][3]["detail"] == (
-        "0 of 1 call · 0 of 1 agent"
+        "0 of 1 call · 0 of 1 agent done"
     )
 
     _scan_to_the_end(client, user)

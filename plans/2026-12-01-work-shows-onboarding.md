@@ -3,8 +3,8 @@
 - **Owner:** Dmytro
 - **Slice:** Roadmap 102.573. From Dmytro's blind test, 2026-11-24: "it's misleading what
   it's doing".
-- **Design:** `designs/31-work-scan.md`, for Claude Design. Not designed yet; no screen is
-  built before Dmytro approves it.
+- **Design:** `designs/31-work-scan.md`, and the export Dmytro sent on 2026-12-01:
+  `Connexity Work Onboarding Scan.dc.html` (every state) with `Connexity Work`.
 - **MCP:** no tool is added. `connect_voice_platform`, `add_agents` and `scan_calls` now
   also move the assistant's task on, `get_next_task` and `list_tasks` hold issues back while
   the first scan runs, and the onboarding instructions change. Their entries on the contract
@@ -165,6 +165,64 @@ the holder's chip.
 
 ### Deviations from the plan
 
+- **An agent added later holds its findings back too,** until its own scan ends. The plan
+  had it for the workspace's first scan only; the design counts findings on that row as
+  well. Other agents' issues are not affected.
+- **That later row is Setup,** with the agent's name, as designed. Its line says the calls
+  only, where one agent is scanned.
+- **"0 of 2 agents done"** in place of "0 of 2 agents", on the row and on Readiness.
+- **Done says what the scan brought,** "Scan recent calls · 694 calls, 3 issues found", and
+  opens Issues, as designed. The line is written when the scan ends under the assistant
+  that holds it.
+- **"Blocked by" links each task,** as designed, up to three, then "+ N more": the questions
+  row can be blocked by every agent's spec.
+- **Connexity never moves an assistant on to "Answer the open questions".** Taking that
+  step is part of how onboarding is judged complete, so it is only taken by asking.
+- **A step Connexity put in progress is not skipped** when its session asks for the next
+  task; it would count as just handed back. Found in review.
+- **An outdated line is gone:** after connecting, the assistant was told that choosing
+  agents "is not available in Connexity yet".
+- **Migration 0062** renames the holder on tasks held now. Read-only counts on the hosted
+  database before the build: one such task, no workspace in the middle of a first scan, no
+  later agent unscanned.
+
 ### Check results
 
+| What | How | Result |
+|---|---|---|
+| Adding agents is done once they are added; the scan's progress is on its own step | `test_mcp_scan_calls.py`, `test_mcp_add_agents.py` | Pass |
+| An assistant that takes the first step and never asks again is shown on each step, under its session; Done has the scan's line and Issues link | `test_work_onboarding.py` | Pass |
+| Connecting moves on to adding agents; a scan nobody holds is its caller's; one another session holds stays its own | the same | Pass |
+| A long scan with calls going on is not quiet | the same | Pass |
+| Issues wait for the scan, are counted on it, stay on Issues, are not handed out, and become tasks after it | the same, `test_next_task.py` | Pass |
+| Issues on agents with no scan are tasks all along; a held one stays held | the same | Pass |
+| An agent added later holds back only its own spec and findings | the same | Pass |
+| A step Connexity placed is handed out when asked for | the same | Pass |
+| The product name; a token's name is never shortened; a held task keeps its holder | the same | Pass |
+| Onboarding still completes; the Dashboard | `test_onboarding_finish.py`, `test_dashboard.py` | Pass |
+| Frontend lint, types, build | `pnpm lint`, `pnpm turbo check-types`, `pnpm build` | Pass |
+| Every gate | `make check`, once, before the pull request | Pass |
+
+No play-through server: the route tests send the same requests through the API.
+
+### Review (`/code-review`)
+
+Two findings, both fixed: asking for the next task skipped the step Connexity had just
+placed, and one agent's scan row said "0 of 1 agent done".
+
 ### Not done
+
+None. Not taken from the export: Settings, the mascot, the first agency version and the
+whole-project canvas, which belong to other features.
+
+### Pages for Dmytro to open
+
+- **Work while a scan runs:** "Scan recent calls" in progress with its numbers and "Found so
+  far"; the count opens Issues; no issue is in To do; Done has the earlier steps.
+- **Before its first call:** in progress, no numbers.
+- **After it ends:** the issues in To do, and the scan's line in Done, which opens Issues.
+- **An agent added later:** the scan's row as Setup with the agent's name.
+- **The row's panel,** scanning and with nobody scanning.
+- **The chip:** "Dima's Claude Code · Onboarding", and a long token name; hovering shows it
+  whole.
+- **Blocked by:** each name opens its panel.

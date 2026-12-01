@@ -143,8 +143,8 @@ def test_before_the_first_scan_ends_the_list_is_its_steps(db: Session) -> None:
     # What the scan finds is counted on its step, and is no task yet.
     assert [t for t in tasks if t.group != Group.SETUP] == []
     scan = next(t for t in tasks if t.key == "onboarding:first_scan")
-    assert scan.found is not None
-    assert scan.found.issues >= 1 and scan.found.critical >= 1
+    assert scan.scan is not None
+    assert scan.scan.issues >= 1 and scan.scan.critical >= 1
     assert any("found so far" in fact for fact in scan.facts)
     questions = setup[-1]
     assert questions.for_person is True

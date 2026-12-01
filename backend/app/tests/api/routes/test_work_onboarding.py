@@ -21,6 +21,7 @@ from app.models.assistant_task import AssistantTask
 from app.models.enums import AssistantTaskState, TaskKind
 from app.services.spec import write_agent_spec
 from app.services.work import work_list
+from app.services.work_follow import follow_onboarding
 from app.tests.api.routes.test_issue_page import _call as _checked_call
 from app.tests.api.routes.test_mcp_scan_calls import (  # noqa: F401
     LIST_AGENTS,
@@ -153,7 +154,15 @@ def test_the_row_follows_an_assistant_that_never_asks_again(
     _scan(client, user)
     page = _work(client, user)
     scan = _row(page, "onboarding:first_scan")
-    assert scan["line"] == "Onboarding · 2 of 5 calls · 0 of 1 agent"
+    assert scan["line"] == "Onboarding · 2 of 5 calls · 0 of 1 agent done"
+    assert scan["scan"] | {"issues": 0, "critical": 0} == {
+        "stored": 2,
+        "total": 5,
+        "agents_done": 0,
+        "agents": 1,
+        "issues": 0,
+        "critical": 0,
+    }
     assert [t["key"] for t in page["to_do"]] == [
         "onboarding:assistant",
         "onboarding:specs",
@@ -166,8 +175,10 @@ def test_the_row_follows_an_assistant_that_never_asks_again(
     _scan_to_the_end(client, user)
     page = _work(client, user)
     assert _held(client, user) == []
-    done = [d["title"] for d in page["done"]]
-    assert "Scan recent calls" in done
+    done = {d["title"]: d["link"] for d in page["done"]}
+    scanned = next(t for t in done if t.startswith("Scan recent calls · 5 calls, "))
+    assert scanned.endswith("found")
+    assert done[scanned] == {"kind": "issues", "id": None}
     assert "First scan done" not in done
     # The questions step is taken only by asking: it decides when onboarding ends.
     assert not db.exec(
@@ -200,6 +211,37 @@ def test_connecting_the_platform_moves_on_to_adding_agents(
     assert any("get_next_task" in step for step in r.json()["next_steps"])
     done = {d["title"]: d["by"] for d in _work(client, user)["done"]}
     assert done["Connect your voice platform"].endswith("· Onboarding")
+
+
+def test_asking_gets_the_step_connexity_put_in_progress(
+    client: TestClient, db: Session
+) -> None:
+    """Another task is free too: the step is not skipped as one just handed back."""
+    user = _person(db)
+    # No issue on it, which would put its spec on top.
+    desk = _agent(db, user, "Front desk")
+    _catalogue(db, desk, "7")
+    _unchecked(db, desk)
+    _finish(db, user, desk)
+    later = _agent(db, user, "Night line")
+    _catalogue(db, later, "7")
+    follow_onboarding(
+        session=db,
+        company_id=user.company_id,
+        person=user,
+        assistant_name=None,
+        scanning=True,
+    )
+    assert _held(client, user) == [("onboarding:first_scan", "")]
+    tasks = work_list(session=db, company_id=user.company_id, assistant_asking=True)
+    assert any(t.key == f"spec:{desk.id}" and not t.blocked_by for t in tasks)
+
+    first = _next(client, user)
+    second = _next(client, user)
+
+    assert first is not None and first["key"] == "onboarding:first_scan"
+    # Handed out, then asked past: the next one, as for any task.
+    assert second is not None and second["key"] == f"spec:{desk.id}"
 
 
 @respx.mock
@@ -245,7 +287,7 @@ def test_scanning_is_activity(client: TestClient, db: Session) -> None:
     row = db.exec(
         select(AssistantTask).where(AssistantTask.company_id == user.company_id)
     ).one()
-    row.taken_at = datetime.now(UTC) - timedelta(minutes=45)
+    row.taken_at = row.last_seen_at = datetime.now(UTC) - timedelta(minutes=45)
     db.add(row)
     db.commit()
     page = _work(client, user)
@@ -296,9 +338,10 @@ def test_issues_wait_for_the_first_scan(client: TestClient, db: Session) -> None
 
     page = _work(client, user)
     assert {t["kind"] for t in page["to_do"]} == {"onboarding"}
-    found = _row(page, "onboarding:first_scan")["found"]
+    found = _row(page, "onboarding:first_scan")["scan"]
     assert found["issues"] >= 1 and 1 <= found["critical"] <= found["issues"]
-    assert _row(page, "onboarding:specs")["found"] is None
+    assert found["total"] is None  # not counted yet
+    assert _row(page, "onboarding:specs")["scan"] is None
     # The Issues page has them all along.
     listed = client.get(
         f"{API}/issues", cookies=_web(user), params={"period": "30d"}
@@ -347,7 +390,9 @@ def test_an_issue_held_when_the_scan_starts_stays_held(db: Session) -> None:
     assert _fixes(db, user) == [key]
 
 
-def test_an_agent_added_later_holds_back_only_its_own_spec(db: Session) -> None:
+def test_an_agent_added_later_holds_back_only_its_own_work(
+    client: TestClient, db: Session
+) -> None:
     user = _person(db)
     agent = _desk(db, user, scanned=True)
     _finish(db, user, agent)
@@ -363,15 +408,22 @@ def test_an_agent_added_later_holds_back_only_its_own_spec(db: Session) -> None:
     later = _agent(db, user, "Night line")
     _catalogue(db, later, "7")
     _unchecked(db, later)
+    _checked_call(db, later, _booking(1, MISSING), days_ago=1)
     db.commit()
 
     tasks = {t.key: t for t in work_list(session=db, company_id=user.company_id)}
 
     assert fixes and set(fixes) <= set(tasks)
-    assert tasks["onboarding:first_scan"].found is None
+    scan = _row(_work(client, user), "onboarding:first_scan")
+    assert scan["line"].startswith("Setup · Night line")
+    assert (scan["agent_name"], scan["scan"]["agents"]) == ("Night line", 1)
     specs = {k: t.blocked_by for k, t in tasks.items() if k.startswith("spec:")}
     assert "onboarding:first_scan" in specs[f"spec:{later.id}"]
     assert "onboarding:first_scan" not in specs[f"spec:{unspecified.id}"]
+    # What its scan finds is counted there too, and only that.
+    assert scan["scan"]["issues"] >= 1
+    its = [t for t in tasks.values() if t.agent_id == later.id]
+    assert {t.kind for t in its} <= {TaskKind.SPEC, TaskKind.ONBOARDING}
 
 
 # ── The assistant's name ──

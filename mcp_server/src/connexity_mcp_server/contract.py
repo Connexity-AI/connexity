@@ -104,7 +104,7 @@ TOOLS: dict[str, ToolEntry] = {
     "get_next_task": ToolEntry(
         "start",
         "Takes the single most important task, with its facts, rules and steps. What "
-        "the first scan finds is not a task until the scan is done.",
+        "a scan finds is not a task until the scan is done.",
         "getting-started",
     ),
     "list_tasks": ToolEntry(
