@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from mcp.server.auth.routes import build_resource_metadata_url
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
@@ -20,6 +20,11 @@ from connexity_mcp_server.auth import OidcTokenVerifier
 from connexity_mcp_server.client import ConnexityBackendClient
 from connexity_mcp_server.config import Settings
 from connexity_mcp_server.manifest import Manifest, build_manifest
+from connexity_mcp_server.public_answers import (
+    ROBOTS_TXT,
+    NoIndexMiddleware,
+    PointToDocs,
+)
 from connexity_mcp_server.guides import (
     GUIDE_URI_PREFIX,
     GUIDES,
@@ -1181,6 +1186,10 @@ def build_application(settings: Settings | None = None) -> FastAPI:
     async def healthcheck() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/robots.txt")
+    async def robots() -> PlainTextResponse:
+        return PlainTextResponse(ROBOTS_TXT)
+
     # Public and read only: the MCP contract the /mcp-docs page is built from. No
     # workspace data and no auth; it lists what any signed-in client would see.
     @app.get("/manifest", response_model=Manifest)
@@ -1339,10 +1348,13 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         async def oauth_protected_resource_metadata_root() -> JSONResponse:
             return JSONResponse(protected_resource_metadata, headers=cors_headers)
 
-    mcp_app = mcp_server.streamable_http_app()
+    mcp_app = PointToDocs(
+        mcp_server.streamable_http_app(), docs_url=settings.mcp_docs_url
+    )
     app.add_middleware(
         NormalizeMcpPathMiddleware, mcp_path=settings.normalized_mcp_path
     )
+    app.add_middleware(NoIndexMiddleware)
     app.mount(settings.normalized_mcp_path, mcp_app)
     app.mount(f"{settings.normalized_mcp_path}/", mcp_app)
     if settings.normalized_mcp_path != "/":

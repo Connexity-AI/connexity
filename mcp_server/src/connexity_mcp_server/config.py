@@ -9,6 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_MCP_OAUTH_REQUIRED_SCOPES = "mcp:access"
+# The public contract page: what a person who opens the MCP address is pointed to.
+DEFAULT_MCP_DOCS_URL = "https://app.connexity.ai/mcp-docs"
 HTTP_URL_ADAPTER = TypeAdapter(AnyHttpUrl)
 DEFAULT_BROWSER_ALLOWED_ORIGINS = (
     "http://127.0.0.1:*",
@@ -67,6 +69,7 @@ class Settings(BaseSettings):
     mcp_public_base_url: str | None = Field(default=None, alias="MCP_PUBLIC_BASE_URL")
     mcp_allowed_hosts: str | None = Field(default=None, alias="MCP_ALLOWED_HOSTS")
     mcp_allowed_origins: str | None = Field(default=None, alias="MCP_ALLOWED_ORIGINS")
+    mcp_docs_url: str = Field(default=DEFAULT_MCP_DOCS_URL, alias="MCP_DOCS_URL")
     mcp_oauth_issuer_url: str | None = Field(default=None, alias="MCP_OAUTH_ISSUER_URL")
     mcp_oauth_audience: str | None = Field(default=None, alias="MCP_OAUTH_AUDIENCE")
     mcp_oauth_discovery_url: str | None = Field(default=None, alias="MCP_OAUTH_DISCOVERY_URL")

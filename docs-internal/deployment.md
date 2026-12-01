@@ -88,7 +88,9 @@ environment variables.
 
 MCP settings (`CONNEXITY_API_URL`, `MCP_PUBLIC_BASE_URL`, `MCP_OAUTH_ISSUER_URL`,
 `MCP_OAUTH_AUDIENCE`) and the backend's `OAUTH_ISSUER_URL` and `MCP_OAUTH_AUDIENCE` point the
-services at each other.
+services at each other. The MCP address keeps itself out of search and points a request
+without a token to `https://app.connexity.ai/mcp-docs`; that needs no setting
+(`MCP_DOCS_URL` changes the link).
 
 The web app (`connexity-ui`) has three plain settings: `API_URL` (the backend), `SITE_URL`
 (its own address) and `MCP_URL`, the MCP server's base address
