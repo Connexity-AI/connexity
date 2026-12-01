@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { UrlGenerator } from '@/common/url-generator/url-generator';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import {
+  ArrowRight,
   ChevronDown,
   ChevronRight,
   CircleCheck,
@@ -21,6 +22,7 @@ import {
   Phone,
   Plus,
   RotateCw,
+  Settings,
   Siren,
   Wrench,
   X,
@@ -42,6 +44,7 @@ import type {
   WorkDoneLinkPublic,
   WorkHolderPublic,
   WorkPublic,
+  WorkScanPublic,
   WorkTaskPublic,
   WorkTaskRefPublic,
 } from '@/client/types.gen';
@@ -98,6 +101,7 @@ const quietSince = (task: WorkTaskPublic) => task.holder?.quiet_since ?? null;
 
 /** Where a finished task's work is. */
 const doneHref = (ws: string, link: WorkDoneLinkPublic): Route => {
+  if (link.kind === 'issues' || !link.id) return UrlGenerator.issues(ws);
   if (link.kind === 'issue') return UrlGenerator.issue(ws, link.id);
   const tab = { agent_spec: 'spec', agent_tests: 'tests', agent_calls: 'calls' } as const;
   return UrlGenerator.agentTab(ws, link.id, tab[link.kind]);
@@ -155,8 +159,13 @@ const Marker: FC<{ task: WorkTaskPublic; movable?: boolean }> = ({ task, movable
   return movable ? <Handle>{idle}</Handle> : idle;
 };
 
-const TypeIcon: FC<{ kind: TaskKind; dim?: boolean }> = ({ kind, dim }) => {
-  const Icon = KIND[kind].icon;
+/** The type word, the first part of a task's line. */
+const typeWord = (task: WorkTaskPublic) => task.line.split(' · ')[0] ?? KIND[task.kind].word;
+
+const TypeIcon: FC<{ task: WorkTaskPublic; dim?: boolean }> = ({ task, dim }) => {
+  const { kind } = task;
+  // A scan of agents added after onboarding is setup.
+  const Icon = typeWord(task) === 'Setup' ? Settings : KIND[kind].icon;
   return (
     <span
       className={cn(
@@ -196,14 +205,77 @@ const Line: FC<{ task: WorkTaskPublic }> = ({ task }) => {
   );
 };
 
-const Chip: FC<{ children: ReactNode; warm?: boolean; initial?: string }> = ({
+/** "3 issues" and how bad they are, in the system's words and colours. */
+const foundText = (scan: WorkScanPublic) => plural(scan.issues, 'issue');
+const Severity: FC<{ scan: WorkScanPublic }> = ({ scan }) =>
+  scan.critical > 0 ? (
+    <span className="font-medium text-critical">{scan.critical} Critical</span>
+  ) : (
+    <span className="font-medium text-warning">
+      {scan.issues === 1 ? 'Warning' : `${scan.issues} Warning`}
+    </span>
+  );
+
+/** What the scan found so far, on its row; nothing until its calls are counted. */
+const Found: FC<{ ws: string; scan: WorkScanPublic }> = ({ ws, scan }) => (
+  <span className="truncate text-label text-ink-muted">
+    Found so far:{' '}
+    {scan.issues === 0 ? (
+      'nothing yet'
+    ) : (
+      <>
+        <Link
+          href={UrlGenerator.issues(ws)}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="text-ink-secondary underline decoration-border-control underline-offset-2 hover:text-ink"
+        >
+          {foundText(scan)}
+        </Link>{' '}
+        · <Severity scan={scan} />
+      </>
+    )}
+  </span>
+);
+
+/** What blocks a row, each opening its own panel; past three, how many more. */
+const BLOCKERS_SHOWN = 3;
+const BlockedBy: FC<{ refs: WorkTaskRefPublic[]; onOpen: (key: string) => void }> = ({
+  refs,
+  onOpen,
+}) => (
+  <span className="truncate text-label text-ink-muted">
+    Blocked by:{' '}
+    {refs.slice(0, BLOCKERS_SHOWN).map((ref, i) => (
+      <span key={ref.key}>
+        {i > 0 && ', '}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen(ref.key);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="border-0 bg-transparent p-0 text-label text-ink-secondary underline decoration-border-control underline-offset-2 hover:text-ink"
+        >
+          {ref.title}
+        </button>
+      </span>
+    ))}
+    {refs.length > BLOCKERS_SHOWN && ` + ${refs.length - BLOCKERS_SHOWN} more`}
+  </span>
+);
+
+const Chip: FC<{ children: ReactNode; warm?: boolean; initial?: string; title?: string }> = ({
   children,
   warm,
   initial,
+  title,
 }) => (
   <span
+    title={title}
     className={cn(
-      'inline-flex h-7 max-w-[260px] items-center gap-2 rounded-full border px-2.5 text-label',
+      'inline-flex h-7 max-w-[340px] items-center gap-2 rounded-full border px-2.5 text-label',
       warm ? 'border-transparent bg-warning-bg text-warning' : 'border-hairline text-ink-secondary'
     )}
   >
@@ -233,12 +305,13 @@ interface RowProps {
   dimmed: boolean;
   selected: boolean;
   onOpen: () => void;
+  onOpenTask: (key: string) => void;
   onHover: (key: string | null) => void;
   /** To do rows only: reordering by drag. */
   drag?: Drag;
 }
 
-const Row: FC<RowProps> = ({ task, lit, dimmed, selected, onOpen, onHover, drag }) => {
+const Row: FC<RowProps> = ({ task, lit, dimmed, selected, onOpen, onOpenTask, onHover, drag }) => {
   const ws = useWorkspaceId();
   const waiting = task.state === 'waiting';
   const blocked = isBlocked(task);
@@ -307,7 +380,7 @@ const Row: FC<RowProps> = ({ task, lit, dimmed, selected, onOpen, onHover, drag 
         />
       )}
       <Marker task={task} movable={Boolean(drag)} />
-      <TypeIcon kind={task.kind} dim={blocked} />
+      <TypeIcon task={task} dim={blocked} />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className={cn('truncate text-body', blocked ? 'text-ink-secondary' : 'text-ink')}>
           {task.title}
@@ -318,15 +391,15 @@ const Row: FC<RowProps> = ({ task, lit, dimmed, selected, onOpen, onHover, drag 
             No activity since {timeLabel(quietSince(task)!)}
           </span>
         )}
-        {blocked && (
-          <span className="truncate text-label text-ink-muted">
-            Blocked by: {named(task.blocked_by ?? [])}
-          </span>
-        )}
+        {blocked && <BlockedBy refs={task.blocked_by ?? []} onOpen={onOpenTask} />}
+        {task.scan && task.scan.total != null && <Found ws={ws} scan={task.scan} />}
       </span>
       <span className="flex flex-col items-end gap-1">
         {task.holder && (
-          <Chip initial={task.holder.person.charAt(0).toUpperCase()}>
+          <Chip
+            initial={task.holder.person.charAt(0).toUpperCase()}
+            title={holderName(task.holder)}
+          >
             {holderName(task.holder)}
           </Chip>
         )}
@@ -413,6 +486,59 @@ const Fact: FC<{ label: string; children: ReactNode }> = ({ label, children }) =
   </div>
 );
 
+const FactNote: FC<{ children: ReactNode; note?: string }> = ({ children, note }) => (
+  <span className="flex flex-col gap-1">
+    <span>{children}</span>
+    {note && <span className="text-label text-ink-muted">{note}</span>}
+  </span>
+);
+
+/** The scan's progress, as its row says it. */
+const ScanProgress: FC<{ scan: WorkScanPublic }> = ({ scan }) => (
+  <Fact label="Progress">
+    {scan.total == null ? (
+      'No calls in yet'
+    ) : (
+      <FactNote
+        note={
+          scan.agents > 1
+            ? `${scan.agents_done} of ${plural(scan.agents, 'agent')} done`
+            : undefined
+        }
+      >
+        {scan.stored.toLocaleString('en-US')} of {scan.total.toLocaleString('en-US')}{' '}
+        {scan.total === 1 ? 'call' : 'calls'}
+      </FactNote>
+    )}
+  </Fact>
+);
+
+/** In the scan's panel: what it found so far, which opens Issues. */
+const ScanFacts: FC<{ ws: string; scan: WorkScanPublic }> = ({ ws, scan }) =>
+  scan.total == null ? null : (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-label text-ink-secondary">Found so far</span>
+      {scan.issues === 0 ? (
+        <span className="text-ink-secondary">Nothing yet</span>
+      ) : (
+        <Link
+          href={UrlGenerator.issues(ws)}
+          className="-mx-2.5 grid min-h-11 grid-cols-[minmax(0,1fr)_16px] items-center gap-3 rounded-md px-2.5 py-1.5 text-ink no-underline hover:bg-wash"
+        >
+          <span className="flex flex-wrap items-baseline gap-1.5">
+            <span>{foundText(scan)}</span>
+            <span className="text-ink-muted">·</span>
+            <Severity scan={scan} />
+          </span>
+          <ArrowRight className="size-4 text-ink-muted" aria-hidden />
+        </Link>
+      )}
+      <span className="text-label text-pretty text-ink-muted">
+        They become tasks in To do when the scan ends.
+      </span>
+    </div>
+  );
+
 const RefList: FC<{
   title: string;
   refs: WorkTaskRefPublic[];
@@ -475,13 +601,20 @@ const Panel: FC<{
         </button>
       </div>
       <div className="flex items-start gap-3">
-        <TypeIcon kind={task.kind} />
+        <TypeIcon task={task} />
         <h2 className="m-0 text-pretty text-title font-medium text-ink">{task.title}</h2>
       </div>
       <div className="flex flex-col gap-2">
-        <Fact label="Type">{KIND[task.kind].word}</Fact>
+        <Fact label="Type">{typeWord(task)}</Fact>
         {task.agent_name && <Fact label="Agent">{task.agent_name}</Fact>}
         <Fact label="Place">#{task.position} in the list</Fact>
+        {task.scan && !task.holder && (
+          <Fact label="Assistant">
+            <FactNote note="The next assistant to connect takes it and carries on from here.">
+              Not taken yet
+            </FactNote>
+          </Fact>
+        )}
         {task.holder && (
           <>
             <Fact label="Assistant">
@@ -502,7 +635,9 @@ const Panel: FC<{
             )}
           </>
         )}
+        {task.scan && <ScanProgress scan={task.scan} />}
       </div>
+      {task.scan && <ScanFacts ws={ws} scan={task.scan} />}
       {task.key === CONNECT && <ConnectHelp mcpUrl={mcpUrl} connectedBefore={false} />}
       <RefList title="Blocks" refs={task.blocks ?? []} onOpen={onOpen} />
       <RefList title="Blocked by" refs={task.blocked_by ?? []} onOpen={onOpen} />
@@ -649,6 +784,7 @@ export const WorkView: FC = () => {
         dimmed={related.size > 0 && !related.has(task.key) && task.key !== hovered}
         selected={task.key === selected}
         onOpen={() => openTask(task.key)}
+        onOpenTask={openTask}
         onHover={setHovered}
         drag={
           task.state === 'to_do' && task.kind !== 'incident' && task.key !== CONNECT

@@ -16223,19 +16223,27 @@ export const WorkDoneLinkPublicSchema = {
   properties: {
     kind: {
       type: 'string',
-      enum: ['agent_spec', 'agent_tests', 'agent_calls', 'issue'],
+      enum: ['agent_spec', 'agent_tests', 'agent_calls', 'issue', 'issues'],
       title: 'Kind',
     },
     id: {
-      type: 'string',
-      format: 'uuid',
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
       title: 'Id',
+      description: 'None for the issues',
     },
   },
   type: 'object',
-  required: ['kind', 'id'],
+  required: ['kind'],
   title: 'WorkDoneLinkPublic',
-  description: "Where a finished task's work is: an agent's tab, or an issue.",
+  description: "Where a finished task's work is: an agent's tab, an issue, or the issues.",
 } as const;
 
 export const WorkDonePublicSchema = {
@@ -16403,6 +16411,49 @@ export const WorkPublicSchema = {
   title: 'WorkPublic',
 } as const;
 
+export const WorkScanPublicSchema = {
+  properties: {
+    stored: {
+      type: 'integer',
+      title: 'Stored',
+      description: 'Calls brought in and checked',
+    },
+    total: {
+      anyOf: [
+        {
+          type: 'integer',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Total',
+      description: 'Calls to bring in; none until counted',
+    },
+    agents_done: {
+      type: 'integer',
+      title: 'Agents Done',
+    },
+    agents: {
+      type: 'integer',
+      title: 'Agents',
+    },
+    issues: {
+      type: 'integer',
+      title: 'Issues',
+      description: 'Issues found so far',
+    },
+    critical: {
+      type: 'integer',
+      title: 'Critical',
+    },
+  },
+  type: 'object',
+  required: ['stored', 'total', 'agents_done', 'agents', 'issues', 'critical'],
+  title: 'WorkScanPublic',
+  description: 'How far the scan is and what it found; that becomes tasks when it is done.',
+} as const;
+
 export const WorkSessionPublicSchema = {
   properties: {
     person: {
@@ -16510,6 +16561,17 @@ export const WorkTaskPublicSchema = {
         },
       ],
       title: 'Issue Id',
+    },
+    scan: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/WorkScanPublic',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: "On the scan's step, until it is done",
     },
     holder: {
       anyOf: [

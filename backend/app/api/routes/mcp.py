@@ -284,6 +284,7 @@ from app.services.test_run import (
 )
 from app.services.usage import BadMonth, UsagePeriod, messages_price, usage
 from app.services.work import MoveRefused, Task, move_task, next_task, work_page
+from app.services.work_follow import follow_onboarding
 
 logger = logging.getLogger(__name__)
 
@@ -2259,11 +2260,7 @@ def _task_steps(task: Task) -> list[str]:
         own = [for_assistant(item.text) for item in step.instructions] if step else []
         if step is not None and step.key == ANSWERS:
             return own
-        return [
-            *own,
-            "Call `get_readiness` to see where setup stands and do its next step with "
-            "the person; follow connexity://guides/readiness.",
-        ]
+        return [*own, "Follow connexity://guides/readiness; it says how setup goes."]
     if task.kind is TaskKind.SPEC:
         return [
             f"Read connexity://guides/spec and call `get_spec` for agent {agent}. Read "
@@ -2536,6 +2533,24 @@ def move_workspace_task(
     )
 
 
+def _follow(
+    session: SessionDep,
+    workspace: Company,
+    person: User,
+    assistant: str | None,
+    *,
+    scanning: bool = False,
+) -> None:
+    """Put the onboarding step this call is about in progress on Work."""
+    follow_onboarding(
+        session=session,
+        company_id=workspace.id,
+        person=person,
+        assistant_name=assistant,
+        scanning=scanning,
+    )
+
+
 def _step_text(key: str, instruction: str, *, agents: str = "each agent") -> str:
     """One of an onboarding step's instructions, as the assistant reads it."""
     return for_assistant(STEPS_BY_KEY[key].instruction(instruction).text, agents=agents)
@@ -2615,17 +2630,17 @@ def get_readiness(
         next_steps.append(_step_text(ReadinessStepKey.VOICE_PLATFORM, "connect"))
     added = crud.linked_agents(session=session, company_id=workspace.id)
     to_scan = [agent for agent in added if agent.platform == Platform.RETELL]
-    if to_scan and state[ReadinessStepKey.SYNC] != ReadinessStepState.DONE:
-        next_steps.append(_step_text(ReadinessStepKey.SYNC, "scan"))
-    if state[ReadinessStepKey.SYNC] != ReadinessStepState.DONE and not added:
+    if to_scan and state[ReadinessStepKey.FIRST_SCAN] != ReadinessStepState.DONE:
+        next_steps.append(_step_text(ReadinessStepKey.FIRST_SCAN, "scan"))
+    if state[ReadinessStepKey.SYNC] != ReadinessStepState.DONE:
         if state[ReadinessStepKey.VOICE_PLATFORM] == ReadinessStepState.DONE:
             next_steps.append(_step_text(ReadinessStepKey.SYNC, "add"))
         else:
             next_steps.append(
-                "Syncing agents and calls and the first scan come after the voice "
-                "platform is connected."
+                "Adding agents and the first scan come after the voice platform is "
+                "connected."
             )
-    if state[ReadinessStepKey.FIRST_SCAN] == ReadinessStepState.DONE:
+    if readiness.first_scan_done:
         waiting = agents_needing_specs(session=session, company_id=workspace.id)
         if waiting:
             names = ", ".join(agent.name for agent, _ in waiting[:5])
@@ -2705,9 +2720,9 @@ async def connect_voice_platform(
     next_steps = [
         "Tell the person the connection is made, naming the workspace"
         + (" and that the earlier key was replaced." if replaced else "."),
-        "Call `get_readiness` to see the next step. Choosing which agents to sync "
-        "is not available in Connexity yet.",
+        NEXT_TASK,
     ]
+    _follow(session, workspace, current_user, assistant)
     return McpAnswer[McpConnection](
         data=McpConnection(
             platform=platform_name,
@@ -2734,6 +2749,7 @@ async def add_agents(
     session: SessionDep,
     workspace: McpWorkspaceDep,
     current_user: McpCurrentUser,
+    assistant: McpAssistantName,
     body: McpAddAgents,
 ) -> McpAnswer[McpAddedAgents]:
     _refuse_when_paused(session, workspace, "agents cannot be added")
@@ -2813,6 +2829,8 @@ async def add_agents(
             created_by=current_user.id,
         )
         (added if is_new else already).append(_mcp_agent(agent))
+    if added or already:
+        _follow(session, workspace, current_user, assistant)
 
     next_steps = []
     if refused:
@@ -2848,7 +2866,10 @@ async def add_agents(
     response_model=McpAnswer[McpScanProgress],
 )
 async def scan_calls(
-    session: SessionDep, workspace: McpWorkspaceDep
+    session: SessionDep,
+    workspace: McpWorkspaceDep,
+    current_user: McpCurrentUser,
+    assistant: McpAssistantName,
 ) -> McpAnswer[McpScanProgress]:
     if not scan_agents(session=session, company_id=workspace.id):
         raise HTTPException(
@@ -2863,6 +2884,8 @@ async def scan_calls(
             ).model_dump(),
         )
     _refuse_when_paused(session, workspace, "calls cannot be scanned")
+    # Before the step, which takes a while: Work shows who scans as they start.
+    _follow(session, workspace, current_user, assistant, scanning=True)
     try:
         progress = await scan_step(session=session, company_id=workspace.id)
     except HTTPException:
@@ -2903,6 +2926,7 @@ async def scan_calls(
     stored = sum(agent.stored for agent in progress.agents)
     total = sum(agent.total or 0 for agent in progress.agents)
     if progress.finished:
+        _follow(session, workspace, current_user, assistant)
         next_steps = [
             "Tell the person the first scan is finished: "
             f"{stored:,} call{'' if stored == 1 else 's'} from {len(progress.agents)} "

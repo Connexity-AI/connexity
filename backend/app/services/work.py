@@ -21,13 +21,20 @@ from app.core.config import settings
 from app.crud import work as crud_work
 from app.crud.clarification import open_gaps
 from app.crud.issue_list import calls_by_agent
-from app.crud.readiness import connected_assistants, first_connection
+from app.crud.readiness import (
+    ScanProgress,
+    connected_assistants,
+    first_connection,
+    linked_agents,
+    scan_progress,
+    stored_in_window,
+)
 from app.crud.scenario import agents_with_scenarios
 from app.crud.spec import rules_of_specs
 from app.models import Agent, Company, ReadinessStepKey, ReadinessStepState, User
 from app.models.assistant_task import AssistantTask
 from app.models.check import Issue
-from app.models.enums import AssistantTaskState, IssueState, TaskKind
+from app.models.enums import AssistantTaskState, IssueState, Platform, TaskKind
 from app.models.task_order import TaskOrder
 from app.models.work import (
     TaskState,
@@ -35,6 +42,7 @@ from app.models.work import (
     WorkDonePublic,
     WorkHolderPublic,
     WorkPublic,
+    WorkScanPublic,
     WorkSessionPublic,
     WorkTaskPublic,
     WorkTaskRefPublic,
@@ -60,6 +68,7 @@ SPECS_STEP = f"onboarding:{SPECS}"
 # The onboarding row for the open questions, until onboarding is complete and while no
 # question is open; each agent's own questions take its place once raised.
 ANSWERS_STEP = f"onboarding:{ANSWERS}"
+FIRST_SCAN_STEP = f"onboarding:{ReadinessStepKey.FIRST_SCAN.value}"
 MAX_SESSION = 40
 # A held task whose session has not asked for its next task in this long shows as quiet,
 # still assigned (Dmytro, 2026-11-18: "30 minutes").
@@ -73,6 +82,15 @@ class Group:
     CRITICAL = 2
     SETUP = 3
     OTHER = 4
+
+
+@dataclass(frozen=True)
+class Scan:
+    """A scan that is not done: how far it is, and what it found so far."""
+
+    progress: ScanProgress
+    issues: int
+    critical: int
 
 
 @dataclass
@@ -96,6 +114,8 @@ class Task:
     # The Work page's second line: the type word, then the details.
     line: str = ""
     severity: str | None = None
+    # On the scan's step, until it is done.
+    scan: Scan | None = None
     # Keys of the tasks it blocks, and of those that block it, in list order.
     blocks: list[str] = field(default_factory=list)
     blocked_by: list[str] = field(default_factory=list)
@@ -155,6 +175,7 @@ def _onboarding_tasks(
     assistant_asking: bool,
     *,
     ask_questions: bool,
+    scan: Scan | None,
 ) -> list[Task]:
     readiness = crud.get_readiness(session=session, company_id=company_id, mcp_url=None)
     tasks = []
@@ -163,22 +184,36 @@ def _onboarding_tasks(
             continue
         if assistant_asking and step.key is ReadinessStepKey.ASSISTANT:
             continue  # an assistant asking is connected, whatever Readiness has seen
+        is_scan = step.key is ReadinessStepKey.FIRST_SCAN
+        # Agents added after onboarding's scan: setup, of those agents.
+        later = is_scan and readiness.first_scan_done
+        names = [a.name for a in scan.progress.agents] if scan and later else []
+        # One agent's scan says its calls; how many agents are done says nothing.
+        detail = step.detail
+        if len(names) == 1 and detail:
+            detail = detail.split(" · ")[0]
         tasks.append(
             Task(
+                scan=scan if is_scan else None,
+                agent_name=names[0] if len(names) == 1 else None,
+                agent_id=scan.progress.agents[0].id
+                if scan and len(names) == 1
+                else None,
                 key=f"onboarding:{step.key.value}",
                 kind=TaskKind.ONBOARDING,
                 group=Group.SETUP,
                 title=STEPS_BY_KEY[step.key.value].title,
                 facts=[f"Onboarding · step {position + 1} of {len(readiness.steps)}"]
-                + ([step.detail] if step.detail else []),
+                + ([detail] if detail else [])
+                + (_found_facts(scan) if is_scan else []),
                 # A step the person acts on themselves, such as connecting the assistant.
                 for_person=STEPS_BY_KEY[step.key.value].who is Actor.PERSON,
                 # Readiness's one fact, such as "2 agents · 40 calls", on the second line.
                 line=" · ".join(
-                    ["Onboarding"]
+                    (["Setup", *names[:1]] if later else ["Onboarding"])
                     + (
-                        [step.detail]
-                        if step.detail and step.key is not ReadinessStepKey.ASSISTANT
+                        [detail]
+                        if detail and step.key is not ReadinessStepKey.ASSISTANT
                         else []
                     )
                 ),
@@ -213,6 +248,15 @@ def _onboarding_tasks(
     order = {f"onboarding:{step.key}": n for n, step in enumerate(ONBOARDING_STEPS)}
     tasks.sort(key=lambda task: order[task.key])
     return tasks
+
+
+def _found_facts(scan: Scan | None) -> list[str]:
+    if scan is None or not scan.issues:
+        return []
+    return [
+        f"{_plural(scan.issues, 'issue')} found so far, {scan.critical} critical; "
+        "they become tasks when the scan is done"
+    ]
 
 
 def _spec_tasks(session: Session, company_id: uuid.UUID) -> list[Task]:
@@ -424,7 +468,7 @@ def links(tasks: Sequence[Task]) -> dict[str, list[str]]:
     - an agent's spec to write or update blocks its issue fixes, calls to review and
       scenarios to write;
     - each open onboarding step blocks the next one;
-    - the first scan blocks every spec task;
+    - the scan blocks the spec tasks of the agents it is for;
     - every spec task blocks the open-questions step.
     """
     out: dict[str, list[str]] = {}
@@ -453,11 +497,13 @@ def links(tasks: Sequence[Task]) -> dict[str, list[str]]:
     steps = [task for task in tasks if task.kind is TaskKind.ONBOARDING]
     for before, after in zip(steps, steps[1:], strict=False):
         add(before, after)
-    scan = f"onboarding:{ReadinessStepKey.FIRST_SCAN.value}"
     for step in steps:
-        if step.key == scan:
+        if step.key == FIRST_SCAN_STEP:
             for task in tasks:
-                if task.kind is TaskKind.SPEC:
+                if task.kind is TaskKind.SPEC and (
+                    step.scan is None
+                    or task.agent_id in {a.id for a in step.scan.progress.agents}
+                ):
                     add(step, task)
     # The questions are asked once every spec is written.
     for step in steps:
@@ -494,6 +540,31 @@ def lift_blockers(
     return order
 
 
+def scan_result(*, session: Session, company_id: uuid.UUID, since: datetime) -> str:
+    """A scan that just ended, in one line: how many calls came in and what it found,
+    over the agents whose scans were finished since an assistant took it."""
+    company = session.get(Company, company_id)
+    first = (
+        company is not None
+        and company.first_scan_done_at is not None
+        and _aware(company.first_scan_done_at) >= since
+    )
+    agents = [
+        agent
+        for agent in linked_agents(session=session, company_id=company_id)
+        if agent.platform == Platform.RETELL
+        and agent.scan_done_at is not None
+        and (first or _aware(agent.scan_done_at) >= since)
+    ]
+    calls = sum(stored_in_window(session=session, agent=a) for a in agents)
+    ids = {agent.id for agent in agents}
+    found = sum(1 for t in _issue_tasks(session, company_id) if t.agent_id in ids)
+    return (
+        f"{_plural(calls, 'call')}, "
+        f"{_plural(found, 'issue') if found else 'no issues'} found"
+    )
+
+
 def work_list(
     *, session: Session, company_id: uuid.UUID, assistant_asking: bool = False
 ) -> list[Task]:
@@ -507,6 +578,27 @@ def work_list(
         ).all()
     }
     issues = _issue_tasks(session, company_id)
+    reviews = _review_tasks(session, company_id, names)
+    progress = scan_progress(session=session, company_id=company_id)
+    scan: Scan | None = None
+    if progress.agents:
+        # What a scan finds is the scan's until it is done (Dmytro, 2026-12-01). A task
+        # an assistant already holds stays its own.
+        scanned = {agent.id for agent in progress.agents}
+        held = {
+            row.task_key
+            for row in crud_work.open_tasks(session=session, company_id=company_id)
+        }
+        its = [task for task in issues if task.agent_id in scanned]
+        scan = Scan(
+            progress=progress,
+            issues=len(its),
+            critical=sum(1 for task in its if task.group == Group.CRITICAL),
+        )
+        issues, reviews = (
+            [t for t in kept if t.agent_id not in scanned or t.key in held]
+            for kept in (issues, reviews)
+        )
     critical = [task for task in issues if task.group == Group.CRITICAL]
     onboarded = onboarding_complete(session=session, company_id=company_id)
     # While onboarding runs, the open questions are its last step: setup, right after
@@ -519,6 +611,7 @@ def work_list(
         company_id,
         assistant_asking,
         ask_questions=not onboarded and not questions,
+        scan=scan,
     )
     before_scan = any(task.key == SPECS_STEP for task in onboarding)
     specs = [] if before_scan else _spec_tasks(session, company_id)
@@ -528,7 +621,7 @@ def work_list(
     other = sorted(
         [task for task in issues if task.group == Group.OTHER]
         + (questions if onboarded else [])
-        + _review_tasks(session, company_id, names),
+        + reviews,
         key=lambda task: (-task.calls, task.since, task.key),
     )
     # Critical issues keep the Issues page's order; setup keeps Connexity's. Then the
@@ -634,7 +727,12 @@ def next_task(
         if row.state is AssistantTaskState.IN_PROGRESS
         and row.taken_by == person.id
         and row.assistant_name == assistant
-        and row.session_name == label
+        # A step Connexity put in progress for a call that named no session is the
+        # assistant's, whatever this session is called.
+        and (
+            row.session_name == label
+            or (row.kind is TaskKind.ONBOARDING and not row.session_name)
+        )
     ]
     ended: Ended | None = None
     # A task the caller just handed back goes to someone else, or to the caller later:
@@ -649,7 +747,10 @@ def next_task(
             continue
         crud_work.end_tasks(session=session, rows=[row], state=state)
         ended = Ended(row.title, state)
-        if state is AssistantTaskState.RETURNED:
+        # A step Connexity put in progress (`work_follow.py`, the only place an
+        # onboarding row is seen) was not handed out yet: asking now is for it.
+        placed = row.kind is TaskKind.ONBOARDING and row.last_seen_at is not None
+        if state is AssistantTaskState.RETURNED and not placed:
             returned.add(row.task_key)
     # Work that disappeared is done, whoever held it.
     crud_work.end_tasks(
@@ -826,19 +927,25 @@ def _done(session: Session, company_id: uuid.UUID) -> list[WorkDonePublic]:
                 at=_aware(at),
             )
         )
-    company = session.get(Company, company_id)
-    if company is not None and company.first_scan_done_at is not None:
-        at = _aware(company.first_scan_done_at)
-        if at >= since:
-            out.append(WorkDonePublic(title="First scan done", by="Connexity", at=at))
     # Work that leaves no record of its own: reviews, scenarios written and onboarding
     # steps. Specs and issues come from their own records above.
-    for row in crud_work.done_tasks(
+    rows = crud_work.done_tasks(
         session=session,
         company_id=company_id,
         since=since,
         kinds=(TaskKind.CALLS_TO_REVIEW, TaskKind.TESTS, TaskKind.ONBOARDING),
-    ):
+    )
+    company = session.get(Company, company_id)
+    if company is not None and company.first_scan_done_at is not None:
+        at = _aware(company.first_scan_done_at)
+        # One line for the scan: the assistant's own, when one held it.
+        held = any(
+            row.task_key == FIRST_SCAN_STEP and _aware(row.taken_at) <= at
+            for row in rows
+        )
+        if at >= since and not held:
+            out.append(WorkDonePublic(title="First scan done", by="Connexity", at=at))
+    for row in rows:
         agent = names.get(row.agent_id, "") if row.agent_id else ""
         title, link = row.title, None
         if row.kind is TaskKind.TESTS and row.agent_id is not None:
@@ -847,6 +954,8 @@ def _done(session: Session, company_id: uuid.UUID) -> list[WorkDonePublic]:
         elif row.kind is TaskKind.CALLS_TO_REVIEW and row.agent_id is not None:
             title = f"Calls reviewed for {agent}"
             link = WorkDoneLinkPublic(kind="agent_calls", id=row.agent_id)
+        elif row.task_key == FIRST_SCAN_STEP:
+            link = WorkDoneLinkPublic(kind="issues")
         out.append(
             WorkDonePublic(
                 title=title,
@@ -912,6 +1021,16 @@ def work_page(*, session: Session, company_id: uuid.UUID) -> WorkPublic:
                 agent_id=task.agent_id,
                 agent_name=task.agent_name,
                 issue_id=task.ref if task.kind is TaskKind.ISSUE_FIX else None,
+                scan=WorkScanPublic(
+                    stored=task.scan.progress.stored,
+                    total=task.scan.progress.total,
+                    agents_done=task.scan.progress.agents_done,
+                    agents=len(task.scan.progress.agents),
+                    issues=task.scan.issues,
+                    critical=task.scan.critical,
+                )
+                if task.scan is not None
+                else None,
                 holder=WorkHolderPublic(
                     person=_person_name(session, row),
                     assistant=row.assistant_name,

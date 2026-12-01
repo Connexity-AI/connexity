@@ -140,10 +140,7 @@ def test_adding_agents_links_them_to_the_retell_connection(
     readiness = client.get(
         f"{API}/mcp/workspaces/{user.company_id}/readiness", headers=_headers(user)
     ).json()["data"]["steps"][2]
-    assert (readiness["state"], readiness["detail"]) == (
-        "in_progress",
-        "2 agents · 0 calls",
-    )
+    assert (readiness["state"], readiness["detail"]) == ("done", "2 agents")
 
     # Setting the webhook is optional, offered only where an agent's is empty, and
     # not part of Readiness.

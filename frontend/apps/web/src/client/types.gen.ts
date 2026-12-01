@@ -11128,17 +11128,19 @@ export type WorkCountsPublic = {
 /**
  * WorkDoneLinkPublic
  *
- * Where a finished task's work is: an agent's tab, or an issue.
+ * Where a finished task's work is: an agent's tab, an issue, or the issues.
  */
 export type WorkDoneLinkPublic = {
   /**
    * Kind
    */
-  kind: 'agent_spec' | 'agent_tests' | 'agent_calls' | 'issue';
+  kind: 'agent_spec' | 'agent_tests' | 'agent_calls' | 'issue' | 'issues';
   /**
    * Id
+   *
+   * None for the issues
    */
-  id: string;
+  id?: string | null;
 };
 
 /**
@@ -11263,6 +11265,44 @@ export type WorkPublic = {
 };
 
 /**
+ * WorkScanPublic
+ *
+ * How far the scan is and what it found; that becomes tasks when it is done.
+ */
+export type WorkScanPublic = {
+  /**
+   * Stored
+   *
+   * Calls brought in and checked
+   */
+  stored: number;
+  /**
+   * Total
+   *
+   * Calls to bring in; none until counted
+   */
+  total: number | null;
+  /**
+   * Agents Done
+   */
+  agents_done: number;
+  /**
+   * Agents
+   */
+  agents: number;
+  /**
+   * Issues
+   *
+   * Issues found so far
+   */
+  issues: number;
+  /**
+   * Critical
+   */
+  critical: number;
+};
+
+/**
  * WorkSessionPublic
  */
 export type WorkSessionPublic = {
@@ -11341,6 +11381,10 @@ export type WorkTaskPublic = {
    * Issue Id
    */
   issue_id?: string | null;
+  /**
+   * On the scan's step, until it is done
+   */
+  scan?: WorkScanPublic | null;
   holder?: WorkHolderPublic | null;
   /**
    * Blocks

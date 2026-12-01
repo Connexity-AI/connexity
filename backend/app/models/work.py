@@ -34,6 +34,17 @@ class WorkTaskRefPublic(BaseModel):
     waiting_for_person: bool = False
 
 
+class WorkScanPublic(BaseModel):
+    """How far the scan is and what it found; that becomes tasks when it is done."""
+
+    stored: int = Field(description="Calls brought in and checked")
+    total: int | None = Field(description="Calls to bring in; none until counted")
+    agents_done: int
+    agents: int
+    issues: int = Field(description="Issues found so far")
+    critical: int
+
+
 class WorkTaskPublic(BaseModel):
     key: str
     kind: TaskKind
@@ -50,16 +61,19 @@ class WorkTaskPublic(BaseModel):
     agent_id: uuid.UUID | None = None
     agent_name: str | None = None
     issue_id: uuid.UUID | None = None
+    scan: WorkScanPublic | None = Field(
+        default=None, description="On the scan's step, until it is done"
+    )
     holder: WorkHolderPublic | None = None
     blocks: list[WorkTaskRefPublic] = Field(default_factory=list)
     blocked_by: list[WorkTaskRefPublic] = Field(default_factory=list)
 
 
 class WorkDoneLinkPublic(BaseModel):
-    """Where a finished task's work is: an agent's tab, or an issue."""
+    """Where a finished task's work is: an agent's tab, an issue, or the issues."""
 
-    kind: Literal["agent_spec", "agent_tests", "agent_calls", "issue"]
-    id: uuid.UUID
+    kind: Literal["agent_spec", "agent_tests", "agent_calls", "issue", "issues"]
+    id: uuid.UUID | None = Field(default=None, description="None for the issues")
 
 
 class WorkDonePublic(BaseModel):
