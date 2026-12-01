@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { AUTH_COOKIE } from '@/constants/auth';
 import { UrlGenerator } from '@/common/url-generator/url-generator';
+
+import { connectionQuery, connectionRequest } from '@/lib/connection-request';
+import { AUTH_COOKIE } from '@/constants/auth';
 import { getPublicEnv } from '@/config/process-env';
 
 export const GET = async (request: Request): Promise<Response> => {
@@ -22,7 +24,17 @@ export const GET = async (request: Request): Promise<Response> => {
   // Convert Unix timestamp (seconds) to a JS Date object
   const expiresDate = new Date(Number(expiresParam) * 1000);
 
-  const redirectUrl = new URL(UrlGenerator.home(), SITE_URL);
+  // A sign-in that started from an assistant's request goes back to it, and nowhere else:
+  // only the request's own fields are carried on.
+  const connect = connectionQuery(
+    connectionRequest(
+      Object.fromEntries(new URLSearchParams(url.searchParams.get('connect') ?? ''))
+    )
+  );
+  const redirectUrl = new URL(
+    connect ? UrlGenerator.connect(connect) : UrlGenerator.home(),
+    SITE_URL
+  );
   const response = NextResponse.redirect(redirectUrl, { status: 302 });
 
   response.cookies.set({

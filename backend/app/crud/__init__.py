@@ -131,6 +131,7 @@ from app.crud.model_answer import (  # noqa: F401
     record_model_check,
     save_model_answer,
 )
+from app.crud.oauth import create_authorization_code  # noqa: F401
 from app.crud.password_reset import (  # noqa: F401
     ResetRequested,
     find_reset_link,
@@ -142,7 +143,9 @@ from app.crud.personal_access_token import (  # noqa: F401
     assistants_by_token,
     create_personal_access_token,
     get_personal_access_token,
+    is_token_name_taken,
     list_personal_access_tokens,
+    next_token_name,
     revoke_personal_access_token,
     use_personal_access_token,
 )

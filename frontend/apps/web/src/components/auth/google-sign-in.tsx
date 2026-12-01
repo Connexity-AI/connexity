@@ -8,6 +8,8 @@ interface Props {
   failed: boolean;
   /** An agency invite's link token: signing in with the invited email joins it. */
   invite?: string;
+  /** An assistant's request to connect, as a query: signing in comes back to it. */
+  connect?: string;
 }
 
 const GoogleMark: FC = () => (
@@ -35,11 +37,15 @@ const GoogleMark: FC = () => (
  * "Continue with Google" and the divider. Absent when the deployment has no Google
  * settings. The Google mark's colours are the only third-party colours in the product.
  */
-export const GoogleSignIn: FC<Props> = async ({ failed, invite }) => {
+export const GoogleSignIn: FC<Props> = async ({ failed, invite, connect }) => {
   const status = await AuthService.googleStatus();
   if (!status.data?.enabled) return null;
 
   const { API_URL } = getPublicEnv();
+  const query = new URLSearchParams();
+  if (invite) query.set('invite', invite);
+  if (connect) query.set('connect', connect);
+  const tail = query.toString();
 
   return (
     <>
@@ -50,7 +56,7 @@ export const GoogleSignIn: FC<Props> = async ({ failed, invite }) => {
           </span>
         )}
         <a
-          href={`${API_URL}/api/v1/auth/google/start${invite ? `?invite=${encodeURIComponent(invite)}` : ''}`}
+          href={`${API_URL}/api/v1/auth/google/start${tail ? `?${tail}` : ''}`}
           className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-border-control text-body text-ink no-underline hover:bg-wash"
         >
           <GoogleMark />

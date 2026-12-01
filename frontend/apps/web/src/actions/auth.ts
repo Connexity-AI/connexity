@@ -41,7 +41,11 @@ export interface SignUpValues {
 
 export type SignUpResult =
   | { ok: true }
-  | { ok: false; reason: 'emailTaken' | 'shortPassword' | 'other'; message: string };
+  | {
+      ok: false;
+      reason: 'emailTaken' | 'invalidEmail' | 'shortPassword' | 'other';
+      message: string;
+    };
 
 const EMAIL_TAKEN = 'The user with this email already exists in the system';
 
@@ -61,7 +65,7 @@ export const signUpAction = async (values: SignUpValues): Promise<SignUpResult> 
     if (registered.response.status === 422 && values.password.length < 8)
       return { ok: false, reason: 'shortPassword', message };
     if (registered.response.status === 422)
-      return { ok: false, reason: 'other', message: 'Enter a valid email address.' };
+      return { ok: false, reason: 'invalidEmail', message: 'Enter a valid email address.' };
     return { ok: false, reason: 'other', message };
   }
 

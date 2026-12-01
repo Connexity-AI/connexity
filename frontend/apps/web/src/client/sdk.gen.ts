@@ -45,6 +45,15 @@ import type {
   AgentsListWorkspaceAgentsData,
   AgentsListWorkspaceAgentsErrors,
   AgentsListWorkspaceAgentsResponses,
+  AssistantConnectionAllowRequestData,
+  AssistantConnectionAllowRequestErrors,
+  AssistantConnectionAllowRequestResponses,
+  AssistantConnectionCancelRequestData,
+  AssistantConnectionCancelRequestErrors,
+  AssistantConnectionCancelRequestResponses,
+  AssistantConnectionReadRequestData,
+  AssistantConnectionReadRequestErrors,
+  AssistantConnectionReadRequestResponses,
   AuthCallbackData,
   AuthCallbackErrors,
   AuthGoogleStatusData,
@@ -342,27 +351,8 @@ import type {
   McpWriteSpecData,
   McpWriteSpecErrors,
   McpWriteSpecResponses,
-  OauthAuthorizeAllowData,
-  OauthAuthorizeAllowErrors,
-  OauthAuthorizeAllowResponses,
-  OauthAuthorizeCancelData,
-  OauthAuthorizeCancelErrors,
-  OauthAuthorizeCancelResponses,
-  OauthAuthorizeConfirmData,
-  OauthAuthorizeConfirmErrors,
-  OauthAuthorizeConfirmResponses,
   OauthAuthorizeData,
   OauthAuthorizeErrors,
-  OauthAuthorizeResponses,
-  OauthAuthorizeSignupConfirmData,
-  OauthAuthorizeSignupConfirmErrors,
-  OauthAuthorizeSignupConfirmResponses,
-  OauthAuthorizeSignupData,
-  OauthAuthorizeSignupErrors,
-  OauthAuthorizeSignupResponses,
-  OauthAuthorizeSwitchAccountData,
-  OauthAuthorizeSwitchAccountErrors,
-  OauthAuthorizeSwitchAccountResponses,
   OauthJwksData,
   OauthJwksResponses,
   OauthOauthAuthorizationServerMetadataData,
@@ -549,134 +539,16 @@ export class OauthService {
 
   /**
    * Authorize
+   *
+   * Send the person to the web app's page where they answer the assistant. A request
+   * that is not valid goes nowhere.
    */
   public static authorize<ThrowOnError extends boolean = false>(
-    options: Options<OauthAuthorizeData, ThrowOnError>
+    options?: Options<OauthAuthorizeData, ThrowOnError>
   ) {
-    return (options.client ?? client).get<
-      OauthAuthorizeResponses,
-      OauthAuthorizeErrors,
-      ThrowOnError
-    >({ url: '/oauth/authorize', ...options });
-  }
-
-  /**
-   * Authorize Signup
-   */
-  public static authorizeSignup<ThrowOnError extends boolean = false>(
-    options: Options<OauthAuthorizeSignupData, ThrowOnError>
-  ) {
-    return (options.client ?? client).get<
-      OauthAuthorizeSignupResponses,
-      OauthAuthorizeSignupErrors,
-      ThrowOnError
-    >({ url: '/oauth/authorize/signup', ...options });
-  }
-
-  /**
-   * Authorize Switch Account
-   *
-   * "Not you?": sign out on this origin and show the sign-in form again.
-   */
-  public static authorizeSwitchAccount<ThrowOnError extends boolean = false>(
-    options: Options<OauthAuthorizeSwitchAccountData, ThrowOnError>
-  ) {
-    return (options.client ?? client).get<
-      OauthAuthorizeSwitchAccountResponses,
-      OauthAuthorizeSwitchAccountErrors,
-      ThrowOnError
-    >({ url: '/oauth/authorize/switch', ...options });
-  }
-
-  /**
-   * Authorize Confirm
-   *
-   * Sign in, then ask the person to approve the assistant.
-   */
-  public static authorizeConfirm<ThrowOnError extends boolean = false>(
-    options: Options<OauthAuthorizeConfirmData, ThrowOnError>
-  ) {
-    return (options.client ?? client).post<
-      OauthAuthorizeConfirmResponses,
-      OauthAuthorizeConfirmErrors,
-      ThrowOnError
-    >({
-      ...urlSearchParamsBodySerializer,
-      url: '/oauth/authorize/confirm',
+    return (options?.client ?? client).get<unknown, OauthAuthorizeErrors, ThrowOnError>({
+      url: '/oauth/authorize',
       ...options,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        ...options.headers,
-      },
-    });
-  }
-
-  /**
-   * Authorize Signup Confirm
-   *
-   * Create an account, then ask the person to approve the assistant.
-   */
-  public static authorizeSignupConfirm<ThrowOnError extends boolean = false>(
-    options: Options<OauthAuthorizeSignupConfirmData, ThrowOnError>
-  ) {
-    return (options.client ?? client).post<
-      OauthAuthorizeSignupConfirmResponses,
-      OauthAuthorizeSignupConfirmErrors,
-      ThrowOnError
-    >({
-      ...urlSearchParamsBodySerializer,
-      url: '/oauth/authorize/signup/confirm',
-      ...options,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        ...options.headers,
-      },
-    });
-  }
-
-  /**
-   * Authorize Allow
-   *
-   * The person approved: hand the assistant its authorization code.
-   */
-  public static authorizeAllow<ThrowOnError extends boolean = false>(
-    options: Options<OauthAuthorizeAllowData, ThrowOnError>
-  ) {
-    return (options.client ?? client).post<
-      OauthAuthorizeAllowResponses,
-      OauthAuthorizeAllowErrors,
-      ThrowOnError
-    >({
-      ...urlSearchParamsBodySerializer,
-      url: '/oauth/authorize/allow',
-      ...options,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        ...options.headers,
-      },
-    });
-  }
-
-  /**
-   * Authorize Cancel
-   *
-   * The person declined: tell the assistant, as OAuth does (`access_denied`).
-   */
-  public static authorizeCancel<ThrowOnError extends boolean = false>(
-    options: Options<OauthAuthorizeCancelData, ThrowOnError>
-  ) {
-    return (options.client ?? client).post<
-      OauthAuthorizeCancelResponses,
-      OauthAuthorizeCancelErrors,
-      ThrowOnError
-    >({
-      ...urlSearchParamsBodySerializer,
-      url: '/oauth/authorize/cancel',
-      ...options,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        ...options.headers,
-      },
     });
   }
 
@@ -1551,7 +1423,8 @@ export class AuthService {
    * Start
    *
    * Send the browser to Google. `invite` is an agency invite's link token: the
-   * person joins that agency when Google answers with the invited email.
+   * person joins that agency when Google answers with the invited email. `connect` is an
+   * assistant's request to connect, as a query string: the person goes back to it.
    */
   public static start<ThrowOnError extends boolean = false>(
     options?: Options<AuthStartData, ThrowOnError>
@@ -1965,6 +1838,7 @@ export class TokensService {
    * Create a token for Claude Code and the setup prompt that carries it.
    *
    * The token is shown only in this answer. The person's earlier tokens keep working.
+   * With no name it is "Claude Code", or the first free "Claude Code 2".
    */
   public static createPersonalAccessToken<ThrowOnError extends boolean = false>(
     options?: Options<TokensCreatePersonalAccessTokenData, ThrowOnError>
@@ -1984,6 +1858,10 @@ export class TokensService {
       ],
       url: '/api/v1/personal-access-tokens',
       ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
     });
   }
 
@@ -2010,6 +1888,75 @@ export class TokensService {
       ],
       url: '/api/v1/personal-access-tokens/{token_id}',
       ...options,
+    });
+  }
+}
+
+export class AssistantConnectionService {
+  /**
+   * Read Request
+   *
+   * Which assistant asks, or 400 for a request that is not valid.
+   */
+  public static readRequest<ThrowOnError extends boolean = false>(
+    options?: Options<AssistantConnectionReadRequestData, ThrowOnError>
+  ) {
+    return (options?.client ?? client).get<
+      AssistantConnectionReadRequestResponses,
+      AssistantConnectionReadRequestErrors,
+      ThrowOnError
+    >({ url: '/api/v1/assistant-connection', ...options });
+  }
+
+  /**
+   * Allow Request
+   *
+   * The signed-in person allowed it.
+   */
+  public static allowRequest<ThrowOnError extends boolean = false>(
+    options: Options<AssistantConnectionAllowRequestData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      AssistantConnectionAllowRequestResponses,
+      AssistantConnectionAllowRequestErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/assistant-connection/allow',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Cancel Request
+   *
+   * The person declined. No sign-in is needed to say no.
+   */
+  public static cancelRequest<ThrowOnError extends boolean = false>(
+    options: Options<AssistantConnectionCancelRequestData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      AssistantConnectionCancelRequestResponses,
+      AssistantConnectionCancelRequestErrors,
+      ThrowOnError
+    >({
+      url: '/api/v1/assistant-connection/cancel',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
     });
   }
 }

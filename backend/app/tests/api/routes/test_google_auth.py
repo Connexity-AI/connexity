@@ -1,5 +1,5 @@
 import time
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 import httpx
 import jwt
@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from app import crud
 from app.core.config import settings
 from app.models import User, UserCreate, WorkspaceMember
+from app.models.agency import AgencyMember
 from app.models.user import AuthProvider
 from app.services.google_auth import TOKEN_URL
 from app.tests.utils.utils import random_lower_string
@@ -205,3 +206,119 @@ def test_a_refusal_or_a_forged_state_never_reaches_google(client: TestClient) ->
         _assert_back_to_sign_in(_callback(client, state))
 
         assert not token_route.called
+
+
+# ── Started from an assistant's request to connect ──
+
+REQUEST = {
+    "response_type": "code",
+    "client_id": "a-client",
+    "redirect_uri": "https://claude.ai/api/mcp/auth_callback",
+    "code_challenge": "a-challenge",
+    "code_challenge_method": "S256",
+    "state": "a&b=c",
+}
+
+
+def _start_from_request(client: TestClient) -> tuple[str, str]:
+    r = client.get(
+        f"{API}/auth/google/start",
+        params={"connect": urlencode(REQUEST | {"next": "https://evil.example.com"})},
+        follow_redirects=False,
+    )
+    assert r.status_code == 302
+    query = parse_qs(urlparse(r.headers["location"]).query)
+    return query["state"][0], query["nonce"][0]
+
+
+def _assert_back_to_the_request(response: httpx.Response) -> None:
+    assert response.status_code == 302
+    location = urlparse(response.headers["location"])
+    assert f"{location.scheme}://{location.netloc}{location.path}" == f"{SITE}/connect"
+    assert {k: v[0] for k, v in parse_qs(location.query).items()} == REQUEST | {
+        "error": "google"
+    }
+
+
+@respx.mock
+def test_google_comes_back_to_an_assistants_request(client: TestClient) -> None:
+    state, nonce = _start_from_request(client)
+    respx.post(TOKEN_URL).mock(
+        return_value=httpx.Response(
+            200, json={"id_token": _id_token(email=_email(), nonce=nonce)}
+        )
+    )
+
+    response = _callback(client, state)
+
+    location = urlparse(response.headers["location"])
+    assert location.path == "/api/auth/set-cookie"
+    query = parse_qs(location.query)
+    assert query["access_token"]
+    # Only the request's own fields travel, never another address.
+    carried = {k: v[0] for k, v in parse_qs(query["connect"][0]).items()}
+    assert carried == REQUEST
+
+
+def test_cancelling_at_google_comes_back_to_the_request(client: TestClient) -> None:
+    state, _ = _start_from_request(client)
+
+    response = client.get(
+        f"{API}/auth/google/callback",
+        params={"error": "access_denied", "state": state},
+        follow_redirects=False,
+    )
+
+    _assert_back_to_the_request(response)
+
+
+@respx.mock
+def test_google_failing_comes_back_to_the_request(client: TestClient) -> None:
+    state, _ = _start_from_request(client)
+    respx.post(TOKEN_URL).mock(return_value=httpx.Response(500))
+
+    _assert_back_to_the_request(_callback(client, state))
+
+
+@respx.mock
+@pytest.mark.parametrize("why", ["inactive", "no workspace"])
+def test_a_refused_account_comes_back_to_the_request(
+    client: TestClient, db: Session, why: str
+) -> None:
+    email = _email()
+    user = crud.create_user(
+        session=db, user_create=UserCreate(email=email, password=random_lower_string())
+    )
+    if why == "inactive":
+        user.is_active = False
+        db.add(user)
+    else:
+        for row in (
+            *db.exec(
+                select(WorkspaceMember).where(WorkspaceMember.user_id == user.id)
+            ).all(),
+            *db.exec(select(AgencyMember).where(AgencyMember.user_id == user.id)).all(),
+        ):
+            db.delete(row)
+    db.commit()
+    state, nonce = _start_from_request(client)
+    respx.post(TOKEN_URL).mock(
+        return_value=httpx.Response(
+            200, json={"id_token": _id_token(email=email, nonce=nonce)}
+        )
+    )
+
+    _assert_back_to_the_request(_callback(client, state))
+
+
+def test_a_state_from_another_browser_is_not_followed(client: TestClient) -> None:
+    state, _ = _start_from_request(client)
+    client.cookies.clear()
+
+    _assert_back_to_sign_in(_callback(client, state))
+
+
+def test_a_changed_state_is_not_followed(client: TestClient) -> None:
+    state, _ = _start_from_request(client)
+
+    _assert_back_to_sign_in(_callback(client, f"{state}x"))

@@ -10,10 +10,13 @@ their assistant. Use the MCP address of your Connexity, for example
 Claude Code connects with a personal access token, without a browser sign-in. It works
 the same in the Claude Code app and in a terminal.
 
-1. On Connexity's Work page, the person opens **Show how** on the row "Connect
-   your AI assistant", presses **Copy setup prompt** and pastes it into Claude Code.
+1. On Connexity's Work page, the person presses **Connect assistant**, then **Copy setup
+   prompt**, and pastes it into Claude Code. **Create token** in Account › Assistant
+   access gives the same prompt with a name of the person's choice.
 2. Run the `claude mcp add … --header "Authorization: Bearer cxp_…"` command it contains.
-   Never repeat the token in a reply or write it anywhere else.
+   Never repeat the token in a reply or write it anywhere else. If it answers that
+   connexity already exists, replace that connection: run
+   `claude mcp remove --scope user connexity`, then the command again.
 3. The person starts a new Claude Code session, where Connexity's tools load.
 
 The token acts as that person in every workspace they can reach, and works until they
@@ -27,7 +30,8 @@ choose `connexity` and authenticate in the browser that opens.
 ## Claude.ai
 
 In Settings, then Connectors, add a custom connector with the MCP address, click
-Connect, sign in to Connexity (or create an account) and press **Allow**.
+Connect and press **Allow** on the page that opens. If the person is not signed in to
+Connexity in that browser, the page asks them to sign in or create an account first.
 
 ## ChatGPT
 
@@ -36,7 +40,8 @@ Custom connectors need ChatGPT's developer mode, which depends on your ChatGPT p
 1. In ChatGPT, open Settings, then Apps & Connectors, then Advanced settings, and turn on
    developer mode.
 2. Create a connector: give it a name, paste the MCP address, and choose OAuth.
-3. Sign in to Connexity (or create an account) and press **Allow**.
+3. Press **Allow** on the page that opens, after signing in to Connexity if not signed in
+   already.
 4. In a chat, turn on the connector and ask it to list your Connexity workspaces.
 
 ## After connecting

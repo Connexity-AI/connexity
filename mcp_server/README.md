@@ -88,4 +88,6 @@ Configure the MCP service as an OAuth-protected resource server:
 The Connexity backend includes the OAuth authorization server and Dynamic Client
 Registration endpoints Claude needs, so users should only need to paste the MCP
 URL into Claude. The backend issuer exposes metadata, JWKS, `/oauth/register`,
-`/oauth/authorize`, and `/oauth/token`.
+`/oauth/authorize`, and `/oauth/token`. `/oauth/authorize` sends the person to the web
+app's `/connect` page to approve, so the backend's `SITE_URL` must be the web app's
+address.

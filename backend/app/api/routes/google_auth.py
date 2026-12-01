@@ -3,7 +3,8 @@
 `/start` sends the browser to Google. Google sends it back to `/callback`, which signs
 the person in (creating the account and its first workspace for a new email) and hands
 the session token to the frontend's `/api/auth/set-cookie`, as the web login does.
-A failure goes back to the sign-in page with `?error=google`.
+A failure goes back to the sign-in page with `?error=google`. A person who started from
+an assistant's request to connect (`connect`) goes back to that request either way.
 """
 
 import logging
@@ -22,6 +23,11 @@ from app.core import security
 from app.core.config import settings
 from app.models.user import User
 from app.services import google_auth
+from app.services.assistant_connection import (
+    connect_url,
+    request_from_query,
+    site_url,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -51,9 +57,10 @@ def google_status() -> GoogleSignInStatus:
 
 
 @router.get("/start", response_class=RedirectResponse, status_code=302)
-def start(invite: str | None = None) -> RedirectResponse:
+def start(invite: str | None = None, connect: str | None = None) -> RedirectResponse:
     """Send the browser to Google. `invite` is an agency invite's link token: the
-    person joins that agency when Google answers with the invited email."""
+    person joins that agency when Google answers with the invited email. `connect` is an
+    assistant's request to connect, as a query string: the person goes back to it."""
     if not settings.google_enabled:
         raise HTTPException(status_code=404, detail="Sign-in with Google is not set up")
     nonce = secrets.token_urlsafe(32)
@@ -62,6 +69,7 @@ def start(invite: str | None = None) -> RedirectResponse:
             "aud": STATE_AUDIENCE,
             "nonce": nonce,
             **({"invite": invite} if invite else {}),
+            **({"connect": request_from_query(connect).query()} if connect else {}),
             "exp": datetime.now(UTC) + STATE_TTL,
         },
         settings.JWT_SECRET_KEY,
@@ -92,6 +100,8 @@ async def callback(
     if not settings.google_enabled:
         raise HTTPException(status_code=404, detail="Sign-in with Google is not set up")
     nonce = _nonce_from_state(state, request.cookies.get(NONCE_COOKIE))
+    # Only a state this browser was given is believed.
+    connect = _claim_from_state(state, "connect") if nonce is not None else None
     if error or not code or nonce is None:
         logger.info(
             "Google sign-in stopped: error=%s code=%s state_ok=%s",
@@ -99,15 +109,15 @@ async def callback(
             bool(code),
             nonce is not None,
         )
-        return _back_to_sign_in()
+        return _back_to_sign_in(connect)
 
     try:
         identity = await google_auth.identity_from_code(code=code, nonce=nonce)
     except google_auth.GoogleAuthError as exc:
         logger.warning("Google sign-in failed: %s", exc)
-        return _back_to_sign_in()
+        return _back_to_sign_in(connect)
 
-    invite_token = _invite_from_state(state)
+    invite_token = _claim_from_state(state, "invite")
     if invite_token:
         joined = _join_by_invite(
             session, invite_token, identity.email, identity.full_name
@@ -125,28 +135,31 @@ async def callback(
         )
     elif not user.is_active:
         logger.info("Google sign-in refused for an inactive account")
-        return _back_to_sign_in()
+        return _back_to_sign_in(connect)
     elif not crud.has_a_workspace(
         session=session, user=user
     ) and not crud.may_be_without_a_workspace(session=session, user=user):
         logger.info("Google sign-in refused for an account with no workspace")
-        return _back_to_sign_in()
+        return _back_to_sign_in(connect)
 
     access_token, expires = security.create_session_token(
         user_id=user.id,
         company_id=user.company_id,
         session_version=user.session_version,
     )
-    query = urlencode({"access_token": access_token, "expires": expires})
+    query = urlencode(
+        {"access_token": access_token, "expires": expires}
+        | ({"connect": connect} if connect else {})
+    )
     response = RedirectResponse(
-        f"{_site_url()}/api/auth/set-cookie?{query}", status_code=302
+        f"{site_url()}/api/auth/set-cookie?{query}", status_code=302
     )
     response.delete_cookie(NONCE_COOKIE)
     return response
 
 
-def _invite_from_state(state: str | None) -> str | None:
-    """The invite token `/start` put into the state, once the state is verified."""
+def _claim_from_state(state: str | None, name: str) -> str | None:
+    """What `/start` put into the state under this name, once the state is verified."""
     try:
         claims = jwt.decode(
             state or "",
@@ -156,8 +169,8 @@ def _invite_from_state(state: str | None) -> str | None:
         )
     except jwt.InvalidTokenError:
         return None
-    invite = claims.get("invite")
-    return invite if isinstance(invite, str) else None
+    claim = claims.get(name)
+    return claim if isinstance(claim, str) else None
 
 
 def _join_by_invite(
@@ -167,7 +180,7 @@ def _join_by_invite(
     email has none. A link that no longer works, or a Google account with another
     email, goes back to the invite page, which says so."""
     back = RedirectResponse(
-        f"{_site_url()}/invite/{token}?error=google", status_code=302
+        f"{site_url()}/invite/{token}?error=google", status_code=302
     )
     back.delete_cookie(NONCE_COOKIE)
     invite = crud.find_invite(session=session, token=token)
@@ -206,11 +219,12 @@ def _nonce_from_state(state: str | None, cookie_nonce: str | None) -> str | None
     return nonce
 
 
-def _site_url() -> str:
-    return settings.public_site_url or "http://localhost:3000"
-
-
-def _back_to_sign_in() -> RedirectResponse:
-    response = RedirectResponse(f"{_site_url()}/login?error=google", status_code=302)
+def _back_to_sign_in(connect: str | None = None) -> RedirectResponse:
+    url = (
+        connect_url(request_from_query(connect), error="google")
+        if connect
+        else f"{site_url()}/login?error=google"
+    )
+    response = RedirectResponse(url, status_code=302)
     response.delete_cookie(NONCE_COOKIE)
     return response

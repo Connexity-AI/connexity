@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     agencies,
     agent_list,
+    assistant_connection,
     billing,
     call_screen,
     calls,
@@ -56,6 +57,7 @@ api_router.include_router(readiness.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(onboarding.router)
 api_router.include_router(personal_access_tokens.router)
+api_router.include_router(assistant_connection.router)
 api_router.include_router(mcp.router)
 api_router.include_router(agent_list.router)
 api_router.include_router(clarifications.router)

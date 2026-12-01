@@ -137,3 +137,17 @@ def test_every_guide_file_is_served_or_waiting_for_its_tools() -> None:
     }
     assert files == set(GUIDES) | NOT_YET_SERVED
     assert not set(GUIDES) & NOT_YET_SERVED
+
+
+def test_the_approval_pages_are_not_proxied_any_more() -> None:
+    """A person approves an assistant in the web app; only `/oauth/authorize` is left."""
+    settings = Settings(
+        mcp_public_base_url="https://mcp.example.com",
+        mcp_oauth_issuer_url="https://tenant.example.com",
+    )
+    paths = {
+        getattr(route, "path", "") for route in build_application(settings).routes
+    }
+
+    assert "/oauth/authorize" in paths
+    assert not {p for p in paths if p.startswith("/oauth/authorize/")}

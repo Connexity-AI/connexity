@@ -35,6 +35,7 @@
 </div>
 </sc-if>
 </div>
+<button onClick="{{ openConnect }}" style="align-self:center;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 8px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--ink2);font-size:13px;line-height:18px;cursor:pointer;white-space:nowrap" style-hover="background:var(--wash);color:var(--ink);border-color:var(--bc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Connect assistant</button>
 <div style="margin-left:auto;align-self:center;display:flex;align-items:center;gap:6px">
 <span style="font-size:13px;line-height:18px;color:var(--ink3);white-space:nowrap">{{ updatedLine }}</span>
 <button onClick="{{ refresh }}" title="Refresh" aria-label="Refresh" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:transparent;color:var(--ink2);cursor:pointer" style-hover="background:var(--wash);color:var(--ink)">{{ refreshIcon }}</button>
@@ -190,28 +191,46 @@
 </sc-if>
 <sc-if value="{{ pn.howTo }}">
 <div style="display:flex;flex-direction:column;gap:20px">
-<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start">
-<span style="width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">1</span>
-<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
-<span style="line-height:24px">Copy the Connexity MCP address</span>
+<sc-if value="{{ pn.noMcp }}" hint-placeholder-val="{{ false }}"><p style="margin:0;color:var(--ink2);text-wrap:pretty">The MCP address is not configured on this deployment, so there is no way to connect an assistant yet.</p></sc-if>
+<sc-if value="{{ pn.hasMcp }}" hint-placeholder-val="{{ true }}"><div role="tablist" style="display:flex;gap:20px;border-bottom:1px solid var(--border)"><sc-for list="{{ pn.tabs }}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div></sc-if>
+<sc-if value="{{ pn.codeSteps }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start"><span style="width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">1</span><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0"><span style="line-height:24px">Copy the setup prompt</span>
+<button onClick="{{ pn.copyPrompt }}" style="min-width:168px;height:36px;padding:0 16px;border-radius:8px;border:none;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:500;cursor:pointer" style-hover="opacity:.88">{{ pn.promptLabel }}</button>
+<sc-if value="{{ pn.promptOk }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;line-height:18px;color:var(--ink3);text-wrap:pretty">Creates a personal access token for you. You can revoke it in <a href="Connexity Account.dc.html?section=assistant" style="color:var(--ink2)">Account</a>.</span></sc-if>
+<sc-if value="{{ pn.promptErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">Could not create the setup prompt. Try again.</span></sc-if>
+</div></div>
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start"><span style="width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">2</span><span style="line-height:24px;text-wrap:pretty">Paste it into Claude Code, in the app or the terminal</span></div>
+</sc-if>
+<sc-if value="{{ pn.webSteps }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start"><span style="width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">1</span><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><span style="line-height:24px">Copy the Connexity MCP address</span>
 <div style="display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--s0)">
 <code style="flex:1;min-width:0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">https://mcp.connexity.ai/mcp</code>
 <button onClick="{{ pn.copy }}" style="flex:none;height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:13px;cursor:pointer" style-hover="background:var(--wash)">{{ pn.copyLabel }}</button>
 </div>
+</div></div>
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start"><span style="width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">2</span><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="line-height:24px">Add it as a custom connector</span><span style="font-size:13px;line-height:18px;color:var(--ink2);text-wrap:pretty">Settings → Connectors → Add custom connector</span></div></div>
+<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start"><span style="width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">3</span><span style="line-height:24px">Sign in to Connexity when it asks</span></div>
+</sc-if>
+<sc-if value="{{ pn.codeBrief }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+<span style="color:var(--ink2);text-wrap:pretty">Paste this into Claude Code, in the app or the terminal.</span>
+<button onClick="{{ pn.copyPrompt }}" style="min-width:168px;height:36px;padding:0 16px;border-radius:8px;border:none;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:500;cursor:pointer" style-hover="opacity:.88">{{ pn.promptLabel }}</button>
+<sc-if value="{{ pn.promptOk }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;line-height:18px;color:var(--ink3);text-wrap:pretty">Creates a personal access token for you. You can revoke it in <a href="Connexity Account.dc.html?section=assistant" style="color:var(--ink2)">Account</a>.</span></sc-if>
+<sc-if value="{{ pn.promptErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">Could not create the setup prompt. Try again.</span></sc-if>
+<span style="font-size:13px;line-height:18px;color:var(--ink2);text-wrap:pretty">Already connected on that machine? The prompt replaces that connection.</span>
 </div>
+</sc-if>
+<sc-if value="{{ pn.webBrief }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="color:var(--ink2)">Settings → Connectors → Add custom connector</span>
+<div style="display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--s0)">
+<code style="flex:1;min-width:0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">https://mcp.connexity.ai/mcp</code>
+<button onClick="{{ pn.copy }}" style="flex:none;height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:13px;cursor:pointer" style-hover="background:var(--wash)">{{ pn.copyLabel }}</button>
 </div>
-<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start">
-<span style="width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">2</span>
-<div style="display:flex;flex-direction:column;gap:2px;min-width:0">
-<span style="line-height:24px">Add it to Claude Code, or another assistant</span>
-<span style="font-size:13px;line-height:18px;color:var(--ink2);text-wrap:pretty">Any assistant that supports MCP: Claude Code, Claude.ai, ChatGPT.</span>
+<span style="color:var(--ink2)">then click Connect and sign in.</span>
 </div>
-</div>
-<div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start">
-<span style="width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">3</span>
-<span style="line-height:24px">Sign in to Connexity when it asks</span>
-</div>
-<span style="color:var(--ink2);text-wrap:pretty">From here on, your assistant does the setup with you.</span>
+</sc-if>
+<sc-if value="{{ pn.steps }}" hint-placeholder-val="{{ false }}"><span style="color:var(--ink2);text-wrap:pretty">From here on, your assistant does the setup with you.</span></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ pn.canAnswer }}"><button onClick="{{ pn.answer }}" style="align-self:flex-start;height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:500;cursor:pointer" style-hover="opacity:.88">Answer questions</button></sc-if>
@@ -229,7 +248,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;onb0&quot;,&quot;onb1&quot;,&quot;default&quot;,&quot;quiet&quot;,&quot;done&quot;,&quot;refreshing&quot;,&quot;hover&quot;,&quot;answering&quot;,&quot;answered&quot;,&quot;panel&quot;],&quot;default&quot;:&quot;default&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;onb0&quot;,&quot;onb1&quot;,&quot;default&quot;,&quot;quiet&quot;,&quot;done&quot;,&quot;refreshing&quot;,&quot;hover&quot;,&quot;answering&quot;,&quot;answered&quot;,&quot;panel&quot;],&quot;default&quot;:&quot;default&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;team&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;none&quot;,&quot;idle&quot;,&quot;working2&quot;,&quot;mixed&quot;,&quot;quiet2&quot;],&quot;default&quot;:&quot;auto&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;connectOpen&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;code&quot;,&quot;web&quot;],&quot;default&quot;:&quot;code&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;mcp&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
 class Component extends DCLogic {
   static THEMES = {
     dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b' },
@@ -286,7 +305,7 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     const v = props.view;
-    this.state = { sel: { panel:'w1', quiet:'t1' }[v] || null, linkHover: v === 'hover', refreshing:false, updated:null, qOpen: v === 'answering', qi: v === 'answering' ? 1 : 0,
+    this.state = { tab: props.tab === 'web' ? 'web' : 'code', prompt:'idle', sel: props.connectOpen ? (v === 'onb0' ? 'o1' : 'connect') : ({ panel:'w1', quiet:'t1' }[v] || null), linkHover: v === 'hover', refreshing:false, updated:null, qOpen: v === 'answering', qi: v === 'answering' ? 1 : 0,
       answers: v === 'answering' ? ['Yes, once a lookup returns it', null, null] : [null, null, null], answered: v === 'answered', other:false, otherText:'', flash:null, plan:false, nextOrder:null, goalOrder: Component.GOALS.map(g => g.id),
       hover: v === 'hover' ? 't1' : null, drag:null, gDrag:null, done: v === 'done', team:false };
     this.lastSwap = 0;
@@ -387,8 +406,18 @@ class Component extends DCLogic {
         dragEnd: () => this.setState({ drag:null })
       };
     });
+    const tmP = this.props.team && this.props.team !== 'auto' ? this.props.team : null, noAsst = tmP ? tmP === 'none' : onb0, mcp = this.props.mcp !== false;
     const selT = all.find(t => t.id === S.sel);
-    let pn = { lead:'', hasLead:false, state:'', text:'', facts:[], links:[], holds:[], hasHolds:false, howTo:false, copyLabel:'', copy: () => {}, canAnswer:false, answer: () => {}, blocked:[], hasBlocked:false, marker:null, stateStyle:{} };
+    const how = steps => { const code = S.tab === 'code';
+      const tabSt = on => ({ padding:'0 0 8px', marginBottom:-1, border:'none', borderBottom:'1px solid ' + (on ? 'var(--ink)' : 'transparent'), background:'transparent', color: on ? 'var(--ink)' : 'var(--ink2)', fontSize:13, lineHeight:'18px', cursor:'pointer' });
+      return { hasMcp: mcp, noMcp: !mcp, tabs: [['code','Claude Code'],['web','Claude.ai or ChatGPT']].map(([id, label]) => ({ label, on: S.tab === id, pick: () => this.setState({ tab:id }), style: tabSt(S.tab === id) })),
+        codeSteps: mcp && steps && code, webSteps: mcp && steps && !code, codeBrief: mcp && !steps && code, webBrief: mcp && !steps && !code, steps: mcp && steps,
+        promptLabel: S.prompt === 'copied' ? 'Copied' : 'Copy setup prompt', promptOk: S.prompt !== 'error', promptErr: S.prompt === 'error',
+        copyPrompt: () => { try { navigator.clipboard.writeText('Connect to Connexity: claude mcp add --transport http connexity https://mcp.connexity.ai/mcp --header "Authorization: Bearer cx_pat_' + Math.random().toString(36).slice(2, 14) + '"').catch(() => {}); } catch (_) {}
+          this.setState({ prompt:'copied' }); clearTimeout(this.pT); this.pT = setTimeout(() => this.setState({ prompt:'idle' }), 2000); } }; };
+    const copyMcp = () => { try { navigator.clipboard.writeText('https://mcp.connexity.ai/mcp'); } catch (_) {} this.setState({ copied:true }); clearTimeout(this.cT); this.cT = setTimeout(() => this.setState({ copied:false }), 2000); };
+    let pn = { lead:'', hasLead:false, state:'', text:'', facts:[], links:[], holds:[], hasHolds:false, howTo:false, copyLabel:'', copy: () => {}, canAnswer:false, answer: () => {}, blocked:[], hasBlocked:false, marker:null, stateStyle:{}, ...how(false) };
+    if (S.sel === 'connect') pn = { ...pn, text:'Connect assistant', howTo:true, copyLabel: S.copied ? 'Copied' : 'Copy', copy: copyMcp, ...how(noAsst) };
     if (selT) {
       const f = (label, value, note, note2) => ({ label, value, note: note || '', hasNote: !!note, note2: note2 || '', hasNote2: !!note2, isChip:false, isText:true, chip:{} });
       const stName = { waiting:'Waiting for you', progress:'In progress', next:'Up next' }[selT.st];
@@ -406,8 +435,7 @@ class Component extends DCLogic {
       const bt = isBlocked(selT) ? byId[depOf[selT.id]] : null;
       const blocked = bt ? [{ text: bt.text, state: stLabel[bt.st], stateStyle:{ fontSize:13, lineHeight:'18px', fontWeight: bt.st === 'waiting' ? 500 : 400, color: bt.st === 'waiting' ? 'var(--warn)' : 'var(--ink2)' }, ...iconFlags(bt), iconBox: iconBoxSt(bt), open: () => this.setState({ sel: bt.id, plan:false }) }] : [];
       const holds = heldBy(selT.id).map(h => ({ text: h.text, ...iconFlags(h), iconBox: iconBoxSt(h), open: () => this.setState({ sel: h.id, plan:false }) }));
-      pn = { lead: selT.lead || '', hasLead: !!selT.lead, state: stName, text: selT.text, facts, links, holds, hasHolds: holds.length > 0, howTo: onb0 && selT.id === 'o1', copyLabel: S.copied ? 'Copied' : 'Copy',
-        copy: () => { try { navigator.clipboard.writeText('https://mcp.connexity.ai/mcp'); } catch (_) {} this.setState({ copied:true }); clearTimeout(this.cT); this.cT = setTimeout(() => this.setState({ copied:false }), 2000); },
+      pn = { lead: selT.lead || '', hasLead: !!selT.lead, state: stName, text: selT.text, facts, links, holds, hasHolds: holds.length > 0, howTo: onb0 && selT.id === 'o1', copyLabel: S.copied ? 'Copied' : 'Copy', copy: copyMcp, ...how(true),
         canAnswer: selT.st === 'waiting' && !onb && !!selT.wAct, answer: () => this.setState({ qOpen:true, sel:null }), blocked, hasBlocked: blocked.length > 0, marker: selT.st === 'progress' ? (selT.quiet ? still : live) : selT.st === 'waiting' ? warn : null,
         stateStyle: { display:'inline-flex', alignItems:'center', gap:8, fontSize:13, lineHeight:'18px', fontWeight:500, color: selT.st === 'waiting' ? 'var(--warn)' : selT.st === 'progress' ? 'var(--ink)' : 'var(--ink2)' } };
     }
@@ -428,10 +456,13 @@ class Component extends DCLogic {
     const done = onb0 ? [] : onb1 ? [['Assistant connected','Alex\u2019s Claude Code','']] : fresh ? C.DONE5 : (S.answered ? [['3 answers added to the Car service booking spec','Alex','']] : []).concat(C.DONE);
     return {
       rootStyle: { ...C.THEMES[this.props.theme === 'light' ? 'light' : 'dark'], background:'var(--s0)', color:'var(--ink)', fontFamily:"'Figtree', system-ui, sans-serif", fontSize:15, lineHeight:'22px', fontVariantNumeric:'tabular-nums', minHeight:'100vh', WebkitFontSmoothing:'antialiased' },
-      teamLine: onb0 ? 'No assistant connected' : onb1 ? '1 session working' : fresh ? '1 session working, 1 quiet' : '2 sessions working',
-      team: onb0 ? [] : [{ name:'Alex\u2019s Claude Code', status: onb1 ? '1 session working' : fresh ? '1 session working, 1 quiet' : '2 sessions working', marker: live }],
+      ...(() => { const TL = { none:'No assistant connected', idle:'No assistant working', working2:'2 sessions working', mixed:'1 session working, 1 quiet', quiet2:'2 quiet' };
+        const line = tmP ? TL[tmP] : onb0 ? 'No assistant connected' : onb1 ? '1 session working' : fresh ? '1 session working, 1 quiet' : '2 sessions working';
+        const st = tmP === 'idle' ? 'Not working' : line, mk = tmP === 'idle' || tmP === 'quiet2' ? still : live;
+        return { teamLine: line, team: noAsst ? [] : [{ name:'Alex\u2019s Claude Code', status: st, marker: mk }] }; })(),
+      openConnect: () => this.setState({ sel: noAsst && onb0 ? 'o1' : 'connect', plan:false, qOpen:false }),
       refreshIcon, updatedLine: S.updated || 'Updated 2 min ago',
-      refresh: () => { if (this.state.refreshing) return; this.setState({ refreshing:true }); clearTimeout(this.rT); this.rT = setTimeout(() => this.setState({ refreshing:false, updated:'Updated just now' }), 700); }, teamOpen: S.team && !onb0, hasDone: !onb0,
+      refresh: () => { if (this.state.refreshing) return; this.setState({ refreshing:true }); clearTimeout(this.rT); this.rT = setTimeout(() => this.setState({ refreshing:false, updated:'Updated just now' }), 700); }, teamOpen: S.team && !noAsst, hasDone: !onb0,
       teamEnter: () => this.setState({ team:true }), teamLeave: () => this.setState({ team:false }),
       noTeam: false,
       goalLine: cur.line, goalProgress: cur.progress,
@@ -439,7 +470,7 @@ class Component extends DCLogic {
       rows, hasMore: false, moreText: '', toggleMore: () => {},
       doneLine: `${done.length} done`, doneOpen: S.done, doneShut: !S.done, toggleDone: () => this.setState(s => ({ done: !s.done })),
       doneRows: done.map(([text, by, when, href]) => ({ text, by, when, href: href || 'Connexity Agent Profile.dc.html?agent=car' })), doneCanAll: false, showAllDone: () => {},
-      panelOpen: !!selT && !S.plan, pn, planOpen: S.plan, goals,
+      panelOpen: (!!selT || S.sel === 'connect') && !S.plan, pn, planOpen: S.plan, goals,
       closePanel: () => this.setState({ sel:null, plan:false })
     };
   }

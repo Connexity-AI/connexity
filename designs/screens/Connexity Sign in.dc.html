@@ -13,6 +13,104 @@
 <style>body{margin:0}*{box-sizing:border-box}button,input{font:inherit}a{color:inherit;text-decoration:underline}a:hover{color:inherit;opacity:.8}input::placeholder{color:var(--ink3)}</style>
 </helmet>
 <div style="{{ rootStyle }}">
+<sc-if value="{{ isConnect }}" hint-placeholder-val="{{ false }}">
+<div style="container-type:inline-size;display:flex;flex-direction:column;align-items:center;gap:24px;padding:clamp(32px,10vh,96px) 0 48px">
+<div style="display:flex;align-items:center;gap:8px;height:28px">
+<img src="assets/connexity-logo.png" alt="" width="24" height="24" style="display:block;flex:none">
+<span style="font-size:15px;font-weight:500">Connexity</span>
+</div>
+<div style="width:100%;max-width:440px;background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<sc-if value="{{ reqDead }}" hint-placeholder-val="{{ false }}">
+<div style="padding:clamp(20px,6cqw,32px);display:flex;flex-direction:column;gap:4px">
+<h1 style="margin:0;font-size:20px;line-height:28px;font-weight:500;text-wrap:pretty">This connection request no longer works</h1>
+<p style="margin:0;color:var(--ink2)">Start again from your assistant.</p>
+</div>
+</sc-if>
+<sc-if value="{{ reqDone }}" hint-placeholder-val="{{ false }}">
+<div style="padding:clamp(20px,6cqw,32px);display:flex;flex-direction:column;gap:4px">
+<h1 style="margin:0;font-size:20px;line-height:28px;font-weight:500;text-wrap:pretty;overflow-wrap:anywhere">{{ doneTitle }}</h1>
+<p style="margin:0;color:var(--ink2);overflow-wrap:anywhere">{{ doneLine }}</p>
+</div>
+</sc-if>
+<sc-if value="{{ reqLive }}" hint-placeholder-val="{{ true }}">
+<div style="padding:clamp(20px,6cqw,32px);display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<h1 style="margin:0;font-size:20px;line-height:28px;font-weight:500;text-wrap:pretty;overflow-wrap:anywhere">{{ assistant }} wants to connect to Connexity</h1>
+<sc-if value="{{ askSignin }}" hint-placeholder-val="{{ false }}"><p style="margin:0;color:var(--ink2)">Sign in to continue.</p></sc-if>
+<sc-if value="{{ askSignup }}" hint-placeholder-val="{{ false }}"><p style="margin:0;color:var(--ink2)">Create an account to continue.</p></sc-if>
+</div>
+<sc-if value="{{ cIn }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:12px;align-items:start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:3px;color:var(--ink2)"><path d="m12 2 10 5-10 5L2 7z"></path><path d="m2 12 10 5 10-5"></path><path d="m2 17 10 5 10-5"></path></svg><span style="text-wrap:pretty">It will see and work in the workspaces you can reach, on your behalf.</span></div>
+<div style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:12px;align-items:start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:3px;color:var(--ink2)"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg><span style="text-wrap:pretty">Everything it does is recorded as done by your assistant.</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--s0)">
+<span aria-hidden="true" style="flex:none;width:36px;height:36px;border-radius:18px;border:1px solid var(--border);background:var(--wash);color:var(--ink);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">{{ whoInitial }}</span>
+<span style="display:flex;flex-direction:column;min-width:0">
+<sc-if value="{{ whoHasName }}" hint-placeholder-val="{{ true }}"><span style="font-weight:500;overflow-wrap:anywhere">{{ whoName }}</span><span style="font-size:13px;line-height:18px;color:var(--ink2);overflow-wrap:anywhere">{{ whoEmail }}</span></sc-if>
+<sc-if value="{{ whoNoName }}" hint-placeholder-val="{{ false }}"><span style="font-weight:500;overflow-wrap:anywhere">{{ whoEmail }}</span></sc-if>
+</span>
+</div>
+<span style="font-size:13px;line-height:18px;color:var(--ink2)">Not you? <button onClick="{{ cSwitch }}" style="padding:0;border:0;background:none;color:var(--ink);font-size:13px;text-decoration:underline;cursor:pointer">Switch account</button></span>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{ cFailed }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">That did not go through. Try again.</span></sc-if>
+<div style="display:flex;gap:8px">
+<button onClick="{{ cCancel }}" disabled="{{ cBusy }}" style="{{ cancelStyle }}" style-hover="background:var(--wash)">Cancel</button>
+<sc-if value="{{ cIdle }}" hint-placeholder-val="{{ true }}"><button onClick="{{ cAllow }}" style="{{ allowStyle }}" style-hover="opacity:.88">Allow</button></sc-if>
+<sc-if value="{{ cBusy }}" hint-placeholder-val="{{ false }}"><button disabled="{{ true }}" aria-busy="true" style="{{ allowStyle }}">Allowing…</button></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ cOut }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ hasGoogle }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{ cGoogleErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">Google sign-in didn’t finish. Try again or use your email.</span></sc-if>
+<button onClick="{{ cGoogle }}" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:40px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:15px;cursor:pointer" style-hover="background:var(--wash)"><svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continue with Google</button>
+</div>
+<div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--ink3)"><span style="flex:1;height:1px;background:var(--border)"></span>or<span style="flex:1;height:1px;background:var(--border)"></span></div>
+</sc-if>
+<form onSubmit="{{ cSubmit }}" noValidate="{{ true }}" style="display:flex;flex-direction:column;gap:16px;margin:0">
+<sc-if value="{{ askSignup }}" hint-placeholder-val="{{ false }}">
+<label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;line-height:18px;color:var(--ink2)">Name</span><input value="{{ name }}" onChange="{{ onName }}" autoComplete="name" style="height:40px;width:100%;padding:0 12px;border-radius:8px;border:1px solid var(--bc);background:var(--s1);color:var(--ink);font-size:15px;outline:none"></label>
+</sc-if>
+<label style="display:flex;flex-direction:column;gap:6px">
+<sc-if value="{{ askSignup }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;line-height:18px;color:var(--ink2)">Work email</span></sc-if>
+<sc-if value="{{ askSignin }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;line-height:18px;color:var(--ink2)">Email</span></sc-if>
+<input type="email" value="{{ email }}" onChange="{{ onEmail }}" autoComplete="email" style="{{ cEmailStyle }}">
+<sc-if value="{{ cTaken }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">An account already uses this email. <button type="button" onClick="{{ cToSignin }}" style="padding:0;border:0;background:none;color:var(--crit);font-size:13px;text-decoration:underline;cursor:pointer">Sign in instead</button></span></sc-if>
+<sc-if value="{{ cInvalid }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">Enter a valid email address.</span></sc-if>
+</label>
+<div style="position:relative">
+<label style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:13px;line-height:18px;color:var(--ink2)">Password</span>
+<input type="password" value="{{ pw }}" onChange="{{ onPw }}" autoComplete="{{ cPwAuto }}" style="{{ cPwStyle }}">
+<sc-if value="{{ cPwHint }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;line-height:18px;color:var(--ink3)">At least 8 characters</span></sc-if>
+<sc-if value="{{ cShort }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">Use at least 8 characters.</span></sc-if>
+</label>
+<sc-if value="{{ cForgot }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ toForgot }}" style="position:absolute;top:0;right:0;padding:0;border:0;background:none;color:var(--ink2);font-size:13px;line-height:18px;cursor:pointer" style-hover="color:var(--ink);text-decoration:underline">Forgot password?</button></sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
+<sc-if value="{{ cCredErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;line-height:18px;color:var(--crit)">That email and password don’t match.</span></sc-if>
+<sc-if value="{{ askSignin }}" hint-placeholder-val="{{ true }}"><button type="submit" style="width:100%;height:40px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:500;cursor:pointer" style-hover="opacity:.88">Sign in</button></sc-if>
+<sc-if value="{{ askSignup }}" hint-placeholder-val="{{ false }}"><button type="submit" style="width:100%;height:40px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:500;cursor:pointer" style-hover="opacity:.88">Create account</button></sc-if>
+</div>
+</form>
+</sc-if>
+</div>
+<sc-if value="{{ cOut }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:12px clamp(20px,6cqw,32px);border-top:1px solid var(--border)">
+<sc-if value="{{ askSignin }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;line-height:18px;color:var(--ink2)">New to Connexity? <button onClick="{{ cToSignup }}" style="padding:0;border:0;background:none;color:var(--ink);font-size:13px;text-decoration:underline;cursor:pointer">Create an account</button></span></sc-if>
+<sc-if value="{{ askSignup }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;line-height:18px;color:var(--ink2)">Already have an account? <button onClick="{{ cToSignin }}" style="padding:0;border:0;background:none;color:var(--ink);font-size:13px;text-decoration:underline;cursor:pointer">Sign in</button></span></sc-if>
+<button onClick="{{ cCancel }}" style="margin-left:auto;height:32px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--ink2);font-size:13px;cursor:pointer" style-hover="background:var(--wash);color:var(--ink)">Cancel</button>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ notConnect }}" hint-placeholder-val="{{ true }}">
 <div style="width:100%;max-width:360px;margin:0 auto;padding:96px 0 48px;display:flex;flex-direction:column;gap:32px">
   <div style="display:flex;align-items:center;gap:8px;height:32px">
     <span role="img" aria-label="Connexity" style="display:block;flex:none;width:24px;height:24px;background:var(--brand);-webkit-mask:url(assets/connexity-logo.png) center/contain no-repeat;mask:url(assets/connexity-logo.png) center/contain no-repeat"></span>
@@ -233,9 +331,10 @@
   </div>
   </sc-if>
 </div>
+</sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;signin&quot;,&quot;signup&quot;,&quot;connect&quot;,&quot;forgot&quot;,&quot;sent&quot;,&quot;newpw&quot;,&quot;expired&quot;,&quot;changed&quot;,&quot;invite&quot;],&quot;default&quot;:&quot;signin&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;error&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;credentials&quot;,&quot;google&quot;,&quot;emailTaken&quot;,&quot;shortPassword&quot;,&quot;invalidEmail&quot;,&quot;rateLimited&quot;],&quot;default&quot;:&quot;none&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;invite&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;new&quot;,&quot;existing&quot;,&quot;signedIn&quot;,&quot;wrongEmail&quot;,&quot;expired&quot;],&quot;default&quot;:&quot;new&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;busy&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;canEmail&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;countdown&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:45,&quot;min&quot;:0,&quot;max&quot;:60,&quot;tsType&quot;:&quot;number&quot;},&quot;google&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;signedIn&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;assistant&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Claude&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;signin&quot;,&quot;signup&quot;,&quot;connect&quot;,&quot;forgot&quot;,&quot;sent&quot;,&quot;newpw&quot;,&quot;expired&quot;,&quot;changed&quot;,&quot;invite&quot;],&quot;default&quot;:&quot;signin&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;error&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;credentials&quot;,&quot;google&quot;,&quot;emailTaken&quot;,&quot;shortPassword&quot;,&quot;invalidEmail&quot;,&quot;rateLimited&quot;],&quot;default&quot;:&quot;none&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;invite&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;new&quot;,&quot;existing&quot;,&quot;signedIn&quot;,&quot;wrongEmail&quot;,&quot;expired&quot;],&quot;default&quot;:&quot;new&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;busy&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;canEmail&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;countdown&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:45,&quot;min&quot;:0,&quot;max&quot;:60,&quot;tsType&quot;:&quot;number&quot;},&quot;google&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;signedIn&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;assistant&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Claude Code&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;connectForm&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;signin&quot;,&quot;signup&quot;],&quot;default&quot;:&quot;signin&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;request&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;live&quot;,&quot;expired&quot;],&quot;default&quot;:&quot;live&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;approve&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;idle&quot;,&quot;sending&quot;,&quot;failed&quot;],&quot;default&quot;:&quot;idle&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;noName&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
 class Component extends DCLogic {
   static THEMES = {
     dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--wash':'#26282b' },
@@ -247,7 +346,7 @@ class Component extends DCLogic {
     credentials: { email:'alex@example.com', pw:'password1' },
     emailTaken: { name:'Alex Morgan', email:'alex@example.com', pw:'correct-horse' },
     shortPassword: { name:'Alex Morgan', email:'alex@brightdental.com', pw:'abc12' },
-    invalidEmail: { email:'alex@example' }
+    invalidEmail: { name:'Alex Morgan', email:'alex@example', pw:'correct-horse' }
   };
   constructor(props) {
     super(props);
@@ -256,6 +355,7 @@ class Component extends DCLogic {
     this.state = {
       screen: scr, err: e, name: p.name || '', email: scr === 'forgot' && !e ? '' : (p.email || ''), pw: p.pw || '',
       signedIn: !!props.signedIn, outcome: null, busy: !!props.busy, showPw: false,
+      cmode: props.connectForm === 'signup' ? 'signup' : 'signin', approve: props.approve || 'idle', who: { name: props.noName ? '' : 'Alex Morgan', email: Component.EMAIL },
       sentTo: Component.EMAIL, left: scr === 'sent' && e !== 'rateLimited' ? (props.countdown ?? Component.WAIT) : 0, from: scr === 'connect' ? 'connect' : 'signin'
     };
     if (scr === 'forgot' && props.busy) this.state.email = Component.EMAIL;
@@ -308,8 +408,38 @@ class Component extends DCLogic {
     const sent = scr === 'sent', rate = sent && S.err === 'rateLimited';
     return {
       rootStyle: { ...C.THEMES[this.props.theme === 'light' ? 'light' : 'dark'], background:'var(--s0)', color:'var(--ink)', fontFamily:"'Figtree', system-ui, sans-serif", fontSize:15, lineHeight:'22px', minHeight:'100vh', padding:'0 16px', WebkitFontSmoothing:'antialiased' },
-      assistant: this.props.assistant || 'Claude',
-      showForm: formScreen && !(connect && S.signedIn), showConsent: connect && S.signedIn,
+      assistant: this.props.assistant || 'Claude Code',
+      showForm: formScreen && !connect, showConsent: false,
+      ...(() => {
+        const up = S.cmode === 'signup', A = this.props.assistant || 'Claude Code', dead = this.props.request === 'expired', ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const inNow = who => this.setState({ signedIn:true, err:null, approve:'idle', pw:'', ...(who ? { who } : {}) });
+        const busy = S.approve === 'sending', nm = (S.who.name || '').trim();
+        const btn = (primary, off) => ({ flex:1, height:40, borderRadius:8, border: primary ? 0 : '1px solid var(--bc)', background: primary ? 'var(--accent)' : 'transparent', color: primary ? 'var(--on-accent)' : 'var(--ink)', fontSize:15, fontWeight: primary ? 500 : 400, cursor: off ? 'default' : 'pointer', opacity: off ? 0.56 : 1 });
+        return {
+          isConnect: connect, notConnect: !connect,
+          reqDead: connect && dead, reqDone: connect && !dead && !!S.outcome, reqLive: connect && !dead && !S.outcome,
+          doneTitle: S.outcome === 'allowed' ? A + ' is connected' : A + ' was not connected',
+          doneLine: S.outcome === 'allowed' ? 'You can go back to ' + A + '.' : 'You can close this tab.',
+          cIn: !!S.signedIn, cOut: !S.signedIn, askSignin: !S.signedIn && !up, askSignup: !S.signedIn && up,
+          cGoogleErr: google && S.err === 'google', cCredErr: !up && S.err === 'credentials',
+          cTaken: up && S.err === 'emailTaken', cInvalid: up && S.err === 'invalidEmail', cShort: up && S.err === 'shortPassword', cPwHint: up && S.err !== 'shortPassword',
+          cForgot: !up && this.props.canEmail !== false,
+          cEmailStyle: inp(up && (S.err === 'emailTaken' || S.err === 'invalidEmail')), cPwStyle: inp(up && S.err === 'shortPassword'),
+          cPwAuto: up ? 'new-password' : 'current-password',
+          cSubmit: e => { e.preventDefault(); const em = S.email.trim();
+            if (up) { if (!ok.test(em)) return this.setState({ err:'invalidEmail' }); if (S.err === 'emailTaken' || em.toLowerCase() === C.EMAIL) return this.setState({ err:'emailTaken' }); if (S.pw.length < 8) return this.setState({ err:'shortPassword' }); if (!S.name.trim()) return; return inNow({ name:S.name.trim(), email:em }); }
+            if (S.err === 'credentials' || !em || !S.pw) return; inNow({ name: em.toLowerCase() === C.EMAIL ? 'Alex Morgan' : '', email:em }); },
+          cGoogle: () => inNow(),
+          cToSignup: () => this.setState({ cmode:'signup', err:null, pw:'' }), cToSignin: () => this.setState({ cmode:'signin', err:null, pw:'' }),
+          cCancel: () => { if (!busy) this.setState({ outcome:'cancelled' }); },
+          whoInitial: (nm ? nm.split(/\s+/).map(w => w[0]).slice(0, 2).join('') : (S.who.email[0] || '?')).toUpperCase(),
+          whoHasName: !!nm, whoNoName: !nm, whoName: nm, whoEmail: S.who.email,
+          cBusy: busy, cIdle: !busy, cFailed: S.approve === 'failed',
+          cAllow: () => { if (this.state.approve === 'sending') return; this.setState({ approve:'sending' }); this.later(() => this.setState({ approve:'idle', outcome:'allowed' })); },
+          allowStyle: btn(true, busy), cancelStyle: btn(false, busy),
+          cSwitch: () => { if (!busy) this.setState({ signedIn:false, cmode:'signin', email:'', pw:'', err:null, approve:'idle' }); }
+        };
+      })(),
       connect, isSignup: signup, notSignup: !signup, isSignin: !signup,
       hasGoogle: google,
       googleErr: google && S.err === 'google', credErr: S.err === 'credentials', takenErr: signup && S.err === 'emailTaken',

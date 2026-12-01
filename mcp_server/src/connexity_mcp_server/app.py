@@ -1294,39 +1294,6 @@ def build_application(settings: Settings | None = None) -> FastAPI:
     async def oauth_authorize_root_proxy(request: Request) -> Response:
         return await proxy_oauth_request(request, "/oauth/authorize")
 
-    @app.api_route(
-        "/oauth/authorize/confirm",
-        methods=["POST", "OPTIONS"],
-    )
-    async def oauth_authorize_confirm_proxy(request: Request) -> Response:
-        return await proxy_oauth_request(request, "/oauth/authorize/confirm")
-
-    @app.api_route("/oauth/authorize/allow", methods=["POST", "OPTIONS"])
-    async def oauth_authorize_allow_proxy(request: Request) -> Response:
-        return await proxy_oauth_request(request, "/oauth/authorize/allow")
-
-    @app.api_route("/oauth/authorize/cancel", methods=["POST", "OPTIONS"])
-    async def oauth_authorize_cancel_proxy(request: Request) -> Response:
-        return await proxy_oauth_request(request, "/oauth/authorize/cancel")
-
-    @app.api_route("/oauth/authorize/switch", methods=["GET", "OPTIONS"])
-    async def oauth_authorize_switch_proxy(request: Request) -> Response:
-        return await proxy_oauth_request(request, "/oauth/authorize/switch")
-
-    @app.api_route(
-        "/oauth/authorize/signup",
-        methods=["GET", "OPTIONS"],
-    )
-    async def oauth_authorize_signup_proxy(request: Request) -> Response:
-        return await proxy_oauth_request(request, "/oauth/authorize/signup")
-
-    @app.api_route(
-        "/oauth/authorize/signup/confirm",
-        methods=["POST", "OPTIONS"],
-    )
-    async def oauth_authorize_signup_confirm_proxy(request: Request) -> Response:
-        return await proxy_oauth_request(request, "/oauth/authorize/signup/confirm")
-
     @app.api_route("/token", methods=["POST", "OPTIONS"])
     async def oauth_token_root_proxy(request: Request) -> Response:
         return await proxy_oauth_request(request, "/oauth/token")

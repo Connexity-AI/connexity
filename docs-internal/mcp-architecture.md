@@ -55,9 +55,12 @@ names each workspace's agency, the person's role in it and whether they can appr
 | Personal access token (`cxp_…`) | Claude Code without a sign-in: the setup prompt from Readiness | The adapter asks the backend (`GET /mcp/workspaces` with the token) and trusts a yes for 60 seconds; the backend looks the hash up on every call |
 
 Personal access tokens (Decided by Dmytro, 2026-11-13) belong to a person, never expire,
-are shown once and stored hashed (`personal_access_token`). The person creates one with
-**Copy setup prompt** on Work ("Show how") and revokes it in Account › Assistant access; the web
-routes are `/api/v1/personal-access-tokens`. A revoked token is refused on its next tool
+are stored hashed (`personal_access_token`) and are never shown: they are only inside the
+setup prompt the person copies. The person creates one with **Copy setup prompt** on Work
+("Connect assistant", and "Show how" on the onboarding task), which names it "Claude Code",
+then "Claude Code 2", or with **Create token** in Account › Assistant access, which asks for
+a name (Decided by Dmytro, 2026-11-30). Two of a person's working tokens never have the
+same name. They revoke one in Account; the web routes are `/api/v1/personal-access-tokens`. A revoked token is refused on its next tool
 call; the adapter's cache only delays refusing the connection handshake. Records of who
 did what name the token's name ("Claude Code") where they name the OAuth client for
 OAuth. There are no MCP tools to create or revoke tokens: an assistant does not manage
@@ -118,6 +121,22 @@ step to start over.
   adds tools adds or extends its guide and points its answers' `guide` at it.
 
 ## Supported assistants
+
+A person approves an assistant in the web app (Decided by Dmytro, 2026-11-30):
+
+1. The assistant opens `/oauth/authorize` on the backend, which checks the request (client,
+   callback, PKCE, resource) and redirects to `/connect` on the web app (`SITE_URL`) with
+   the request in the address. Nothing is stored.
+2. `/connect` reads it through `GET /api/v1/assistant-connection`. A person who is signed in
+   sees who asks, what it will be able to do and who they are; one who is not signs in or
+   creates an account first. Google sign-in comes back to the request, in the signed state.
+3. **Allow** (`POST …/allow`, needs the web session) answers with the assistant's callback
+   and its code; **Cancel** (`POST …/cancel`) with `access_denied`.
+
+Every step checks the whole request again (`backend/app/services/assistant_connection.py`).
+The page cannot be framed (`next.config.mjs`). Connecting this way needs the web app
+running; a setup prompt with a token does not. Listing and revoking these connections in
+Account is not built yet.
 
 The backend is the OAuth authorization server; assistants register with Dynamic Client
 Registration (RFC 7591) as public clients with PKCE (S256). Callback addresses are decided

@@ -4,16 +4,27 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import jwt
+import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app import crud
+from app.core import security
 from app.core.config import settings
-from app.models import UserCreate
+from app.models import User, UserCreate, WorkspaceMember
 from app.tests.utils.utils import random_email, random_lower_string
 
 REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback"
 RESOURCE = "https://mcp.example.com/mcp"
+ISSUER = "https://backend.example.com"
+SITE = "https://app.example.com"
+CONNECTION = f"{settings.API_V1_STR}/assistant-connection"
+
+
+@pytest.fixture(autouse=True)
+def _addresses(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", ISSUER)
+    monkeypatch.setattr(settings, "SITE_URL", SITE)
 
 
 def _pkce_pair() -> tuple[str, str]:
@@ -21,17 +32,6 @@ def _pkce_pair() -> tuple[str, str]:
     digest = hashlib.sha256(verifier.encode("ascii")).digest()
     challenge = base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
     return verifier, challenge
-
-
-def _allow(client: TestClient, consent: httpx.Response) -> httpx.Response:
-    """Press Allow on the consent page reached by a sign-in or sign-up form post."""
-    sent = parse_qs(consent.request.content.decode())
-    fields = {
-        key: values[0]
-        for key, values in sent.items()
-        if key not in {"email", "password", "full_name"}
-    }
-    return client.post("/oauth/authorize/allow", data=fields, follow_redirects=False)
 
 
 def _register_client(client: TestClient) -> str:
@@ -97,286 +97,7 @@ def test_dcr_accepts_claude_refresh_token_metadata(client: TestClient) -> None:
     assert body["grant_types"] == ["authorization_code", "refresh_token"]
 
 
-def test_oauth_signup_flow_creates_user_and_continues_to_claude(
-    client: TestClient,
-    monkeypatch,
-) -> None:
-    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
-    client_id = _register_client(client)
-    verifier, challenge = _pkce_pair()
-    email = random_email()
-    password = random_lower_string()
-
-    signup = client.get(
-        "/oauth/authorize/signup",
-        params={
-            "response_type": "code",
-            "client_id": client_id,
-            "redirect_uri": REDIRECT_URI,
-            "scope": "mcp:access",
-            "state": "signup-state",
-            "resource": RESOURCE,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-        },
-    )
-    assert signup.status_code == 200
-    assert "Create an account" in signup.text
-    assert "Claude wants to connect to Connexity" in signup.text
-
-    confirmed = client.post(
-        "/oauth/authorize/signup/confirm",
-        data={
-            "response_type": "code",
-            "client_id": client_id,
-            "redirect_uri": REDIRECT_URI,
-            "scope": "mcp:access",
-            "state": "signup-state",
-            "resource": RESOURCE,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-            "full_name": "New User",
-            "email": email,
-            "password": password,
-        },
-        follow_redirects=False,
-    )
-    assert confirmed.status_code == 200
-    assert "Allow" in confirmed.text
-    confirmed = _allow(client, confirmed)
-    assert confirmed.status_code == 303
-    location = confirmed.headers["location"]
-    parsed = urlparse(location)
-    assert f"{parsed.scheme}://{parsed.netloc}{parsed.path}" == REDIRECT_URI
-    query = parse_qs(parsed.query)
-    assert query["state"] == ["signup-state"]
-
-    token = client.post(
-        "/oauth/token",
-        data={
-            "grant_type": "authorization_code",
-            "code": query["code"][0],
-            "redirect_uri": REDIRECT_URI,
-            "client_id": client_id,
-            "code_verifier": verifier,
-        },
-    )
-    assert token.status_code == 200
-    assert token.json()["access_token"]
-
-
-def test_authorize_uses_default_resource_when_client_omits_resource(
-    client: TestClient,
-    monkeypatch,
-) -> None:
-    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
-    monkeypatch.setattr(settings, "OAUTH_DEFAULT_RESOURCE_URL", RESOURCE)
-    client.cookies.clear()
-    client_id = _register_client(client)
-    _, challenge = _pkce_pair()
-
-    authorize = client.get(
-        "/oauth/authorize",
-        params={
-            "response_type": "code",
-            "client_id": client_id,
-            "redirect_uri": REDIRECT_URI,
-            "scope": "mcp:access",
-            "state": "state-without-resource",
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-        },
-    )
-
-    assert authorize.status_code == 200
-    assert f'name="resource" value="{RESOURCE}"' in authorize.text
-
-
-def test_authorization_code_pkce_flow_issues_mcp_access_token(
-    client: TestClient,
-    db: Session,
-    monkeypatch,
-) -> None:
-    client.cookies.clear()
-    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
-    email = random_email()
-    password = random_lower_string()
-    user = crud.create_user(
-        session=db,
-        user_create=UserCreate(email=email, password=password),
-    )
-    client_id = _register_client(client)
-    verifier, challenge = _pkce_pair()
-
-    authorize = client.get(
-        "/oauth/authorize",
-        params={
-            "response_type": "code",
-            "client_id": client_id,
-            "redirect_uri": REDIRECT_URI,
-            "scope": "mcp:access",
-            "state": "state-123",
-            "resource": RESOURCE,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-        },
-    )
-    assert authorize.status_code == 200
-    assert "Claude wants to connect to Connexity" in authorize.text
-
-    confirmed = client.post(
-        "/oauth/authorize/confirm",
-        data={
-            "response_type": "code",
-            "client_id": client_id,
-            "redirect_uri": REDIRECT_URI,
-            "scope": "mcp:access",
-            "state": "state-123",
-            "resource": RESOURCE,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-            "email": email,
-            "password": password,
-        },
-        follow_redirects=False,
-    )
-    assert confirmed.status_code == 200
-    assert "Allow" in confirmed.text
-    confirmed = _allow(client, confirmed)
-    assert confirmed.status_code == 303
-    location = confirmed.headers["location"]
-    parsed = urlparse(location)
-    assert f"{parsed.scheme}://{parsed.netloc}{parsed.path}" == REDIRECT_URI
-    query = parse_qs(parsed.query)
-    assert query["state"] == ["state-123"]
-    code = query["code"][0]
-
-    token = client.post(
-        "/oauth/token",
-        data={
-            "grant_type": "authorization_code",
-            "code": code,
-            "redirect_uri": REDIRECT_URI,
-            "client_id": client_id,
-            "code_verifier": verifier,
-        },
-    )
-    assert token.status_code == 200
-    token_body = token.json()
-    assert token_body["token_type"] == "Bearer"
-    assert token_body["scope"] == "mcp:access"
-    assert token_body["refresh_token"]
-
-    jwk_set = jwt.PyJWKSet.from_dict(client.get("/.well-known/jwks.json").json())
-    signing_key = jwk_set.keys[0].key
-    payload = jwt.decode(
-        token_body["access_token"],
-        signing_key,
-        algorithms=["EdDSA"],
-        audience=RESOURCE,
-        issuer="https://backend.example.com",
-    )
-    assert payload["sub"] == str(user.id)
-    assert payload["azp"] == client_id
-    assert payload["scope"] == "mcp:access"
-
-    refreshed = client.post(
-        "/oauth/token",
-        data={
-            "grant_type": "refresh_token",
-            "client_id": client_id,
-            "refresh_token": token_body["refresh_token"],
-        },
-    )
-    assert refreshed.status_code == 200
-    refreshed_body = refreshed.json()
-    assert refreshed_body["access_token"]
-    assert refreshed_body["refresh_token"]
-    assert refreshed_body["refresh_token"] != token_body["refresh_token"]
-
-
-def test_token_rejects_non_ascii_code_verifier(
-    client: TestClient,
-    db: Session,
-    monkeypatch,
-) -> None:
-    client.cookies.clear()
-    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
-    email = random_email()
-    password = random_lower_string()
-    crud.create_user(
-        session=db,
-        user_create=UserCreate(email=email, password=password),
-    )
-    client_id = _register_client(client)
-    _, challenge = _pkce_pair()
-
-    confirmed = client.post(
-        "/oauth/authorize/confirm",
-        data={
-            "response_type": "code",
-            "client_id": client_id,
-            "redirect_uri": REDIRECT_URI,
-            "scope": "mcp:access",
-            "state": "state-non-ascii",
-            "resource": RESOURCE,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-            "email": email,
-            "password": password,
-        },
-        follow_redirects=False,
-    )
-    assert confirmed.status_code == 200
-    assert "Allow" in confirmed.text
-    confirmed = _allow(client, confirmed)
-    assert confirmed.status_code == 303
-    code = parse_qs(urlparse(confirmed.headers["location"]).query)["code"][0]
-
-    token = client.post(
-        "/oauth/token",
-        data={
-            "grant_type": "authorization_code",
-            "code": code,
-            "redirect_uri": REDIRECT_URI,
-            "client_id": client_id,
-            "code_verifier": "verifier-with-accent-é",
-        },
-    )
-
-    assert token.status_code == 400
-    assert token.json()["detail"] == "Invalid code_verifier"
-
-
-def test_oauth_signup_with_an_invalid_email_shows_the_form_again(
-    client: TestClient,
-    monkeypatch,
-) -> None:
-    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
-    client_id = _register_client(client)
-    _, challenge = _pkce_pair()
-
-    response = client.post(
-        "/oauth/authorize/signup/confirm",
-        data={
-            "response_type": "code",
-            "client_id": client_id,
-            "redirect_uri": REDIRECT_URI,
-            "scope": "mcp:access",
-            "resource": RESOURCE,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-            "email": "ann@bright-dental.test",
-            "password": random_lower_string(),
-        },
-        follow_redirects=False,
-    )
-
-    assert response.status_code == 200
-    assert "Enter a valid email address." in response.text
-
-
-def _authorize_fields(client_id: str, challenge: str) -> dict[str, str]:
+def _request(client_id: str, challenge: str) -> dict[str, str]:
     return {
         "response_type": "code",
         "client_id": client_id,
@@ -389,144 +110,278 @@ def _authorize_fields(client_id: str, challenge: str) -> dict[str, str]:
     }
 
 
-def _signed_up(client: TestClient, monkeypatch) -> tuple[dict[str, str], str]:
-    """Create an account through the connection page; returns the fields and email."""
-    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
-    client.cookies.clear()
-    fields = _authorize_fields(_register_client(client), _pkce_pair()[1])
-    email = random_email()
-    consent = client.post(
-        "/oauth/authorize/signup/confirm",
-        data=fields | {"email": email, "password": random_lower_string()},
-    )
-    assert consent.status_code == 200
-    assert "Connect Claude to Connexity" in consent.text
-    assert email in consent.text
-    return fields, email
+def _fields(client: TestClient) -> dict[str, str]:
+    return _request(_register_client(client), _pkce_pair()[1])
 
 
-def test_a_signed_in_person_is_asked_before_the_assistant_connects(
-    client: TestClient, monkeypatch
-) -> None:
-    fields, _ = _signed_up(client, monkeypatch)
-
-    again = client.get("/oauth/authorize", params=fields, follow_redirects=False)
-
-    assert again.status_code == 200
-    assert "Connect Claude to Connexity" in again.text
-    assert "Allow" in again.text
-
-
-def test_cancel_tells_the_assistant_access_was_denied(
-    client: TestClient, monkeypatch
-) -> None:
-    fields, _ = _signed_up(client, monkeypatch)
-
-    cancelled = client.post(
-        "/oauth/authorize/cancel", data=fields, follow_redirects=False
+def _person(db: Session) -> User:
+    return crud.create_user(
+        session=db,
+        user_create=UserCreate(email=random_email(), password=random_lower_string()),
     )
 
-    assert cancelled.status_code == 303
-    query = parse_qs(urlparse(cancelled.headers["location"]).query)
-    assert query == {
+
+def _web(user: User) -> dict[str, str]:
+    token, _ = security.create_session_token(
+        user_id=user.id,
+        company_id=user.company_id,
+        session_version=user.session_version,
+    )
+    return {settings.AUTH_COOKIE: token}
+
+
+def _allow(client: TestClient, user: User, fields: dict[str, str]) -> httpx.Response:
+    return client.post(f"{CONNECTION}/allow", json=fields, cookies=_web(user))
+
+
+def _answer(response: httpx.Response) -> dict[str, list[str]]:
+    assert response.status_code == 200, response.text
+    return parse_qs(urlparse(response.json()["return_to"]).query)
+
+
+def _exchange(
+    client: TestClient, client_id: str, code: str, verifier: str
+) -> httpx.Response:
+    return client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": REDIRECT_URI,
+            "client_id": client_id,
+            "code_verifier": verifier,
+        },
+    )
+
+
+# ── /oauth/authorize ──
+
+
+def test_authorize_goes_to_the_web_app_with_the_whole_request(
+    client: TestClient,
+) -> None:
+    fields = _fields(client)
+
+    r = client.get(
+        "/oauth/authorize", params=fields | {"prompt": "x"}, follow_redirects=False
+    )
+
+    assert r.status_code == 302
+    location = urlparse(r.headers["location"])
+    assert f"{location.scheme}://{location.netloc}{location.path}" == f"{SITE}/connect"
+    assert {k: v[0] for k, v in parse_qs(location.query).items()} == fields
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"client_id": "unknown"},
+        {"redirect_uri": "https://evil.example.com/callback"},
+        {"code_challenge": ""},
+        {"code_challenge_method": "plain"},
+        {"response_type": "token"},
+    ],
+    ids=["client", "callback", "pkce", "method", "type"],
+)
+def test_a_request_that_is_not_valid_goes_nowhere(
+    client: TestClient, db: Session, change: dict[str, str]
+) -> None:
+    fields = _fields(client) | change
+
+    asked = client.get("/oauth/authorize", params=fields, follow_redirects=False)
+    read = client.get(CONNECTION, params=fields)
+    allowed = _allow(client, _person(db), fields)
+    cancelled = client.post(f"{CONNECTION}/cancel", json=fields)
+
+    for response in (asked, read, allowed, cancelled):
+        assert response.status_code == 400
+        assert "location" not in response.headers
+        assert "return_to" not in response.text
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["confirm", "signup", "signup/confirm", "switch", "allow", "cancel"],
+)
+def test_the_pages_the_backend_had_are_gone(client: TestClient, path: str) -> None:
+    for method in ("GET", "POST"):
+        assert client.request(method, f"/oauth/authorize/{path}").status_code == 404
+
+
+# ── Reading, allowing and cancelling ──
+
+
+@pytest.mark.parametrize(
+    ("registered", "shown"),
+    [
+        ("Claude Code (connexity)", "Claude Code"),
+        ("ChatGPT", "ChatGPT"),
+        ("(connexity)", "(connexity)"),
+        ("  ", "Your assistant"),
+    ],
+)
+def test_the_page_is_told_which_assistant_asks(
+    client: TestClient, registered: str, shown: str
+) -> None:
+    reg = client.post(
+        "/oauth/register",
+        json={"client_name": registered, "redirect_uris": [REDIRECT_URI]},
+    )
+    fields = _request(reg.json()["client_id"], _pkce_pair()[1])
+
+    r = client.get(CONNECTION, params=fields)
+
+    assert r.status_code == 200
+    assert r.json() == {"assistant": shown}
+
+
+def test_allowing_gives_the_assistant_a_code_for_the_persons_token(
+    client: TestClient, db: Session
+) -> None:
+    user = _person(db)
+    client_id = _register_client(client)
+    verifier, challenge = _pkce_pair()
+
+    allowed = _allow(client, user, _request(client_id, challenge))
+
+    assert allowed.json()["return_to"].startswith(f"{REDIRECT_URI}?")
+    answer = _answer(allowed)
+    assert answer["state"] == ["the-state"]
+    assert answer["iss"] == [ISSUER]
+
+    token = _exchange(client, client_id, answer["code"][0], verifier)
+    assert token.status_code == 200
+    body = token.json()
+    assert body["token_type"] == "Bearer"
+    assert body["scope"] == "mcp:access"
+    jwk_set = jwt.PyJWKSet.from_dict(client.get("/.well-known/jwks.json").json())
+    payload = jwt.decode(
+        body["access_token"],
+        jwk_set.keys[0].key,
+        algorithms=["EdDSA"],
+        audience=RESOURCE,
+        issuer=ISSUER,
+    )
+    assert payload["sub"] == str(user.id)
+    assert payload["azp"] == client_id
+    assert payload["scope"] == "mcp:access"
+
+    refreshed = client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "refresh_token",
+            "client_id": client_id,
+            "refresh_token": body["refresh_token"],
+        },
+    )
+    assert refreshed.status_code == 200
+    assert refreshed.json()["access_token"]
+    assert refreshed.json()["refresh_token"] != body["refresh_token"]
+
+
+def test_the_token_reaches_the_persons_workspaces(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "OAUTH_DEFAULT_RESOURCE_URL", RESOURCE)
+    user = _person(db)
+    client_id = _register_client(client)
+    verifier, challenge = _pkce_pair()
+    # The assistant names no resource: the default one is used.
+    fields = {
+        k: v for k, v in _request(client_id, challenge).items() if k != "resource"
+    }
+
+    code = _answer(_allow(client, user, fields))["code"][0]
+    token = _exchange(client, client_id, code, verifier).json()["access_token"]
+    listed = client.get(
+        f"{settings.API_V1_STR}/mcp/workspaces",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert listed.status_code == 200, listed.text
+    assert [w["id"] for w in listed.json()["data"]] == [str(user.company_id)]
+
+
+def test_cancel_tells_the_assistant_access_was_denied(client: TestClient) -> None:
+    cancelled = client.post(f"{CONNECTION}/cancel", json=_fields(client))
+
+    assert cancelled.json()["return_to"].startswith(f"{REDIRECT_URI}?")
+    assert _answer(cancelled) == {
         "error": ["access_denied"],
-        "iss": ["https://backend.example.com"],
+        "iss": [ISSUER],
         "state": ["the-state"],
     }
 
 
-def test_allow_without_a_session_shows_sign_in(client: TestClient, monkeypatch) -> None:
-    fields, _ = _signed_up(client, monkeypatch)
-    client.cookies.clear()
+def test_allow_needs_a_session(client: TestClient) -> None:
+    r = client.post(f"{CONNECTION}/allow", json=_fields(client))
 
-    response = client.post(
-        "/oauth/authorize/allow", data=fields, follow_redirects=False
-    )
-
-    assert response.status_code == 200
-    assert "Sign in" in response.text
-    assert "code=" not in response.headers.get("location", "")
+    assert r.status_code == 401
+    assert "return_to" not in r.text
 
 
 def test_a_session_from_before_a_password_reset_cannot_allow(
-    client: TestClient, db: Session, monkeypatch
+    client: TestClient, db: Session
 ) -> None:
-    fields, email = _signed_up(client, monkeypatch)
-    user = crud.find_user_by_email_ignoring_case(session=db, email=email)
-    assert user is not None
-    db.refresh(user)
+    user = _person(db)
+    session = _web(user)
     user.session_version += 1
     db.add(user)
     db.commit()
 
-    response = client.post(
-        "/oauth/authorize/allow", data=fields, follow_redirects=False
-    )
+    r = client.post(f"{CONNECTION}/allow", json=_fields(client), cookies=session)
 
-    assert response.status_code == 200
-    assert "Sign in" in response.text
-    assert "code=" not in response.headers.get("location", "")
+    assert r.status_code == 401
+    assert "return_to" not in r.text
 
 
-def test_not_you_signs_out_and_shows_sign_in(client: TestClient, monkeypatch) -> None:
-    fields, _ = _signed_up(client, monkeypatch)
-
-    switched = client.get("/oauth/authorize/switch", params=fields)
-
-    assert switched.status_code == 200
-    assert "Claude wants to connect to Connexity" in switched.text
-    assert settings.AUTH_COOKIE not in client.cookies
-    assert "Allow" not in client.get("/oauth/authorize", params=fields).text
-
-
-def test_sign_up_errors_sit_under_their_field(client: TestClient, monkeypatch) -> None:
-    fields, email = _signed_up(client, monkeypatch)
-    client.cookies.clear()
-
-    taken = client.post(
-        "/oauth/authorize/signup/confirm",
-        data=fields | {"email": email.upper(), "password": random_lower_string()},
-    )
-    short = client.post(
-        "/oauth/authorize/signup/confirm",
-        data=fields | {"email": random_email(), "password": "abc1234"},
-    )
-
-    assert "An account already uses this email." in taken.text
-    assert "Use at least 8 characters." in short.text
-
-
-def test_a_wrong_password_on_the_connection_page(
-    client: TestClient, monkeypatch
+def test_an_assistants_own_token_cannot_allow_another(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fields, email = _signed_up(client, monkeypatch)
-    client.cookies.clear()
+    monkeypatch.setattr(settings, "OAUTH_DEFAULT_RESOURCE_URL", RESOURCE)
+    client_id = _register_client(client)
+    verifier, challenge = _pkce_pair()
+    fields = _request(client_id, challenge)
+    code = _answer(_allow(client, _person(db), fields))["code"][0]
+    token = _exchange(client, client_id, code, verifier).json()["access_token"]
 
-    response = client.post(
-        "/oauth/authorize/confirm",
-        data=fields | {"email": email, "password": "not-the-password"},
+    r = client.post(
+        f"{CONNECTION}/allow",
+        json=fields,
+        headers={"Authorization": f"Bearer {token}"},
     )
 
-    assert response.status_code == 200
-    assert "That email and password don’t match." in response.text
-    assert f'value="{email}"' in response.text
+    assert r.status_code == 403
 
 
-def test_connection_pages_cannot_be_framed(client: TestClient, monkeypatch) -> None:
-    fields, _ = _signed_up(client, monkeypatch)
+def test_an_admin_with_no_workspace_can_allow(client: TestClient, db: Session) -> None:
+    user = _person(db)
+    for member in db.exec(
+        select(WorkspaceMember).where(WorkspaceMember.user_id == user.id)
+    ).all():
+        db.delete(member)
+    db.commit()
 
-    consent = client.get("/oauth/authorize", params=fields)
+    assert _answer(_allow(client, user, _fields(client)))["code"]
+    # Put back, so no access row is left without its workspace's agency.
+    db.add(WorkspaceMember(user_id=user.id, company_id=user.company_id))
+    db.commit()
 
-    assert consent.headers["x-frame-options"] == "DENY"
-    assert "frame-ancestors 'none'" in consent.headers["content-security-policy"]
+
+def test_token_rejects_non_ascii_code_verifier(client: TestClient, db: Session) -> None:
+    client_id = _register_client(client)
+    _, challenge = _pkce_pair()
+    code = _answer(_allow(client, _person(db), _request(client_id, challenge)))["code"]
+
+    token = _exchange(client, client_id, code[0], "verifier-with-accent-é")
+
+    assert token.status_code == 400
+    assert token.json()["detail"] == "Invalid code_verifier"
 
 
 def _connect_like(
-    client: TestClient, monkeypatch, *, registered: str, used: str
+    client: TestClient, db: Session, *, registered: str, used: str
 ) -> httpx.Response:
-    """Register a client, sign up through the connection page and press Allow."""
-    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
-    client.cookies.clear()
     reg = client.post(
         "/oauth/register",
         json={
@@ -536,68 +391,58 @@ def _connect_like(
         },
     )
     assert reg.status_code == 200, reg.text
-    _, challenge = _pkce_pair()
-    fields = _authorize_fields(reg.json()["client_id"], challenge) | {
-        "redirect_uri": used
-    }
-    consent = client.post(
-        "/oauth/authorize/signup/confirm",
-        data=fields | {"email": random_email(), "password": random_lower_string()},
-    )
-    assert consent.status_code == 200, consent.text
-    return client.post("/oauth/authorize/allow", data=fields, follow_redirects=False)
+    fields = _request(reg.json()["client_id"], _pkce_pair()[1]) | {"redirect_uri": used}
+    asked = client.get("/oauth/authorize", params=fields, follow_redirects=False)
+    assert asked.status_code == 302
+    return _allow(client, _person(db), fields)
 
 
 def test_claude_code_connects_with_a_loopback_callback_on_a_new_port(
-    client: TestClient, monkeypatch
+    client: TestClient, db: Session
 ) -> None:
     allowed = _connect_like(
         client,
-        monkeypatch,
+        db,
         registered="http://localhost/callback",
         used="http://localhost:53122/callback",
     )
 
-    assert allowed.status_code == 303
-    location = urlparse(allowed.headers["location"])
+    location = urlparse(allowed.json()["return_to"])
     assert (location.hostname, location.port, location.path) == (
         "localhost",
         53122,
         "/callback",
     )
-    query = parse_qs(location.query)
-    assert query["iss"] == ["https://backend.example.com"]
-    assert query["code"]
+    assert _answer(allowed)["iss"] == [ISSUER]
+    assert _answer(allowed)["code"]
 
 
 def test_chatgpt_connects_with_its_stable_callback(
-    client: TestClient, monkeypatch
+    client: TestClient, db: Session
 ) -> None:
     stable = "https://chatgpt.com/connector_platform_oauth_redirect"
 
-    allowed = _connect_like(client, monkeypatch, registered=stable, used=stable)
+    allowed = _connect_like(client, db, registered=stable, used=stable)
 
-    assert allowed.status_code == 303
-    assert allowed.headers["location"].startswith(f"{stable}?")
-    assert "iss=https%3A%2F%2Fbackend.example.com" in allowed.headers["location"]
+    assert allowed.json()["return_to"].startswith(f"{stable}?")
+    assert _answer(allowed)["iss"] == [ISSUER]
 
 
 def test_a_loopback_registration_cannot_send_codes_elsewhere(
-    client: TestClient, monkeypatch
+    client: TestClient, db: Session
 ) -> None:
-    monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
     reg = client.post(
         "/oauth/register",
         json={"client_name": "Local", "redirect_uris": ["http://localhost/callback"]},
     )
-    _, challenge = _pkce_pair()
-    fields = _authorize_fields(reg.json()["client_id"], challenge) | {
+    fields = _request(reg.json()["client_id"], _pkce_pair()[1]) | {
         "redirect_uri": "http://evil.example.com/callback"
     }
 
-    response = client.get("/oauth/authorize", params=fields)
+    asked = client.get("/oauth/authorize", params=fields, follow_redirects=False)
 
-    assert response.status_code == 400
+    assert asked.status_code == 400
+    assert _allow(client, _person(db), fields).status_code == 400
 
 
 def test_metadata_advertises_issuer_identification(client: TestClient) -> None:

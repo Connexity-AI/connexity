@@ -949,178 +949,6 @@ export type BodyLoginLoginAccessToken = {
 };
 
 /**
- * Body_oauth-authorize_allow
- */
-export type BodyOauthAuthorizeAllow = {
-  /**
-   * Response Type
-   */
-  response_type: string;
-  /**
-   * Client Id
-   */
-  client_id: string;
-  /**
-   * Redirect Uri
-   */
-  redirect_uri: string;
-  /**
-   * Code Challenge
-   */
-  code_challenge: string;
-  /**
-   * Code Challenge Method
-   */
-  code_challenge_method: string;
-  /**
-   * Scope
-   */
-  scope?: string | null;
-  /**
-   * State
-   */
-  state?: string | null;
-  /**
-   * Resource
-   */
-  resource?: string | null;
-};
-
-/**
- * Body_oauth-authorize_cancel
- */
-export type BodyOauthAuthorizeCancel = {
-  /**
-   * Response Type
-   */
-  response_type: string;
-  /**
-   * Client Id
-   */
-  client_id: string;
-  /**
-   * Redirect Uri
-   */
-  redirect_uri: string;
-  /**
-   * Code Challenge
-   */
-  code_challenge: string;
-  /**
-   * Code Challenge Method
-   */
-  code_challenge_method: string;
-  /**
-   * Scope
-   */
-  scope?: string | null;
-  /**
-   * State
-   */
-  state?: string | null;
-  /**
-   * Resource
-   */
-  resource?: string | null;
-};
-
-/**
- * Body_oauth-authorize_confirm
- */
-export type BodyOauthAuthorizeConfirm = {
-  /**
-   * Response Type
-   */
-  response_type: string;
-  /**
-   * Client Id
-   */
-  client_id: string;
-  /**
-   * Redirect Uri
-   */
-  redirect_uri: string;
-  /**
-   * Code Challenge
-   */
-  code_challenge: string;
-  /**
-   * Code Challenge Method
-   */
-  code_challenge_method: string;
-  /**
-   * Email
-   */
-  email?: string;
-  /**
-   * Password
-   */
-  password?: string;
-  /**
-   * Scope
-   */
-  scope?: string | null;
-  /**
-   * State
-   */
-  state?: string | null;
-  /**
-   * Resource
-   */
-  resource?: string | null;
-};
-
-/**
- * Body_oauth-authorize_signup_confirm
- */
-export type BodyOauthAuthorizeSignupConfirm = {
-  /**
-   * Response Type
-   */
-  response_type: string;
-  /**
-   * Client Id
-   */
-  client_id: string;
-  /**
-   * Redirect Uri
-   */
-  redirect_uri: string;
-  /**
-   * Code Challenge
-   */
-  code_challenge: string;
-  /**
-   * Code Challenge Method
-   */
-  code_challenge_method: string;
-  /**
-   * Email
-   */
-  email?: string;
-  /**
-   * Password
-   */
-  password?: string;
-  /**
-   * Full Name
-   */
-  full_name?: string | null;
-  /**
-   * Scope
-   */
-  scope?: string | null;
-  /**
-   * State
-   */
-  state?: string | null;
-  /**
-   * Resource
-   */
-  resource?: string | null;
-};
-
-/**
  * Body_oauth-token
  */
 export type BodyOauthToken = {
@@ -2363,6 +2191,70 @@ export type ComponentVersionSummary = {
    * First Seen At
    */
   first_seen_at: string;
+};
+
+/**
+ * ConnectionAnswer
+ */
+export type ConnectionAnswer = {
+  /**
+   * Return To
+   *
+   * The assistant's own callback address, where the person goes next
+   */
+  return_to: string;
+};
+
+/**
+ * ConnectionRequest
+ *
+ * What an assistant sends to `/oauth/authorize`.
+ */
+export type ConnectionRequest = {
+  /**
+   * Response Type
+   */
+  response_type?: string;
+  /**
+   * Client Id
+   */
+  client_id?: string;
+  /**
+   * Redirect Uri
+   */
+  redirect_uri?: string;
+  /**
+   * Code Challenge
+   */
+  code_challenge?: string;
+  /**
+   * Code Challenge Method
+   */
+  code_challenge_method?: string;
+  /**
+   * Scope
+   */
+  scope?: string | null;
+  /**
+   * State
+   */
+  state?: string | null;
+  /**
+   * Resource
+   */
+  resource?: string | null;
+};
+
+/**
+ * ConnectionRequestPublic
+ */
+export type ConnectionRequestPublic = {
+  /**
+   * Assistant
+   *
+   * The name of the assistant that asks
+   */
+  assistant: string;
 };
 
 /**
@@ -7687,6 +7579,18 @@ export type PasswordResetNew = {
 };
 
 /**
+ * PersonalAccessTokenCreate
+ */
+export type PersonalAccessTokenCreate = {
+  /**
+   * Name
+   *
+   * What the person calls it, to tell their tokens apart
+   */
+  name: string;
+};
+
+/**
  * PersonalAccessTokenCreated
  */
 export type PersonalAccessTokenCreated = {
@@ -7766,6 +7670,18 @@ export type PersonalAccessTokensPublic = {
    * Count
    */
   count: number;
+  /**
+   * Can Create
+   *
+   * Whether this Connexity has an MCP address to connect to
+   */
+  can_create: boolean;
+  /**
+   * Suggested Name
+   *
+   * A name none of the person's working tokens has
+   */
+  suggested_name: string;
 };
 
 /**
@@ -11797,27 +11713,27 @@ export type OauthRegisterOauthClientResponse =
 export type OauthAuthorizeData = {
   body?: never;
   path?: never;
-  query: {
+  query?: {
     /**
      * Response Type
      */
-    response_type: string;
+    response_type?: string;
     /**
      * Client Id
      */
-    client_id: string;
+    client_id?: string;
     /**
      * Redirect Uri
      */
-    redirect_uri: string;
+    redirect_uri?: string;
     /**
      * Code Challenge
      */
-    code_challenge?: string | null;
+    code_challenge?: string;
     /**
      * Code Challenge Method
      */
-    code_challenge_method?: string | null;
+    code_challenge_method?: string;
     /**
      * Scope
      */
@@ -11842,222 +11758,6 @@ export type OauthAuthorizeErrors = {
 };
 
 export type OauthAuthorizeError = OauthAuthorizeErrors[keyof OauthAuthorizeErrors];
-
-export type OauthAuthorizeResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type OauthAuthorizeSignupData = {
-  body?: never;
-  path?: never;
-  query: {
-    /**
-     * Response Type
-     */
-    response_type: string;
-    /**
-     * Client Id
-     */
-    client_id: string;
-    /**
-     * Redirect Uri
-     */
-    redirect_uri: string;
-    /**
-     * Code Challenge
-     */
-    code_challenge?: string | null;
-    /**
-     * Code Challenge Method
-     */
-    code_challenge_method?: string | null;
-    /**
-     * Scope
-     */
-    scope?: string | null;
-    /**
-     * State
-     */
-    state?: string | null;
-    /**
-     * Resource
-     */
-    resource?: string | null;
-  };
-  url: '/oauth/authorize/signup';
-};
-
-export type OauthAuthorizeSignupErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type OauthAuthorizeSignupError =
-  OauthAuthorizeSignupErrors[keyof OauthAuthorizeSignupErrors];
-
-export type OauthAuthorizeSignupResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type OauthAuthorizeSwitchAccountData = {
-  body?: never;
-  path?: never;
-  query: {
-    /**
-     * Response Type
-     */
-    response_type: string;
-    /**
-     * Client Id
-     */
-    client_id: string;
-    /**
-     * Redirect Uri
-     */
-    redirect_uri: string;
-    /**
-     * Code Challenge
-     */
-    code_challenge?: string | null;
-    /**
-     * Code Challenge Method
-     */
-    code_challenge_method?: string | null;
-    /**
-     * Scope
-     */
-    scope?: string | null;
-    /**
-     * State
-     */
-    state?: string | null;
-    /**
-     * Resource
-     */
-    resource?: string | null;
-  };
-  url: '/oauth/authorize/switch';
-};
-
-export type OauthAuthorizeSwitchAccountErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type OauthAuthorizeSwitchAccountError =
-  OauthAuthorizeSwitchAccountErrors[keyof OauthAuthorizeSwitchAccountErrors];
-
-export type OauthAuthorizeSwitchAccountResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type OauthAuthorizeConfirmData = {
-  body: BodyOauthAuthorizeConfirm;
-  path?: never;
-  query?: never;
-  url: '/oauth/authorize/confirm';
-};
-
-export type OauthAuthorizeConfirmErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type OauthAuthorizeConfirmError =
-  OauthAuthorizeConfirmErrors[keyof OauthAuthorizeConfirmErrors];
-
-export type OauthAuthorizeConfirmResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type OauthAuthorizeSignupConfirmData = {
-  body: BodyOauthAuthorizeSignupConfirm;
-  path?: never;
-  query?: never;
-  url: '/oauth/authorize/signup/confirm';
-};
-
-export type OauthAuthorizeSignupConfirmErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type OauthAuthorizeSignupConfirmError =
-  OauthAuthorizeSignupConfirmErrors[keyof OauthAuthorizeSignupConfirmErrors];
-
-export type OauthAuthorizeSignupConfirmResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type OauthAuthorizeAllowData = {
-  body: BodyOauthAuthorizeAllow;
-  path?: never;
-  query?: never;
-  url: '/oauth/authorize/allow';
-};
-
-export type OauthAuthorizeAllowErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type OauthAuthorizeAllowError = OauthAuthorizeAllowErrors[keyof OauthAuthorizeAllowErrors];
-
-export type OauthAuthorizeAllowResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type OauthAuthorizeCancelData = {
-  body: BodyOauthAuthorizeCancel;
-  path?: never;
-  query?: never;
-  url: '/oauth/authorize/cancel';
-};
-
-export type OauthAuthorizeCancelErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError;
-};
-
-export type OauthAuthorizeCancelError =
-  OauthAuthorizeCancelErrors[keyof OauthAuthorizeCancelErrors];
-
-export type OauthAuthorizeCancelResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
 
 export type OauthTokenData = {
   body: BodyOauthToken;
@@ -13877,6 +13577,10 @@ export type AuthStartData = {
      * Invite
      */
     invite?: string | null;
+    /**
+     * Connect
+     */
+    connect?: string | null;
   };
   url: '/api/v1/auth/google/start';
 };
@@ -14753,7 +14457,10 @@ export type TokensListPersonalAccessTokensResponse =
   TokensListPersonalAccessTokensResponses[keyof TokensListPersonalAccessTokensResponses];
 
 export type TokensCreatePersonalAccessTokenData = {
-  body?: never;
+  /**
+   * Body
+   */
+  body?: PersonalAccessTokenCreate | null;
   path?: never;
   query?: never;
   url: '/api/v1/personal-access-tokens';
@@ -14858,6 +14565,192 @@ export type TokensRevokePersonalAccessTokenResponses = {
 
 export type TokensRevokePersonalAccessTokenResponse =
   TokensRevokePersonalAccessTokenResponses[keyof TokensRevokePersonalAccessTokenResponses];
+
+export type AssistantConnectionReadRequestData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Response Type
+     */
+    response_type?: string;
+    /**
+     * Client Id
+     */
+    client_id?: string;
+    /**
+     * Redirect Uri
+     */
+    redirect_uri?: string;
+    /**
+     * Code Challenge
+     */
+    code_challenge?: string;
+    /**
+     * Code Challenge Method
+     */
+    code_challenge_method?: string;
+    /**
+     * Scope
+     */
+    scope?: string | null;
+    /**
+     * State
+     */
+    state?: string | null;
+    /**
+     * Resource
+     */
+    resource?: string | null;
+  };
+  url: '/api/v1/assistant-connection';
+};
+
+export type AssistantConnectionReadRequestErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AssistantConnectionReadRequestError =
+  AssistantConnectionReadRequestErrors[keyof AssistantConnectionReadRequestErrors];
+
+export type AssistantConnectionReadRequestResponses = {
+  /**
+   * Successful Response
+   */
+  200: ConnectionRequestPublic;
+};
+
+export type AssistantConnectionReadRequestResponse =
+  AssistantConnectionReadRequestResponses[keyof AssistantConnectionReadRequestResponses];
+
+export type AssistantConnectionAllowRequestData = {
+  body: ConnectionRequest;
+  path?: never;
+  query?: never;
+  url: '/api/v1/assistant-connection/allow';
+};
+
+export type AssistantConnectionAllowRequestErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AssistantConnectionAllowRequestError =
+  AssistantConnectionAllowRequestErrors[keyof AssistantConnectionAllowRequestErrors];
+
+export type AssistantConnectionAllowRequestResponses = {
+  /**
+   * Successful Response
+   */
+  200: ConnectionAnswer;
+};
+
+export type AssistantConnectionAllowRequestResponse =
+  AssistantConnectionAllowRequestResponses[keyof AssistantConnectionAllowRequestResponses];
+
+export type AssistantConnectionCancelRequestData = {
+  body: ConnectionRequest;
+  path?: never;
+  query?: never;
+  url: '/api/v1/assistant-connection/cancel';
+};
+
+export type AssistantConnectionCancelRequestErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AssistantConnectionCancelRequestError =
+  AssistantConnectionCancelRequestErrors[keyof AssistantConnectionCancelRequestErrors];
+
+export type AssistantConnectionCancelRequestResponses = {
+  /**
+   * Successful Response
+   */
+  200: ConnectionAnswer;
+};
+
+export type AssistantConnectionCancelRequestResponse =
+  AssistantConnectionCancelRequestResponses[keyof AssistantConnectionCancelRequestResponses];
 
 export type McpListWorkspacesData = {
   body?: never;
