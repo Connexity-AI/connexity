@@ -65,6 +65,14 @@ export const testAlertAction = async (
   return data ? { ok: true, channels: data.channels } : failed(error);
 };
 
+/** A test of the parts as they are, saved or not (the design's "Send a test"). */
+export const testDraftAlertAction = async (
+  body: AlertWrite
+): Promise<{ ok: true; channels: string[] } | Failed> => {
+  const { data, error } = await AlertsService.testDraft({ body });
+  return data ? { ok: true, channels: data.channels } : failed(error);
+};
+
 export const muteIssueAction = async (
   workspace: string,
   issueId: string,

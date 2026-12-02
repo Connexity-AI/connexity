@@ -36,8 +36,11 @@ from app.models.enums import IssueState
 from app.models.slack import SlackConnection, SlackConnectionState
 from app.services import slack
 from app.services.alerts import (
+    AlertSpec,
     alerts_for_event,
     can_alert_about,
+    facts,
+    filters_match,
     issue_counts,
     severities,
 )
@@ -576,11 +579,25 @@ def cannot_deliver(session: Session, alert: Alert) -> str | None:
 def test_card(session: Session, alert: Alert, sent_by: str, now: datetime) -> str:
     """A test of an alert: the card of its latest matching issue, or an example, marked
     as a test. Never threaded."""
+    return test_card_for(
+        session, alert.company_id, AlertSpec.of(alert, 0), sent_by, now
+    )
+
+
+def test_card_for(
+    session: Session,
+    company_id: uuid.UUID,
+    spec: AlertSpec,
+    sent_by: str,
+    now: datetime,
+) -> str:
+    """A test of an alert's parts, saved or not: the card of the latest live event they
+    take, or an example."""
     head = f"🧪 *Test from Connexity*, sent by {_escape(sent_by)}. Nothing is wrong.\n"
     events = session.exec(
         select(IssueEvent)
         .where(
-            IssueEvent.company_id == alert.company_id,
+            IssueEvent.company_id == company_id,
             col(IssueEvent.live).is_(True),
             IssueEvent.created_at >= now - timedelta(days=30),
         )
@@ -588,11 +605,38 @@ def test_card(session: Session, alert: Alert, sent_by: str, now: datetime) -> st
         .limit(200)
     ).all()
     for event in events:
-        if any(a.id == alert.id for a in alerts_for_event(session, event, now)):
-            issue = session.get(Issue, event.issue_id)
-            if issue is not None:
-                return head + card(session, issue, event.kind.value, now)
+        if event.kind.value not in spec.events:
+            continue
+        issue = session.get(Issue, event.issue_id)
+        if issue is None or not can_alert_about(
+            issue, session.get(Agent, issue.agent_id), now
+        ):
+            continue
+        [fact] = facts(session, [issue])
+        if filters_match(spec, fact):
+            return head + card(session, issue, event.kind.value, now)
     return head + (
         "🔴 *Critical · New*\nAn example issue\nAn agent · version 1 · this workspace\n"
         "3 of 41 calls in the last 24 hours · now Open"
     )
+
+
+def burst_label(session: Session, notification: Notification) -> str | None:
+    """A burst in words: "3 new issues on Car service booking" when its events share
+    one event and one agent, else "9 issues on 2 agents"."""
+    if notification.kind is not NotificationKind.burst:
+        return None
+    events = session.exec(
+        select(IssueEvent).where(
+            col(IssueEvent.id).in_([uuid.UUID(e) for e in notification.event_ids])
+        )
+    ).all()
+    kinds = {e.kind.value for e in events}
+    agents = {e.agent_id for e in events}
+    n = len(events)
+    if len(agents) == 1:
+        agent = session.get(Agent, next(iter(agents)))
+        name = agent.name if agent else "an agent"
+        word = f"{EVENT_WORD[next(iter(kinds))].lower()} " if len(kinds) == 1 else ""
+        return f"{n} {word}issue{'s' if n != 1 else ''} on {name}"
+    return f"{n} issues on {len(agents)} agents"

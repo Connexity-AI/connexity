@@ -16,6 +16,26 @@ Dmytro tests screens himself. Run lint, types and the build; do not start a brow
 preview, take screenshots or click through the UI. In the plan's Outcome, list the pages
 he should open and what should be true on each.
 
+## Follow the design closely
+
+Decided by Dmytro, 2026-12-02, after the first alerts screens were built from the
+design's wording but not its layout.
+
+- **Before building a screen,** open the design export's HTML (`designs/screens/`) for
+  every state the screen has and copy its layout, controls, wording and design-system
+  components. Read the markup and the script at the bottom of the file: many labels,
+  sizes and states are computed there.
+- **Never swap a control for another:** chips for a dropdown, a list for a picker, a
+  dropdown for a popover, an inline link for a button.
+- **A plan may leave a designed state out** (rule 14: only what works is on screen) but
+  never build it differently. If the design does not work, stop and change the design
+  first.
+- **List every difference** between the build and the design in the plan's Outcome, state
+  by state; "none" is a valid answer only after the comparison.
+- **No screenshots or browser checks.** Dmytro tests the screens.
+- The design's `--accent` is the build's `accent-ink`; the build's `bg-accent` is
+  shadcn's hover colour (`--wash`), never a fill.
+
 ## What the UI is for
 
 The assistant does all of the work. Next to it, the web app's value is the quick

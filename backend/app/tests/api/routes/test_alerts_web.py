@@ -74,10 +74,10 @@ def test_the_list_says_when_this_workspace_has_no_slack(
     r = client.get(f"{API}/alerts", cookies=_web(db, user))
 
     assert r.status_code == 200, r.text
-    assert r.json() == {
-        "alerts": [],
-        "slack": {"set_up": True, "connected": False, "is_admin": True},
-    }
+    body = r.json()
+    assert body["alerts"] == []
+    assert body["slack"] == {"set_up": True, "connected": False, "is_admin": True}
+    assert body["workspace_name"]
 
 
 def test_anyone_creates_narrows_turns_off_and_deletes_on_the_web(
@@ -100,7 +100,7 @@ def test_anyone_creates_narrows_turns_off_and_deletes_on_the_web(
     gone = client.delete(f"{API}/alerts/{alert_id}", cookies=_web(db, user))
 
     assert created["sentence"] == (
-        "When an issue is New or Reopened on any agent, tell #voice-alerts."
+        "When any issue is New or Reopened on any agent, tell #voice-alerts."
     )
     assert created["where"][0]["channel_name"] == "voice-alerts"
     assert narrowed.status_code == 200, narrowed.text
@@ -135,7 +135,7 @@ def test_the_preview_of_unsaved_parts(client: TestClient, db: Session) -> None:
     assert sum(d["messages"] for d in body["by_day"]) == 1
     assert [i["messages"] for i in body["by_issue"]] == [1]
     assert body["critical_only"] in (0, 1)
-    assert body["sentence"].endswith("tell nowhere yet.")
+    assert body["sentence"].endswith("tell a channel.")
 
 
 def test_choices_and_channels(client: TestClient, db: Session) -> None:
@@ -264,3 +264,63 @@ def test_a_preview_never_calls_slack_for_a_channel_name(
     assert r.status_code == 200, r.text
     assert r.json()["sentence"].endswith("tell #voice-urgent.")
     assert not info.called
+
+
+def test_the_sentence_is_worded_as_the_design_words_it(
+    client: TestClient, db: Session
+) -> None:
+    user = _person(db)
+    agent = _agent(db, user, "Front desk")
+    cases = [
+        ({"when": ["new"], "severities": ["critical"]}, "When a Critical issue is New"),
+        (
+            {"when": ["new", "reopened", "spiking"]},
+            "When any issue is New, Reopened or Spiking",
+        ),
+        (
+            {"when": ["new"], "kinds": ["booking_details_missing", "slow_response"]},
+            "When any issue of 2 kinds is New",
+        ),
+        (
+            {"when": [], "agent_ids": [str(agent.id)]},
+            "When any issue is … on Front desk",
+        ),
+    ]
+    for body, start in cases:
+        r = client.post(f"{API}/alerts/preview", cookies=_web(db, user), json=body)
+        assert r.status_code == 200, r.text
+        assert r.json()["sentence"].startswith(start), r.json()["sentence"]
+    spiking = client.post(
+        f"{API}/alerts/preview",
+        cookies=_web(db, user),
+        json={"when": ["spiking"], "how_often": "week"},
+    ).json()["sentence"]
+    assert spiking.endswith("tell a channel, at most once per issue per week.")
+
+
+@respx.mock
+def test_a_draft_can_be_tested(client: TestClient, db: Session) -> None:
+    user = _person(db)
+    connection = _connection(db, user)
+    post = respx.post(f"{SLACK}/chat.postMessage").mock(
+        return_value=httpx.Response(200, json={"ok": True, "ts": "1.1"})
+    )
+
+    r = client.post(
+        f"{API}/alerts/test",
+        cookies=_web(db, user),
+        json={
+            "when": ["new"],
+            "where": [
+                {
+                    "connection_id": str(connection.id),
+                    "channel_id": "C7",
+                    "channel_name": "voice-test",
+                }
+            ],
+        },
+    )
+
+    assert r.status_code == 200, r.text
+    assert r.json() == {"channels": ["voice-test"]}
+    assert post.called

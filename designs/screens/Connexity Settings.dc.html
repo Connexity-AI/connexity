@@ -165,7 +165,8 @@
 </sc-if>
 <sc-if value="{{ alHas }}" hint-placeholder-val="{{ true }}">
 <div style="background:var(--s1);border:1px solid var(--border);border-radius:12px">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 16px 12px 24px"><div style="display:flex;align-items:baseline;gap:12px"><h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">Alerts</h2><span style="font-size:13px;color:var(--ink3)">Slack messages about issues</span></div><button onClick="{{ newAlert }}" style="flex:none;height:32px;padding:0 14px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:500;cursor:pointer" style-hover="opacity:.88">New alert</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 16px 12px 24px"><div style="display:flex;align-items:baseline;gap:12px"><h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">Alerts</h2><span style="font-size:13px;color:var(--ink3)">Slack messages about issues</span></div><sc-if value="{{ alCanNew }}" hint-placeholder-val="{{ true }}"><button onClick="{{ newAlert }}" style="flex:none;height:32px;padding:0 14px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:500;cursor:pointer" style-hover="opacity:.88">New alert</button></sc-if></div>
+<sc-if value="{{ alGone }}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;align-items:flex-start;gap:10px;padding:14px 24px;border-top:1px solid var(--border);background:var(--wash)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:3px;color:var(--warn)"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><p style="margin:0;color:var(--ink);text-wrap:pretty">Alerts send to Slack, and no Slack is connected for Bright Dental yet.</p><sc-if value="{{ alMember }}"><p style="margin:0;color:var(--ink2)">Ask an agency admin to connect Slack.</p></sc-if><sc-if value="{{ alAdmin }}"><a href="Connexity Agency.dc.html?section=slack" style="align-self:flex-start;display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:500">Connect Slack in Agency settings<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></sc-if></div></div></sc-if>
 <sc-for list="{{ alRows }}" as="a" hint-placeholder-count="4">
 <div style="display:grid;grid-template-columns:minmax(0,1fr) 56px 32px;gap:16px;align-items:center;min-height:64px;padding:10px 16px 10px 24px;border-top:1px solid var(--border)">
 <button onClick="{{ a.open }}" style="display:flex;flex-direction:column;gap:2px;min-width:0;padding:0;border:0;background:transparent;color:var(--ink);font-size:15px;line-height:22px;text-align:left;cursor:pointer">
@@ -380,7 +381,12 @@ class Component extends DCLogic {
   static copyAlert(a) { return { ...a, when:[...a.when], spike:{ ...a.spike }, sev:[...a.sev], agents:[...a.agents], kinds:[...a.kinds], issues:[...a.issues], where:[...a.where] }; }
   static alertsInit(props, qa, qn) {
     const C = Component, A = C.mkAlert, mode = props.alerts || 'list';
-    const list = mode === 'empty' || mode === 'noSlack' ? [] : [
+    const gone = 'No Slack is connected for this workspace';
+    const list = mode === 'slackGone' ? [
+      A({ id:'a1', on:false, when:['n'], where:['#voice-all'], last:'Last sent Nov 21', broken:gone }),
+      A({ id:'a2', when:['n','r'], sev:['c'], where:['#voice-urgent'], last:'Last sent Nov 28', n30:4, sent:C.AL_SENT.a2, broken:gone }),
+      A({ id:'a3', when:['s'], named:true, issues:['I-1120'], where:['#backend'], spike:{ calls:'5', share:'', win:'24 hours' }, last:'Last sent Nov 27', n30:2, sent:C.AL_SENT.a3, broken:gone })
+    ] : mode === 'empty' || mode === 'noSlack' ? [] : [
       A({ id:'a1', on:false, when:['n'], where:['#voice-all'], last:'Last sent Nov 21' }),
       A({ id:'a2', when:['n','r'], sev:['c'], where:['#voice-urgent'], last:'Last sent 2 hours ago', n30:4, sent:C.AL_SENT.a2 }),
       A({ id:'a3', when:['s'], named:true, issues:['I-1120'], where:['#backend'], spike:{ calls:'5', share:'', win:'24 hours' }, last:'Last sent today 11:02', n30:2, sent:C.AL_SENT.a3 }),
@@ -452,7 +458,7 @@ class Component extends DCLogic {
     const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
     return {
       alList: !ed, alEdit: !!ed, alNoSlack: noSlack, alMember: !admin, alAdmin: admin,
-      alEmpty: !noSlack && !S.alList.length, alHas: !noSlack && S.alList.length > 0,
+      alGone: mode === 'slackGone', alCanNew: mode !== 'slackGone', alEmpty: !noSlack && !S.alList.length, alHas: !noSlack && S.alList.length > 0,
       newAlert: () => this.setState({ ed: C.mkAlert({ when:['n','r'], sev:['c'] }), edId:null, edSaved:false, edDirty:false, edJust:false, edTest:null, alMenu:null }),
       alReq: 'Set up Connexity alerts for critical issues.', alCopyLabel: S.copied === 'alreq' ? 'Copied' : 'Copy',
       alCopy: () => { try { navigator.clipboard.writeText('Set up Connexity alerts for critical issues.'); } catch (_) {} this.setState({ copied:'alreq' }); clearTimeout(this.ct); this.ct = setTimeout(() => this.setState({ copied:null }), 1800); },

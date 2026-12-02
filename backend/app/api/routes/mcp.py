@@ -4879,6 +4879,7 @@ def _alert_out(
             agent_names=agents,
             issue_titles=issues,
             channels=[d.channel_name for d in where],
+            kind_names=crud_alert.kind_names(session=session),
         ),
         state=state,
         when=list(alert.events),

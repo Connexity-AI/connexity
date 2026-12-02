@@ -228,8 +228,7 @@ def test_an_alert_is_created_recorded_and_shows_what_it_would_send(
     assert alert["state"] == "on"
     assert alert["where"][0]["channel_name"] == "voice-alerts"
     assert alert["sentence"].startswith(
-        "When a critical or warning issue is New or Reopened on any agent, tell "
-        "#voice-alerts."
+        "When any issue is New or Reopened on any agent, tell #voice-alerts."
     )
     assert body["data"]["preview"]["issues"] == 1
     assert "one Slack thread per issue" in body["rules"][0]

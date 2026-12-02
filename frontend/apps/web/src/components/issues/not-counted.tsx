@@ -151,7 +151,7 @@ const Row: FC<{
                 type="button"
                 disabled={busy}
                 onClick={onConfirm}
-                className="h-9 whitespace-nowrap rounded-lg border-0 bg-accent px-3.5 font-medium text-on-accent hover:opacity-90 disabled:opacity-60"
+                className="h-9 whitespace-nowrap rounded-lg border-0 bg-accent-ink px-3.5 font-medium text-on-accent hover:opacity-90 disabled:opacity-60"
               >
                 {act}
               </button>

@@ -38,7 +38,7 @@ from app.models.alert import (
 from app.models.company import Company
 from app.models.enums import IssueState
 from app.services import alert_writing, slack
-from app.services.alert_sending import cannot_deliver
+from app.services.alert_sending import burst_label, cannot_deliver
 from app.services.alerts import Preview, silent
 from app.services.checks.registry import CHECKS
 from app.services.issue_list import issue_title
@@ -132,6 +132,7 @@ def _detail(session: Session, workspace: Company, alert: Alert) -> AlertDetailPu
         sent=[
             AlertSentPublic(
                 event=n.event_kind or n.kind.value,
+                label=burst_label(session, n),
                 issue_id=n.issue_id,
                 issue=titles.get(n.issue_id) if n.issue_id else None,
                 events=len(n.event_ids),
@@ -183,6 +184,7 @@ def read_alerts(
     )
     return AlertsPagePublic(
         alerts=[_row(session, workspace, a, where[a.id], counts[a.id]) for a in alerts],
+        workspace_name=workspace.name,
         slack=AlertSlackPublic(
             set_up=settings.slack_enabled,
             connected=settings.slack_enabled and connected,
@@ -365,6 +367,27 @@ async def delete_alert(
     except alert_writing.AlertRefused as refused:
         raise _refused(refused) from refused
     return Response(status_code=204)
+
+
+@router.post("/test", response_model=AlertTestPublic)
+async def test_draft(
+    session: SessionDep,
+    company_id: CurrentCompany,
+    current_user: CurrentUser,
+    body: AlertWrite,
+) -> AlertTestPublic:
+    """A test of parts not saved yet, to their channels."""
+    workspace = _workspace(session, company_id)
+    try:
+        channels = await alert_writing.send_draft_test(
+            session,
+            workspace=workspace,
+            body=body,
+            sender=current_user.full_name or current_user.email,
+        )
+    except alert_writing.AlertRefused as refused:
+        raise _refused(refused) from refused
+    return AlertTestPublic(channels=channels)
 
 
 @router.post("/{alert_id}/test", response_model=AlertTestPublic)

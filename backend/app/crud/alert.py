@@ -305,3 +305,12 @@ def open_issues(*, session: Session, company_id: uuid.UUID) -> list[Issue]:
             .order_by(col(Issue.created_at).desc())
         ).all()
     )
+
+
+def kind_names(*, session: Session) -> dict[str, str]:
+    """A kind's name: a category's, or a check's title."""
+    from app.services.checks.registry import CHECKS
+
+    names = {c.type: c.title for c in CHECKS}
+    names.update(dict(session.exec(select(Category.key, Category.name)).all()))
+    return names

@@ -17,6 +17,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'h-9 bg-accent-ink px-4 text-body font-medium text-on-accent hover:opacity-90',
+        // The small primary of a card's header ("New alert" in Settings › Alerts).
+        'primary-sm':
+          'h-8 bg-accent-ink px-3.5 text-label font-medium text-on-accent hover:opacity-90',
         secondary: 'h-9 border border-border-control px-3 text-body text-ink hover:bg-wash',
         ghost:
           'h-7 px-2 text-label text-ink-secondary hover:bg-wash hover:text-ink [&_svg]:size-3.5',
