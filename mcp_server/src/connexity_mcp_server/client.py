@@ -325,6 +325,40 @@ class ConnexityBackendClient:
             },
         )
 
+    async def list_alerts(
+        self, *, workspace_id: str, alert_id: str | None = None
+    ) -> dict[str, Any]:
+        return await self._request_json(
+            "GET",
+            f"/mcp/workspaces/{quote(workspace_id, safe='')}/alerts",
+            params={"alert_id": alert_id} if alert_id else {},
+        )
+
+    async def write_alert(
+        self, *, workspace_id: str, body: dict[str, Any]
+    ) -> dict[str, Any]:
+        return await self._request_json(
+            "POST",
+            f"/mcp/workspaces/{quote(workspace_id, safe='')}/alerts",
+            json=body,
+        )
+
+    async def mute_issue(
+        self,
+        *,
+        workspace_id: str,
+        issue_id: str,
+        duration: str,
+        approved: bool,
+        reason: str | None = None,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {"duration": duration, "approved": approved}
+        if reason:
+            body["reason"] = reason
+        return await self._request_json(
+            "POST", f"{self._issue_path(workspace_id, issue_id)}/mute", json=body
+        )
+
     async def archive_issue(
         self, *, workspace_id: str, issue_id: str, reason: str, duration: str
     ) -> dict[str, Any]:

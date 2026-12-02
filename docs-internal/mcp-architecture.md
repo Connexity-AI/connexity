@@ -269,6 +269,9 @@ the same list Readiness, Work and the assistant's onboarding instructions follow
 | `prepare_workspace_deletion(workspace_id)` | `GET /api/v1/mcp/workspaces/{workspace_id}/deletion` |
 | `list_destinations(workspace_id, connection_id?, cursor?)` | `GET /api/v1/mcp/workspaces/{workspace_id}/destinations` |
 | `send_test_message(workspace_id, connection_id, channel_id)` | `POST /api/v1/mcp/workspaces/{workspace_id}/destinations/test` |
+| `list_alerts(workspace_id, alert_id?)` | `GET /api/v1/mcp/workspaces/{workspace_id}/alerts` |
+| `write_alert(workspace_id, alert_id?, when?, spike_*?, how_often?, severities?, agent_ids?, kinds?, issue_ids?, where?, enabled?, delete?, save?, approved?, reason?)` | `POST /api/v1/mcp/workspaces/{workspace_id}/alerts` |
+| `mute_issue(workspace_id, issue_id, duration, approved?, reason?)` | `POST /api/v1/mcp/workspaces/{workspace_id}/issues/{issue_id}/mute` |
 | `raise_clarifications(workspace_id, agent_id, questions)` | `POST /api/v1/mcp/workspaces/{workspace_id}/agents/{agent_id}/clarifications` |
 | `list_clarifications(workspace_id, agent_id?, state?, cursor?, limit?)` | `GET /api/v1/mcp/workspaces/{workspace_id}/clarifications` |
 | `answer_clarifications(workspace_id, answers)` | `POST /api/v1/mcp/workspaces/{workspace_id}/clarifications/answers` |

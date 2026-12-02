@@ -3,9 +3,11 @@ from __future__ import annotations
 from connexity_mcp_server.client import ConnexityBackendClient
 from connexity_mcp_server.models import (
     InvitePeopleResult,
+    ListAlertsResult,
     ListDestinationsResult,
     ListPeopleResult,
     SendTestMessageResult,
+    WriteAlertResult,
     PrepareWorkspaceDeletionResult,
     RemovePersonResult,
     UpdatePersonResult,
@@ -717,5 +719,42 @@ async def send_test_message(
             workspace_id=workspace_id,
             connection_id=connection_id,
             channel_id=channel_id,
+        )
+    )
+
+
+async def list_alerts(
+    client: ConnexityBackendClient, workspace_id: str, alert_id: str | None = None
+) -> ListAlertsResult:
+    return ListAlertsResult.model_validate(
+        await client.list_alerts(workspace_id=workspace_id, alert_id=alert_id)
+    )
+
+
+async def write_alert(
+    client: ConnexityBackendClient, workspace_id: str, **fields: object
+) -> WriteAlertResult:
+    """Only the inputs given are sent: one left out keeps the alert's value."""
+    body = {k: v for k, v in fields.items() if v is not None}
+    return WriteAlertResult.model_validate(
+        await client.write_alert(workspace_id=workspace_id, body=body)
+    )
+
+
+async def mute_issue(
+    client: ConnexityBackendClient,
+    workspace_id: str,
+    issue_id: str,
+    duration: str,
+    approved: bool = False,
+    reason: str | None = None,
+) -> IssueResult:
+    return IssueResult.model_validate(
+        await client.mute_issue(
+            workspace_id=workspace_id,
+            issue_id=issue_id,
+            duration=duration,
+            approved=approved,
+            reason=reason,
         )
     )

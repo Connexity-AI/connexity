@@ -328,6 +328,7 @@ async def _pull_account(
                         agent=agent,
                         api_key=account.api_key,
                         calls=[call],
+                        live=True,
                     )
                     created += new
                 _no_reread_needed(session, missing, summary.call_id, now)

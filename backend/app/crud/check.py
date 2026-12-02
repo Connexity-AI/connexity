@@ -11,7 +11,9 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, func, select
 
+from app.crud.issue_event import is_live, record_event
 from app.models.agent import Agent
+from app.models.alert import IssueEventKind
 from app.models.call import Call
 from app.models.category import OTHER, Category
 from app.models.check import CallCheck, CheckRelease, DecisionRecord, Finding, Issue
@@ -245,8 +247,9 @@ def _issues_for(
     identities: set[tuple[str, str]],
     categories: Mapping[str, str],
     by_identity: Mapping[tuple[str, str], str] | None = None,
-) -> dict[tuple[str, str], Issue]:
-    """The agent's issues for ``identities`` (check type, key), created where missing.
+) -> tuple[dict[tuple[str, str], Issue], set[uuid.UUID]]:
+    """The agent's issues for ``identities`` (check type, key), created where missing,
+    and the ids of those just created.
 
     A new issue takes the category ``by_identity`` gives it, else its check's
     (``categories``: check type to category key); a check with none, or one not in the
@@ -254,8 +257,8 @@ def _issues_for(
     """
     by_identity = by_identity or {}
     if not identities:
-        return {}
-    session.execute(
+        return {}, set()
+    created = session.execute(
         pg_insert(_ISSUE_TABLE)
         .values(
             [
@@ -276,14 +279,15 @@ def _issues_for(
             ]
         )
         .on_conflict_do_nothing(constraint="uq_issue_identity")
-    )
+        .returning(_ISSUE_TABLE.c.id)
+    ).all()
     rows = session.exec(
         select(Issue).where(
             Issue.agent_id == call.agent_id,
             tuple_(col(Issue.check_type), col(Issue.key)).in_(list(identities)),
         )
     ).all()
-    return {(row.check_type, row.key): row for row in rows}
+    return {(row.check_type, row.key): row for row in rows}, {r[0] for r in created}
 
 
 def replace_findings(
@@ -324,7 +328,7 @@ def replace_findings(
         if row.check_type in check_types
     }
     wanted = {_identity(finding, keyed): finding for finding in findings}
-    issues = _issues_for(
+    issues, created = _issues_for(
         session,
         call,
         {(finding.check_type, finding.key or "") for finding in findings},
@@ -344,6 +348,10 @@ def replace_findings(
         row.issue_id = issues[(finding.check_type, finding.key or "")].id
         session.add(row)
     added: dict[uuid.UUID, Issue] = {}
+    reopened: dict[uuid.UUID, str] = {}
+    spiked: dict[uuid.UUID, dict[str, Any]] = {}
+    # Whether an added finding of each issue can alert (`is_live`).
+    live: dict[uuid.UUID, bool] = {}
     for identity, finding in wanted.items():
         if identity in stored:
             continue
@@ -351,6 +359,9 @@ def replace_findings(
         finding.issue_id = issue.id
         session.add(finding)
         added[issue.id] = issue
+        live[issue.id] = live.get(issue.id, False) or is_live(
+            call, retroactive=finding.retroactive
+        )
         subject = (subjects or {}).get((finding.check_type, finding.key or ""))
         if subject is not None and issue.subject != subject:
             issue.subject = subject
@@ -363,22 +374,28 @@ def replace_findings(
         ):
             issue.state = IssueState.REOPENED
             session.add(issue)
-            session.add(
-                _connexity_decision(
-                    issue,
-                    old=IssueState.RESOLVED,
-                    reason=(
-                        f"Came back on version {call.agent_version or 'unknown'}, "
-                        f"after the fix in version {issue.resolved_version} went live"
-                        if issue.resolved_version
-                        else "Found again on a call after it was marked fixed"
-                    ),
-                )
+            why = (
+                f"Came back on version {call.agent_version or 'unknown'}, "
+                f"after the fix in version {issue.resolved_version} went live"
+                if issue.resolved_version
+                else "Found again on a call after it was marked fixed"
             )
+            session.add(_connexity_decision(issue, old=IssueState.RESOLVED, reason=why))
+            reopened[issue.id] = why
     for run in runs:
         session.merge(run)
     session.flush()
     for issue in added.values():
+        # New only when this finding created the issue: one a backfill found first was
+        # already in the list (plans/2026-12-02-alerts.md).
+        if issue.id in created:
+            record_event(
+                session=session,
+                issue=issue,
+                kind=IssueEventKind.new,
+                live=live[issue.id],
+                call_id=call.id,
+            )
         if issue.state is IssueState.ARCHIVED and issue.archive_until_spike:
             spike = issue_spike(session=session, issue=issue, now=datetime.now(UTC))
             if spike is not None:
@@ -392,6 +409,18 @@ def replace_findings(
                         detail=spike,
                     )
                 )
+                reopened[issue.id] = f"It spiked: {spike_line(spike)}"
+                spiked[issue.id] = spike
+    for issue_id, why in reopened.items():
+        record_event(
+            session=session,
+            issue=added[issue_id],
+            kind=IssueEventKind.reopened,
+            live=live[issue_id],
+            call_id=call.id,
+            reason=why,
+            detail=spiked.get(issue_id),
+        )
     call.checked_at = datetime.now(UTC).replace(tzinfo=None)
     session.add(call)
     session.commit()
@@ -948,6 +977,15 @@ def set_issue_state(
     )
     if live is not None and version is not None:
         session.add(_live_decision(issue, version))
+    if state is IssueState.RESOLVED:
+        record_event(
+            session=session,
+            issue=issue,
+            kind=IssueEventKind.fixed,
+            live=True,
+            reason=f"Marked fixed in version {version}" if version else "Marked fixed",
+            detail={"version": version} if version else None,
+        )
     session.commit()
     session.refresh(issue)
     return issue

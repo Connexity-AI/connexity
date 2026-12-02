@@ -55,6 +55,12 @@ GROUPS = (
         "Write scenarios and run them as simulated calls against your agent.",
     ),
     Group(
+        "alerts",
+        "Alerts",
+        "Say which issue events reach which Slack channels, preview them, and mute an "
+        "issue.",
+    ),
+    Group(
         "destinations",
         "Slack",
         "See the Slack channels this workspace may send to, and send a test. An Admin "
@@ -288,6 +294,27 @@ TOOLS: dict[str, ToolEntry] = {
         "testing",
         "A tested version's results, rule by rule, and each run's simulated calls.",
         "scenarios",
+    ),
+    # Alerts
+    "list_alerts": ToolEntry(
+        "alerts",
+        "Lists your alerts in plain sentences, what each would send, and the muted "
+        "issues.",
+        "alerts",
+    ),
+    "write_alert": ToolEntry(
+        "alerts",
+        "Creates or changes an alert, with a 30-day preview of what it would send. "
+        "Narrowing, turning off and deleting need your yes.",
+        "alerts",
+        # It reads channel names from Slack, and it is not a simulated call.
+        effect="writes",
+    ),
+    "mute_issue": ToolEntry(
+        "alerts",
+        "Mutes an issue for alerts for a day, a week or until unmuted, or unmutes it.",
+        "alerts",
+        needs_yes=True,
     ),
     # Slack
     "list_destinations": ToolEntry(

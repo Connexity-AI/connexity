@@ -3670,6 +3670,8 @@ export const DecisionKindSchema = {
     'clarification_reopened',
     'prompt_gap_closed',
     'findings_counted',
+    'issue_muted',
+    'alert',
   ],
   title: 'DecisionKind',
 } as const;
@@ -6447,6 +6449,293 @@ export const McpAgentToAddSchema = {
   title: 'McpAgentToAdd',
 } as const;
 
+export const McpAlertSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Id',
+    },
+    sentence: {
+      type: 'string',
+      title: 'Sentence',
+      description: 'The alert in one sentence, for the person',
+    },
+    state: {
+      type: 'string',
+      enum: ['on', 'off', 'silent'],
+      title: 'State',
+      description: 'silent: every named issue is archived',
+    },
+    when: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'When',
+    },
+    spike: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/McpAlertSpike',
+        },
+        {
+          type: 'null',
+        },
+      ],
+    },
+    severities: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Severities',
+    },
+    agent_ids: {
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      type: 'array',
+      title: 'Agent Ids',
+    },
+    kinds: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Kinds',
+    },
+    issue_ids: {
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      type: 'array',
+      title: 'Issue Ids',
+    },
+    where: {
+      items: {
+        $ref: '#/components/schemas/McpAlertWhere',
+      },
+      type: 'array',
+      title: 'Where',
+    },
+    would_send: {
+      items: {
+        $ref: '#/components/schemas/McpWouldSend',
+      },
+      type: 'array',
+      title: 'Would Send',
+      description:
+        'Live events of the last 7 days this alert takes, newest first. Nothing is sent yet',
+    },
+    preview: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/McpAlertPreview',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: 'With `alert_id`: the last 30 days replayed',
+    },
+  },
+  type: 'object',
+  required: [
+    'id',
+    'sentence',
+    'state',
+    'when',
+    'severities',
+    'agent_ids',
+    'kinds',
+    'issue_ids',
+    'where',
+    'would_send',
+  ],
+  title: 'McpAlert',
+} as const;
+
+export const McpAlertPreviewSchema = {
+  properties: {
+    sentence: {
+      type: 'string',
+      title: 'Sentence',
+    },
+    messages: {
+      type: 'integer',
+      title: 'Messages',
+    },
+    issues: {
+      type: 'integer',
+      title: 'Issues',
+    },
+    by_event: {
+      additionalProperties: {
+        type: 'integer',
+      },
+      type: 'object',
+      title: 'By Event',
+    },
+    examples: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Examples',
+      description: 'Up to five issues it would have sent about',
+    },
+  },
+  type: 'object',
+  required: ['sentence', 'messages', 'issues', 'by_event', 'examples'],
+  title: 'McpAlertPreview',
+} as const;
+
+export const McpAlertSpikeSchema = {
+  properties: {
+    calls: {
+      type: 'integer',
+      title: 'Calls',
+    },
+    share: {
+      anyOf: [
+        {
+          type: 'integer',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Share',
+      description: "Percent of the agent's calls; empty: none needed",
+    },
+    hours: {
+      type: 'integer',
+      title: 'Hours',
+    },
+    how_often: {
+      type: 'string',
+      title: 'How Often',
+      description: 'At most once per issue per hour, day or week',
+    },
+  },
+  type: 'object',
+  required: ['calls', 'share', 'hours', 'how_often'],
+  title: 'McpAlertSpike',
+} as const;
+
+export const McpAlertWhereSchema = {
+  properties: {
+    connection_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Connection Id',
+    },
+    connection_name: {
+      type: 'string',
+      title: 'Connection Name',
+    },
+    channel_id: {
+      type: 'string',
+      title: 'Channel Id',
+    },
+    channel_name: {
+      type: 'string',
+      title: 'Channel Name',
+    },
+    connection_state: {
+      type: 'string',
+      title: 'Connection State',
+      description: 'connected, needs_reconnecting or disconnected',
+    },
+  },
+  type: 'object',
+  required: ['connection_id', 'connection_name', 'channel_id', 'channel_name', 'connection_state'],
+  title: 'McpAlertWhere',
+} as const;
+
+export const McpAlertWhereInSchema = {
+  properties: {
+    connection_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Connection Id',
+      description: "A destination's `id` from `list_destinations`",
+    },
+    channel_id: {
+      type: 'string',
+      maxLength: 32,
+      minLength: 1,
+      title: 'Channel Id',
+      description: "A channel's `id` from `list_destinations`",
+    },
+  },
+  type: 'object',
+  required: ['connection_id', 'channel_id'],
+  title: 'McpAlertWhereIn',
+} as const;
+
+export const McpAlertWrittenSchema = {
+  properties: {
+    saved: {
+      type: 'boolean',
+      title: 'Saved',
+    },
+    deleted: {
+      type: 'boolean',
+      title: 'Deleted',
+      default: false,
+    },
+    alert: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/McpAlert',
+        },
+        {
+          type: 'null',
+        },
+      ],
+    },
+    preview: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/McpAlertPreview',
+        },
+        {
+          type: 'null',
+        },
+      ],
+    },
+  },
+  type: 'object',
+  required: ['saved'],
+  title: 'McpAlertWritten',
+} as const;
+
+export const McpAlertsSchema = {
+  properties: {
+    alerts: {
+      items: {
+        $ref: '#/components/schemas/McpAlert',
+      },
+      type: 'array',
+      title: 'Alerts',
+    },
+    muted_issues: {
+      items: {
+        $ref: '#/components/schemas/McpMutedIssue',
+      },
+      type: 'array',
+      title: 'Muted Issues',
+    },
+  },
+  type: 'object',
+  required: ['alerts', 'muted_issues'],
+  title: 'McpAlerts',
+} as const;
+
 export const McpAnswerClarificationsSchema = {
   properties: {
     answers: {
@@ -6731,6 +7020,96 @@ export const McpAnswer_McpAgentPage_Schema = {
   type: 'object',
   required: ['data', 'guide'],
   title: 'McpAnswer[McpAgentPage]',
+} as const;
+
+export const McpAnswer_McpAlertWritten_Schema = {
+  properties: {
+    data: {
+      $ref: '#/components/schemas/McpAlertWritten',
+      description: 'The facts: the result of the call',
+    },
+    rules: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Rules',
+      description: 'The rules that apply to what was returned, one sentence each',
+    },
+    next_steps: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Next Steps',
+      description: 'Steps the assistant can take next, in order, naming the tool',
+    },
+    guide: {
+      type: 'string',
+      title: 'Guide',
+      description: 'The guide for this part of Connexity',
+    },
+    next_cursor: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Next Cursor',
+      description: 'On lists: pass as `cursor` for the next page; empty on the last',
+    },
+  },
+  type: 'object',
+  required: ['data', 'guide'],
+  title: 'McpAnswer[McpAlertWritten]',
+} as const;
+
+export const McpAnswer_McpAlerts_Schema = {
+  properties: {
+    data: {
+      $ref: '#/components/schemas/McpAlerts',
+      description: 'The facts: the result of the call',
+    },
+    rules: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Rules',
+      description: 'The rules that apply to what was returned, one sentence each',
+    },
+    next_steps: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Next Steps',
+      description: 'Steps the assistant can take next, in order, naming the tool',
+    },
+    guide: {
+      type: 'string',
+      title: 'Guide',
+      description: 'The guide for this part of Connexity',
+    },
+    next_cursor: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Next Cursor',
+      description: 'On lists: pass as `cursor` for the next page; empty on the last',
+    },
+  },
+  type: 'object',
+  required: ['data', 'guide'],
+  title: 'McpAnswer[McpAlerts]',
 } as const;
 
 export const McpAnswer_McpCalls_Schema = {
@@ -9012,6 +9391,25 @@ export const McpIssueSchema = {
       ],
       description: 'With `not_counted`: one page of that group, newest first',
     },
+    muted: {
+      type: 'boolean',
+      title: 'Muted',
+      description: 'Muted: no alert sends about it; it still counts',
+      default: false,
+    },
+    muted_until: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'date-time',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Muted Until',
+      description: 'When the mute ends; empty while muted means until unmuted',
+    },
   },
   type: 'object',
   required: [
@@ -9398,6 +9796,66 @@ export const McpMarkFixedSchema = {
   type: 'object',
   required: ['version'],
   title: 'McpMarkFixed',
+} as const;
+
+export const McpMuteIssueSchema = {
+  properties: {
+    duration: {
+      type: 'string',
+      enum: ['day', 'week', 'until_unmuted', 'unmute'],
+      title: 'Duration',
+    },
+    approved: {
+      type: 'boolean',
+      title: 'Approved',
+      default: false,
+    },
+    reason: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 2000,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Reason',
+    },
+  },
+  type: 'object',
+  required: ['duration'],
+  title: 'McpMuteIssue',
+} as const;
+
+export const McpMutedIssueSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Id',
+    },
+    title: {
+      type: 'string',
+      title: 'Title',
+    },
+    until: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'date-time',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Until',
+      description: 'Empty: until unmuted',
+    },
+  },
+  type: 'object',
+  required: ['id', 'title', 'until'],
+  title: 'McpMutedIssue',
 } as const;
 
 export const McpNextTaskSchema = {
@@ -10694,6 +11152,245 @@ export const McpWorkspaceDeletionSchema = {
   ],
   title: 'McpWorkspaceDeletion',
   description: 'What deleting a workspace would remove. Nothing is deleted by reading it.',
+} as const;
+
+export const McpWouldSendSchema = {
+  properties: {
+    event: {
+      type: 'string',
+      title: 'Event',
+    },
+    issue_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Issue Id',
+    },
+    issue: {
+      type: 'string',
+      title: 'Issue',
+      description: "The issue's title",
+    },
+    at: {
+      type: 'string',
+      format: 'date-time',
+      title: 'At',
+    },
+    why: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Why',
+    },
+  },
+  type: 'object',
+  required: ['event', 'issue_id', 'issue', 'at'],
+  title: 'McpWouldSend',
+} as const;
+
+export const McpWriteAlertSchema = {
+  properties: {
+    alert_id: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Alert Id',
+    },
+    when: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+            enum: ['new', 'reopened', 'spiking'],
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'When',
+    },
+    spike_calls: {
+      anyOf: [
+        {
+          type: 'integer',
+          maximum: 10000,
+          minimum: 1,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Spike Calls',
+    },
+    spike_share: {
+      anyOf: [
+        {
+          type: 'integer',
+          maximum: 100,
+          minimum: 1,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Spike Share',
+    },
+    no_spike_share: {
+      type: 'boolean',
+      title: 'No Spike Share',
+      default: false,
+    },
+    spike_hours: {
+      anyOf: [
+        {
+          type: 'integer',
+          maximum: 168,
+          minimum: 1,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Spike Hours',
+    },
+    how_often: {
+      anyOf: [
+        {
+          type: 'string',
+          enum: ['hour', 'day', 'week'],
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'How Often',
+    },
+    severities: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+            enum: ['critical', 'warning'],
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Severities',
+    },
+    agent_ids: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+            format: 'uuid',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Agent Ids',
+    },
+    kinds: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Kinds',
+    },
+    issue_ids: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+            format: 'uuid',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Issue Ids',
+    },
+    where: {
+      anyOf: [
+        {
+          items: {
+            $ref: '#/components/schemas/McpAlertWhereIn',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Where',
+    },
+    enabled: {
+      anyOf: [
+        {
+          type: 'boolean',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Enabled',
+    },
+    delete: {
+      type: 'boolean',
+      title: 'Delete',
+      default: false,
+    },
+    save: {
+      type: 'boolean',
+      title: 'Save',
+      default: true,
+    },
+    approved: {
+      type: 'boolean',
+      title: 'Approved',
+      default: false,
+    },
+    reason: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 2000,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Reason',
+    },
+  },
+  type: 'object',
+  title: 'McpWriteAlert',
 } as const;
 
 export const McpWriteScenarioSetSchema = {

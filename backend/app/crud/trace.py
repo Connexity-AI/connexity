@@ -149,8 +149,13 @@ def store_trace(
     company_id: uuid.UUID,
     integration_id: uuid.UUID | None = None,
     raw: dict[str, object] | None = None,
+    live: bool = False,
 ) -> StoredTrace:
     """Store ``trace`` for an agent, replacing any trace already stored for that call.
+
+    ``live``: the call arrived as it happened (the webhook, the ingest API, the
+    scheduled pull). Only a call stored for the first time takes it, so a call a first
+    scan read back stays not live when a webhook repeats it.
 
     A call is identified by ``(external_id, agent_id)``. Storing the same call again
     replaces its events and components, so re-running a corrected mapping is safe.
@@ -174,6 +179,7 @@ def store_trace(
             provider_agent_id=_agent_ref(trace),
             started_at=_to_naive_utc(trace.started_at),
             source=trace.source,
+            arrived_live=live,
         )
         .on_conflict_do_nothing(index_elements=["external_id", "agent_id"])
         .returning(_CALL_TABLE.c.id)

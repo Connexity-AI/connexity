@@ -21,6 +21,7 @@ GUIDES = {
     "scenarios": "Writing and running scenarios",
     "people": "People in the agency",
     "destinations": "Where alerts are sent: Slack",
+    "alerts": "Alerts: which issue events reach which channels",
     "usage": "Usage and list prices",
     "feedback": "Reporting a problem in Connexity",
 }

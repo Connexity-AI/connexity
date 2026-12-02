@@ -2190,3 +2190,79 @@ async def test_send_test_message_posts_the_connection_and_channel() -> None:
     )
 
     assert result.data.sent_by == "Alex Morgan"
+
+
+@pytest.mark.asyncio
+async def test_write_alert_sends_only_the_inputs_given() -> None:
+    from connexity_mcp_server.tools import write_alert
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert request.url.path == f"/api/v1/mcp/workspaces/{WORKSPACE_ID}/alerts"
+        assert json.loads(request.content) == {
+            "when": ["new"],
+            "severities": [],
+            "save": False,
+        }
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "saved": False,
+                    "deleted": False,
+                    "alert": None,
+                    "preview": {
+                        "sentence": "In the last 30 days this alert would have sent 3 "
+                        "messages about 2 issues.",
+                        "messages": 3,
+                        "issues": 2,
+                        "by_event": {"new": 2},
+                        "examples": ["Tool call failed"],
+                    },
+                },
+                "next_cursor": None,
+                **ANSWER,
+            },
+        )
+
+    result = await _call(
+        handler,
+        lambda client: write_alert(
+            client,
+            workspace_id=WORKSPACE_ID,
+            when=["new"],
+            severities=[],
+            agent_ids=None,
+            save=False,
+        ),
+    )
+
+    assert result.data.preview is not None
+    assert result.data.preview.messages == 3
+
+
+@pytest.mark.asyncio
+async def test_mute_issue_posts_the_duration_and_approval() -> None:
+    from connexity_mcp_server.tools import mute_issue
+
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(404, json={"detail": {"error": "stop here"}})
+
+    with pytest.raises(Exception):
+        await _call(
+            handler,
+            lambda client: mute_issue(
+                client,
+                workspace_id=WORKSPACE_ID,
+                issue_id="i1",
+                duration="week",
+                approved=True,
+            ),
+        )
+
+    assert seen["path"] == f"/api/v1/mcp/workspaces/{WORKSPACE_ID}/issues/i1/mute"
+    assert seen["body"] == {"duration": "week", "approved": True}

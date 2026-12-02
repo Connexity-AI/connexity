@@ -28,6 +28,13 @@ from app.models.agency import (  # noqa: F401
     InviteSignIn,
     InviteSignUp,
 )
+from app.models.alert import (  # noqa: F401
+    Alert,
+    AlertDestination,
+    AlertSpikeState,
+    Destination,
+    IssueEvent,
+)
 from app.models.agent import (  # noqa: F401
     Agent,
     AgentBase,

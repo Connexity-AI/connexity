@@ -34,6 +34,8 @@ when owning it as a platform clearly makes sense.
 - Changing a check's setting (off, flags, fails the call).
 - Clarification answers the assistant prepared: it confirms them with the person in a
   batch ("I can answer 75 confidently; I need your help with the other 7").
+- An alert change that sends less (narrowing, turning off, deleting), and muting an
+  issue ([`alerts.md`](./alerts.md)).
 
 The assistant may propose each of these; the proposal appears for a person to confirm.
 Every one is a decision record.

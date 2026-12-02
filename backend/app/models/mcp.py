@@ -57,6 +57,7 @@ GUIDE_WORKSPACES = "connexity://guides/workspaces"
 GUIDE_READINESS = "connexity://guides/readiness"
 GUIDE_CONNECT = "connexity://guides/connect"
 GUIDE_DESTINATIONS = "connexity://guides/destinations"
+GUIDE_ALERTS = "connexity://guides/alerts"
 GUIDE_CATEGORIES = "connexity://guides/categories"
 GUIDE_ISSUES = "connexity://guides/issues"
 GUIDE_SPEC = "connexity://guides/spec"
@@ -671,6 +672,13 @@ class McpIssue(IssuePagePublic):
         default=None,
         description="With `not_counted`: one page of that group, newest first",
     )
+    muted: bool = Field(
+        default=False, description="Muted: no alert sends about it; it still counts"
+    )
+    muted_until: datetime | None = Field(
+        default=None,
+        description="When the mute ends; empty while muted means until unmuted",
+    )
 
 
 class McpMarkFixed(BaseModel):
@@ -1013,3 +1021,118 @@ class McpInvited(BaseModel):
 class McpRemoved(BaseModel):
     removed: Literal["person", "invite"]
     who: str
+
+
+# --- Alerts (plans/2026-12-02-alerts.md) ---------------------------------------
+
+
+class McpAlertWhereIn(BaseModel):
+    connection_id: uuid.UUID = Field(
+        description="A destination's `id` from `list_destinations`"
+    )
+    channel_id: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)
+    ] = Field(description="A channel's `id` from `list_destinations`")
+
+
+class McpWriteAlert(BaseModel):
+    alert_id: uuid.UUID | None = None
+    when: list[Literal["new", "reopened", "spiking"]] | None = None
+    spike_calls: int | None = Field(default=None, ge=1, le=10000)
+    spike_share: int | None = Field(default=None, ge=1, le=100)
+    no_spike_share: bool = False
+    spike_hours: int | None = Field(default=None, ge=1, le=168)
+    how_often: Literal["hour", "day", "week"] | None = None
+    severities: list[Literal["critical", "warning"]] | None = None
+    agent_ids: list[uuid.UUID] | None = None
+    kinds: list[str] | None = None
+    issue_ids: list[uuid.UUID] | None = None
+    where: list[McpAlertWhereIn] | None = None
+    enabled: bool | None = None
+    delete: bool = False
+    save: bool = True
+    approved: bool = False
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+class McpAlertWhere(BaseModel):
+    connection_id: uuid.UUID
+    connection_name: str
+    channel_id: str
+    channel_name: str
+    connection_state: str = Field(
+        description="connected, needs_reconnecting or disconnected"
+    )
+
+
+class McpAlertSpike(BaseModel):
+    calls: int
+    share: int | None = Field(
+        description="Percent of the agent's calls; empty: none needed"
+    )
+    hours: int
+    how_often: str = Field(description="At most once per issue per hour, day or week")
+
+
+class McpWouldSend(BaseModel):
+    event: str
+    issue_id: uuid.UUID
+    issue: str = Field(description="The issue's title")
+    at: datetime
+    why: str | None = None
+
+
+class McpAlertPreview(BaseModel):
+    sentence: str
+    messages: int
+    issues: int
+    by_event: dict[str, int]
+    examples: list[str] = Field(
+        description="Up to five issues it would have sent about"
+    )
+
+
+class McpAlert(BaseModel):
+    id: uuid.UUID
+    sentence: str = Field(description="The alert in one sentence, for the person")
+    state: Literal["on", "off", "silent"] = Field(
+        description="silent: every named issue is archived"
+    )
+    when: list[str]
+    spike: McpAlertSpike | None = None
+    severities: list[str]
+    agent_ids: list[uuid.UUID]
+    kinds: list[str]
+    issue_ids: list[uuid.UUID]
+    where: list[McpAlertWhere]
+    would_send: list[McpWouldSend] = Field(
+        description="Live events of the last 7 days this alert takes, newest first. "
+        "Nothing is sent yet"
+    )
+    preview: McpAlertPreview | None = Field(
+        default=None, description="With `alert_id`: the last 30 days replayed"
+    )
+
+
+class McpMutedIssue(BaseModel):
+    id: uuid.UUID
+    title: str
+    until: datetime | None = Field(description="Empty: until unmuted")
+
+
+class McpAlerts(BaseModel):
+    alerts: list[McpAlert]
+    muted_issues: list[McpMutedIssue]
+
+
+class McpAlertWritten(BaseModel):
+    saved: bool
+    deleted: bool = False
+    alert: McpAlert | None = None
+    preview: McpAlertPreview | None = None
+
+
+class McpMuteIssue(BaseModel):
+    duration: Literal["day", "week", "until_unmuted", "unmute"]
+    approved: bool = False
+    reason: str | None = Field(default=None, max_length=2000)

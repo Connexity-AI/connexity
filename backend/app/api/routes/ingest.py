@@ -122,6 +122,7 @@ def ingest_trace(
         agent_id=agent.id,
         company_id=token.company_id,
         integration_id=agent.integration_id,
+        live=True,
         raw=body.raw,
     )
     check_call_safely(session=session, call=stored.call)

@@ -235,6 +235,11 @@ class DecisionKind(StrEnum):
     # Findings of an issue marked as false positives, the mark undone, or a flag the
     # LLM step dismissed brought back (105.17). The subject is the issue's id.
     FINDINGS_COUNTED = "findings_counted"
+    # An issue muted or unmuted for alerts. The subject is the issue's id.
+    ISSUE_MUTED = "issue_muted"
+    # An alert created, changed, turned off or on, or deleted. The subject is the
+    # alert's id; the record has no agent.
+    ALERT = "alert"
 
 
 class CheckOutcome(StrEnum):

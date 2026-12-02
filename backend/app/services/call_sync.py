@@ -43,9 +43,16 @@ def emit(event: str, **fields: Any) -> None:
 
 
 async def store_retell_calls(
-    *, session: Session, agent: Agent, api_key: str, calls: list[RetellCall]
+    *,
+    session: Session,
+    agent: Agent,
+    api_key: str,
+    calls: list[RetellCall],
+    live: bool = False,
 ) -> tuple[int, int]:
     """Convert and store Retell calls, then look for each new call's executions.
+    ``live``: the scheduled pull's calls, as they happen; a first scan's or a sync's
+    are not.
 
     Returns ``(created, failed)``.
     """
@@ -72,6 +79,7 @@ async def store_retell_calls(
             company_id=agent.company_id,
             integration_id=agent.integration_id,
             raw=call.raw,
+            live=live,
         )
         created += stored.created
         check_call_safely(session=session, call=stored.call)

@@ -391,11 +391,9 @@ Proposed, not yet confirmed:
 - A person may later merge two issues, or split one by an attribute such as the kind of
   error.
 
-**Alerts (Decided 2026-11-12).** Connexity sends incident alerts to the team's Slack
-(Slack only to start): an incident opens, grows, comes back after closing, or closes.
-Alerts are also kept in the app, as lines in the incident's timeline, so the assistant
-can pull them through MCP. Active incidents need a person and are the most urgent thing
-in the app; informational alerts never become to-do items.
+**Alerts (Decided 2026-12-01, replacing the incident alerts of 2026-11-12).** Alerts
+stand on issue events (New, Reopened, Spiking), independent of incidents; "incident
+opened" can join later as an event. See [`alerts.md`](./alerts.md).
 
 Open:
 
