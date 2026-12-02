@@ -55,6 +55,7 @@ can read them.
 | `connexity-anthropic-admin-key` | backend `ANTHROPIC_ADMIN_KEY`: an Anthropic Admin API key, read only, for the organisation's cost and usage reports ([`usage.md`](./usage.md)). Set up 2026-11-23. Without it nothing is read and nothing fails |
 | `connexity-notion-feedback-token` | backend `NOTION_FEEDBACK_TOKEN`: a Notion internal integration shared with the "Assistant feedback" database only, so `send_feedback` reports reach it (added 2026-11-19). Without it reports are only stored |
 | `connexity-notion-feedback-database` | backend `NOTION_FEEDBACK_DATABASE_ID`: that database's id. Kept out of the repo, which is public |
+| `connexity-slack-client-secret` | backend `SLACK_CLIENT_SECRET`: the Slack app's client secret, for connecting an agency's Slack (added 2026-12-02). Without it, or without `SLACK_CLIENT_ID`, Slack is shown nowhere |
 
 ### Email
 
@@ -124,8 +125,9 @@ does not appear. The Google OAuth client must list the redirect URI
 `<OAUTH_ISSUER_URL>/api/v1/auth/google/callback`, or set `GOOGLE_REDIRECT_URI` to match.
 
 **Slack** (agency Admins connect it for alerts) needs `SLACK_CLIENT_ID` (a plain
-environment variable) and `SLACK_CLIENT_SECRET` (a secret, for example
+environment variable) and `SLACK_CLIENT_SECRET` (the secret
 `connexity-slack-client-secret`) on the backend; without both, Slack is shown nowhere.
+Both were set on `connexity-backend` on 2026-12-02.
 The Slack app lists one redirect URL, `https://api.connexity.ai/api/v1/slack/callback`
 (`<OAUTH_ISSUER_URL>/api/v1/slack/callback`), has the bot scopes `chat:write`,
 `chat:write.public`, `channels:read` and `groups:read`, public distribution on, and token
