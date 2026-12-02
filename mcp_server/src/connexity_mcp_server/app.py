@@ -33,6 +33,8 @@ from connexity_mcp_server.guides import (
 )
 from connexity_mcp_server.models import (
     InvitePeopleResult,
+    ListDestinationsResult,
+    SendTestMessageResult,
     ListPeopleResult,
     PrepareWorkspaceDeletionResult,
     RemovePersonResult,
@@ -73,6 +75,8 @@ from connexity_mcp_server.models import (
 )
 from connexity_mcp_server.tools import (
     invite_people as _invite_people,
+    list_destinations as _list_destinations,
+    send_test_message as _send_test_message,
     list_people as _list_people,
     prepare_workspace_deletion as _prepare_workspace_deletion,
     remove_person as _remove_person,
@@ -205,6 +209,12 @@ Period = Annotated[
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 CREATES = ToolAnnotations(
     readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+)
+# Reads the workspace's Slack connections and asks Slack for their channels.
+READS_SLACK = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
+# Posts one message to a Slack channel; each call posts again.
+SENDS = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
 )
 # Reads calls from the voice platform into Connexity; repeating it carries on.
 SCANS = ToolAnnotations(
@@ -361,6 +371,39 @@ def build_application(settings: Settings | None = None) -> FastAPI:
             all_workspaces=all_workspaces,
             workspace_ids=workspace_ids,
             can_approve=can_approve,
+        )
+
+    @mcp_server.tool(annotations=READS_SLACK)
+    async def list_destinations(
+        workspace_id: WorkspaceId,
+        connection_id: Annotated[str | None, Field(description="A destination's `id` from this tool's `destinations`, to list that Slack's channels; leave out to list the destinations only.")] = None,
+        cursor: Annotated[str | None, Field(description="The `next_cursor` of the previous answer, for the next page of channels.")] = None,
+    ) -> ListDestinationsResult:
+        """Where this workspace's alerts can be sent: the Slack connections its agency
+        let it use, each with its state, and with `connection_id` that Slack's
+        channels a page at a time. With none, it gives the link where an Admin
+        connects Slack; you cannot connect Slack yourself."""
+        return await _list_destinations(
+            client=backend_client,
+            workspace_id=workspace_id,
+            connection_id=connection_id,
+            cursor=cursor,
+        )
+
+    @mcp_server.tool(annotations=SENDS)
+    async def send_test_message(
+        workspace_id: WorkspaceId,
+        connection_id: Annotated[str, Field(description="The destination's `id` from `list_destinations`.")],
+        channel_id: Annotated[str, Field(description="The channel's `id` from `list_destinations` with this `connection_id`.")],
+    ) -> SendTestMessageResult:
+        """Post a short message marked as a test from Connexity, naming your person,
+        to one Slack channel. It carries no call content. Only when the person asks
+        for a test."""
+        return await _send_test_message(
+            client=backend_client,
+            workspace_id=workspace_id,
+            connection_id=connection_id,
+            channel_id=channel_id,
         )
 
     @mcp_server.tool(annotations=REMOVES)

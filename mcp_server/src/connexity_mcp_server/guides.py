@@ -20,6 +20,7 @@ GUIDES = {
     "spec": "Writing an agent's spec",
     "scenarios": "Writing and running scenarios",
     "people": "People in the agency",
+    "destinations": "Where alerts are sent: Slack",
     "usage": "Usage and list prices",
     "feedback": "Reporting a problem in Connexity",
 }

@@ -8,6 +8,7 @@ import {
   Hand,
   Pencil,
   Phone,
+  Send,
   Plug,
   SquareTerminal,
   Terminal,
@@ -28,6 +29,7 @@ const EFFECT_ICON = {
   writes: Pencil,
   reads_platform: Plug,
   talks_to_agent: Phone,
+  sends: Send,
 } as const;
 
 const Card: FC<{ className?: string; children: ReactNode }> = ({ className, children }) => (

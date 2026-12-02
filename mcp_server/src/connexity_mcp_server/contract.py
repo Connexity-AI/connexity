@@ -18,7 +18,7 @@ from mcp.types import ToolAnnotations
 
 from connexity_mcp_server.guides import GUIDE_URI_PREFIX
 
-Effect = Literal["reads", "writes", "reads_platform", "talks_to_agent"]
+Effect = Literal["reads", "writes", "reads_platform", "talks_to_agent", "sends"]
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,12 @@ GROUPS = (
         "Write scenarios and run them as simulated calls against your agent.",
     ),
     Group(
+        "destinations",
+        "Slack",
+        "See the Slack channels this workspace may send to, and send a test. An Admin "
+        "connects Slack on the web.",
+    ),
+    Group(
         "people",
         "People",
         "See who is in your agency and what each person reaches; invite, change and "
@@ -83,6 +89,10 @@ class ToolEntry:
     needs_yes: bool = False
     # The assistant calls it only when the person asks for it.
     only_when_asked: bool = False
+    # What it does when its annotations cannot tell: both a simulated call and a Slack
+    # message reach outside Connexity and are not idempotent. Only for tools that
+    # reach outside (`openWorldHint`); a test checks it.
+    effect: Effect | None = None
 
 
 TOOLS: dict[str, ToolEntry] = {
@@ -279,6 +289,22 @@ TOOLS: dict[str, ToolEntry] = {
         "A tested version's results, rule by rule, and each run's simulated calls.",
         "scenarios",
     ),
+    # Slack
+    "list_destinations": ToolEntry(
+        "destinations",
+        "Lists the Slack connections this workspace may send alerts to, and their "
+        "channels. It cannot connect Slack: it gives the link where an Admin does.",
+        "destinations",
+        effect="reads_platform",
+    ),
+    "send_test_message": ToolEntry(
+        "destinations",
+        "Sends a message marked as a test to one Slack channel, naming you. No call "
+        "content.",
+        "destinations",
+        only_when_asked=True,
+        effect="sends",
+    ),
     # Feedback
     "list_people": ToolEntry(
         "people",
@@ -326,10 +352,18 @@ TOOLS: dict[str, ToolEntry] = {
 }
 
 
-def effect_of(annotations: ToolAnnotations | None) -> Effect:
+def effect_of(
+    annotations: ToolAnnotations | None, entry: ToolEntry | None = None
+) -> Effect:
     """What a tool may do, read from its annotations so it cannot disagree with them:
     read only; reaches out (`openWorldHint`) to run the agent (not idempotent) or to
-    read the platform; or writes inside Connexity."""
+    read the platform; or writes inside Connexity. A tool that reaches outside may
+    name what it does in its entry (`ToolEntry.effect`)."""
+    if entry is not None and entry.effect is not None:
+        if annotations is None or not annotations.openWorldHint:
+            msg = "only a tool that reaches outside Connexity names its effect"
+            raise ValueError(msg)
+        return entry.effect
     if annotations is None:
         return "writes"
     if annotations.readOnlyHint:

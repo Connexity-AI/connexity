@@ -8,7 +8,7 @@ import { z } from 'zod';
  * required; everything else falls back (`.catch`), and extra fields are ignored. A
  * manifest field added or removed must never take the page down. */
 
-const EFFECTS = ['reads', 'writes', 'reads_platform', 'talks_to_agent'] as const;
+const EFFECTS = ['reads', 'writes', 'reads_platform', 'talks_to_agent', 'sends'] as const;
 
 const inputSchema = z.object({
   name: z.string(),

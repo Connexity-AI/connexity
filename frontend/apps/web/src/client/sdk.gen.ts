@@ -288,6 +288,9 @@ import type {
   McpListClarificationsData,
   McpListClarificationsErrors,
   McpListClarificationsResponses,
+  McpListDestinationsData,
+  McpListDestinationsErrors,
+  McpListDestinationsResponses,
   McpListIssuesData,
   McpListIssuesErrors,
   McpListIssuesResponses,
@@ -333,6 +336,9 @@ import type {
   McpSendFeedbackData,
   McpSendFeedbackErrors,
   McpSendFeedbackResponses,
+  McpSendTestMessageData,
+  McpSendTestMessageErrors,
+  McpSendTestMessageResponses,
   McpUnarchiveIssueData,
   McpUnarchiveIssueErrors,
   McpUnarchiveIssueResponses,
@@ -380,6 +386,26 @@ import type {
   ReadinessReadReadinessData,
   ReadinessReadReadinessErrors,
   ReadinessReadReadinessResponses,
+  SlackAllowWorkspaceData,
+  SlackAllowWorkspaceErrors,
+  SlackAllowWorkspaceResponses,
+  SlackCallbackData,
+  SlackCallbackErrors,
+  SlackDisconnectData,
+  SlackDisconnectErrors,
+  SlackDisconnectResponses,
+  SlackReadChannelsData,
+  SlackReadChannelsErrors,
+  SlackReadChannelsResponses,
+  SlackReadSlackData,
+  SlackReadSlackErrors,
+  SlackReadSlackResponses,
+  SlackSendTestData,
+  SlackSendTestErrors,
+  SlackSendTestResponses,
+  SlackStartConnectData,
+  SlackStartConnectErrors,
+  SlackStartConnectResponses,
   SpecGetAgentSpecData,
   SpecGetAgentSpecErrors,
   SpecGetAgentSpecResponses,
@@ -1398,6 +1424,192 @@ export class BillingService {
         'Content-Type': 'application/json',
         ...options.headers,
       },
+    });
+  }
+}
+
+export class SlackService {
+  /**
+   * Read Slack
+   *
+   * The agency's Slack connections and which workspaces may use each.
+   */
+  public static readSlack<ThrowOnError extends boolean = false>(
+    options: Options<SlackReadSlackData, ThrowOnError>
+  ) {
+    return (options.client ?? client).get<
+      SlackReadSlackResponses,
+      SlackReadSlackErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/agencies/{agency_id}/slack',
+      ...options,
+    });
+  }
+
+  /**
+   * Start Connect
+   *
+   * Slack's page where the Admin allows Connexity, with a one-time state.
+   */
+  public static startConnect<ThrowOnError extends boolean = false>(
+    options: Options<SlackStartConnectData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      SlackStartConnectResponses,
+      SlackStartConnectErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/agencies/{agency_id}/slack/connect',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Allow Workspace
+   *
+   * Let a workspace of the agency use this Slack, or stop it.
+   */
+  public static allowWorkspace<ThrowOnError extends boolean = false>(
+    options: Options<SlackAllowWorkspaceData, ThrowOnError>
+  ) {
+    return (options.client ?? client).put<
+      SlackAllowWorkspaceResponses,
+      SlackAllowWorkspaceErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/agencies/{agency_id}/slack/{connection_id}/workspaces/{workspace_id}',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Read Channels
+   *
+   * The channels Connexity may post to, for the test's picker.
+   */
+  public static readChannels<ThrowOnError extends boolean = false>(
+    options: Options<SlackReadChannelsData, ThrowOnError>
+  ) {
+    return (options.client ?? client).get<
+      SlackReadChannelsResponses,
+      SlackReadChannelsErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/agencies/{agency_id}/slack/{connection_id}/channels',
+      ...options,
+    });
+  }
+
+  /**
+   * Send Test
+   *
+   * Post a message marked as a test to one channel.
+   */
+  public static sendTest<ThrowOnError extends boolean = false>(
+    options: Options<SlackSendTestData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      SlackSendTestResponses,
+      SlackSendTestErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/agencies/{agency_id}/slack/{connection_id}/test',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Disconnect
+   *
+   * Revoke the token at Slack and disconnect. Disconnecting succeeds even when
+   * Slack does not answer; the token is erased either way.
+   */
+  public static disconnect<ThrowOnError extends boolean = false>(
+    options: Options<SlackDisconnectData, ThrowOnError>
+  ) {
+    return (options.client ?? client).delete<
+      SlackDisconnectResponses,
+      SlackDisconnectErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/agencies/{agency_id}/slack/{connection_id}',
+      ...options,
+    });
+  }
+
+  /**
+   * Callback
+   *
+   * Where Slack sends the Admin back. The state, not a session, says who and which
+   * agency: it was given to that Admin only and works once.
+   */
+  public static callback<ThrowOnError extends boolean = false>(
+    options?: Options<SlackCallbackData, ThrowOnError>
+  ) {
+    return (options?.client ?? client).get<unknown, SlackCallbackErrors, ThrowOnError>({
+      url: '/api/v1/slack/callback',
+      ...options,
     });
   }
 }
@@ -2457,6 +2669,44 @@ export class McpService {
     >({
       security: [{ scheme: 'bearer', type: 'http' }],
       url: '/api/v1/mcp/workspaces/{workspace_id}/connections',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * List Destinations
+   */
+  public static listDestinations<ThrowOnError extends boolean = false>(
+    options: Options<McpListDestinationsData, ThrowOnError>
+  ) {
+    return (options.client ?? client).get<
+      McpListDestinationsResponses,
+      McpListDestinationsErrors,
+      ThrowOnError
+    >({
+      security: [{ scheme: 'bearer', type: 'http' }],
+      url: '/api/v1/mcp/workspaces/{workspace_id}/destinations',
+      ...options,
+    });
+  }
+
+  /**
+   * Send Test Message
+   */
+  public static sendTestMessage<ThrowOnError extends boolean = false>(
+    options: Options<McpSendTestMessageData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      McpSendTestMessageResponses,
+      McpSendTestMessageErrors,
+      ThrowOnError
+    >({
+      security: [{ scheme: 'bearer', type: 'http' }],
+      url: '/api/v1/mcp/workspaces/{workspace_id}/destinations/test',
       ...options,
       headers: {
         'Content-Type': 'application/json',

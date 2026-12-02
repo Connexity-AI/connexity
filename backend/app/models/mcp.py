@@ -56,6 +56,7 @@ GUIDE_GETTING_STARTED = "connexity://guides/getting-started"
 GUIDE_WORKSPACES = "connexity://guides/workspaces"
 GUIDE_READINESS = "connexity://guides/readiness"
 GUIDE_CONNECT = "connexity://guides/connect"
+GUIDE_DESTINATIONS = "connexity://guides/destinations"
 GUIDE_CATEGORIES = "connexity://guides/categories"
 GUIDE_ISSUES = "connexity://guides/issues"
 GUIDE_SPEC = "connexity://guides/spec"
@@ -187,6 +188,53 @@ class McpConnection(BaseModel):
     connected_by: str | None = Field(
         default=None, description="The person, and the assistant, who connected it"
     )
+
+
+class McpDestination(BaseModel):
+    id: uuid.UUID = Field(description="Pass as `connection_id`")
+    kind: Literal["slack"] = Field(description="Where it sends: only Slack for now")
+    name: str = Field(description="The Slack workspace's name")
+    state: Literal["connected", "needs_reconnecting"]
+    state_reason: str | None = Field(
+        default=None, description="Why it needs reconnecting, for the person"
+    )
+
+
+class McpDestinationChannel(BaseModel):
+    id: str = Field(description="Pass as `channel_id`")
+    name: str = Field(description="The channel's name, without #")
+    private: bool
+
+
+class McpDestinations(BaseModel):
+    destinations: list[McpDestination] = Field(
+        description="The Slack connections this workspace may use"
+    )
+    channels: list[McpDestinationChannel] | None = Field(
+        default=None,
+        description="With `connection_id`: a page of its channels, sorted by name",
+    )
+    connect_url: str = Field(
+        description="Agency settings › Slack, where an Admin connects Slack and "
+        "chooses the workspaces that use it"
+    )
+    you_are_admin: bool = Field(
+        description="Whether your person is an Admin of the workspace's agency"
+    )
+
+
+class McpSendTestMessage(BaseModel):
+    connection_id: uuid.UUID
+    channel_id: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)
+    ]
+
+
+class McpTestMessageSent(BaseModel):
+    connection_id: uuid.UUID
+    channel_id: str
+    sent_by: str = Field(description="The person named in the message as its sender")
+    sent_at: datetime
 
 
 class McpAgentToAdd(BaseModel):

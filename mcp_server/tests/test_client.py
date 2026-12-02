@@ -2107,3 +2107,86 @@ async def test_remove_person_deletes_by_id() -> None:
     )
 
     assert result.data.removed == "person"
+
+
+@pytest.mark.asyncio
+async def test_list_destinations_passes_the_connection_and_cursor() -> None:
+    from connexity_mcp_server.tools import list_destinations
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert (
+            request.url.path == f"/api/v1/mcp/workspaces/{WORKSPACE_ID}/destinations"
+        )
+        assert request.url.params["connection_id"] == "c1"
+        assert request.url.params["cursor"] == "page-2"
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "destinations": [
+                        {
+                            "id": "c1",
+                            "kind": "slack",
+                            "name": "Northwind Agency",
+                            "state": "connected",
+                            "state_reason": None,
+                        }
+                    ],
+                    "channels": [{"id": "C1", "name": "voice-alerts", "private": False}],
+                    "connect_url": "https://app.example.com/agency/?section=slack",
+                    "you_are_admin": True,
+                },
+                "next_cursor": None,
+                **ANSWER,
+            },
+        )
+
+    result = await _call(
+        handler,
+        lambda client: list_destinations(
+            client, workspace_id=WORKSPACE_ID, connection_id="c1", cursor="page-2"
+        ),
+    )
+
+    assert result.data.destinations[0].name == "Northwind Agency"
+    assert result.data.channels is not None
+    assert result.data.channels[0].name == "voice-alerts"
+
+
+@pytest.mark.asyncio
+async def test_send_test_message_posts_the_connection_and_channel() -> None:
+    from connexity_mcp_server.tools import send_test_message
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert (
+            request.url.path
+            == f"/api/v1/mcp/workspaces/{WORKSPACE_ID}/destinations/test"
+        )
+        assert json.loads(request.content) == {
+            "connection_id": "c1",
+            "channel_id": "C1",
+        }
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "connection_id": "c1",
+                    "channel_id": "C1",
+                    "sent_by": "Alex Morgan",
+                    "sent_at": "2026-12-02T12:00:00Z",
+                },
+                "next_cursor": None,
+                **ANSWER,
+            },
+        )
+
+    result = await _call(
+        handler,
+        lambda client: send_test_message(
+            client, workspace_id=WORKSPACE_ID, connection_id="c1", channel_id="C1"
+        ),
+    )
+
+    assert result.data.sent_by == "Alex Morgan"

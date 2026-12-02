@@ -95,7 +95,7 @@ export class UrlGenerator {
     return '/account/' as Route;
   }
 
-  static agency(section?: 'workspaces' | 'billing') {
+  static agency(section?: 'workspaces' | 'billing' | 'slack') {
     return (section ? `/agency/?section=${section}` : '/agency/') as Route;
   }
 

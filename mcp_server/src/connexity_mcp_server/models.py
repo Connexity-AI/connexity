@@ -2017,3 +2017,46 @@ ListPeopleResult = Answer[People]
 InvitePeopleResult = Answer[Invited]
 UpdatePersonResult = Answer[Person]
 RemovePersonResult = Answer[Removed]
+
+
+class Destination(BaseModel):
+    id: str = Field(description="Pass as `connection_id`")
+    kind: str = Field(description="Where it sends: slack")
+    name: str = Field(description="The Slack workspace's name")
+    state: str = Field(description="connected or needs_reconnecting")
+    state_reason: str | None = Field(
+        default=None, description="Why it needs reconnecting, for the person"
+    )
+
+
+class DestinationChannel(BaseModel):
+    id: str = Field(description="Pass as `channel_id`")
+    name: str = Field(description="The channel's name, without #")
+    private: bool
+
+
+class Destinations(BaseModel):
+    destinations: list[Destination] = Field(
+        description="The Slack connections this workspace may use"
+    )
+    channels: list[DestinationChannel] | None = Field(
+        default=None,
+        description="With `connection_id`: a page of its channels, sorted by name",
+    )
+    connect_url: str = Field(
+        description="Where an Admin connects Slack and chooses the workspaces"
+    )
+    you_are_admin: bool
+
+
+ListDestinationsResult = Answer[Destinations]
+
+
+class TestMessageSent(BaseModel):
+    connection_id: str
+    channel_id: str
+    sent_by: str = Field(description="The person named in the message as its sender")
+    sent_at: datetime
+
+
+SendTestMessageResult = Answer[TestMessageSent]

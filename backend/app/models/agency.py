@@ -256,6 +256,11 @@ class AgencyDetail(AgencyPublic):
         description="Whether paying is set up on this deployment; without it there "
         "is no Billing section",
     )
+    slack: bool = Field(
+        default=False,
+        description="Whether Slack is set up on this deployment; without it there is "
+        "no Slack section",
+    )
 
 
 class AgencyInviteCreate(SQLModel):

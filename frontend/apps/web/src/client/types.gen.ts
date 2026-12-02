@@ -48,6 +48,12 @@ export type AgencyDetail = {
    * Whether paying is set up on this deployment; without it there is no Billing section
    */
   billing?: boolean;
+  /**
+   * Slack
+   *
+   * Whether Slack is set up on this deployment; without it there is no Slack section
+   */
+  slack?: boolean;
 };
 
 /**
@@ -4720,6 +4726,40 @@ export type McpAnswerMcpConnection = {
 };
 
 /**
+ * McpAnswer[McpDestinations]
+ */
+export type McpAnswerMcpDestinations = {
+  /**
+   * The facts: the result of the call
+   */
+  data: McpDestinations;
+  /**
+   * Rules
+   *
+   * The rules that apply to what was returned, one sentence each
+   */
+  rules?: Array<string>;
+  /**
+   * Next Steps
+   *
+   * Steps the assistant can take next, in order, naming the tool
+   */
+  next_steps?: Array<string>;
+  /**
+   * Guide
+   *
+   * The guide for this part of Connexity
+   */
+  guide: string;
+  /**
+   * Next Cursor
+   *
+   * On lists: pass as `cursor` for the next page; empty on the last
+   */
+  next_cursor?: string | null;
+};
+
+/**
  * McpAnswer[McpFeedbackSent]
  */
 export type McpAnswerMcpFeedbackSent = {
@@ -5101,6 +5141,40 @@ export type McpAnswerMcpTaskList = {
    * The facts: the result of the call
    */
   data: McpTaskList;
+  /**
+   * Rules
+   *
+   * The rules that apply to what was returned, one sentence each
+   */
+  rules?: Array<string>;
+  /**
+   * Next Steps
+   *
+   * Steps the assistant can take next, in order, naming the tool
+   */
+  next_steps?: Array<string>;
+  /**
+   * Guide
+   *
+   * The guide for this part of Connexity
+   */
+  guide: string;
+  /**
+   * Next Cursor
+   *
+   * On lists: pass as `cursor` for the next page; empty on the last
+   */
+  next_cursor?: string | null;
+};
+
+/**
+ * McpAnswer[McpTestMessageSent]
+ */
+export type McpAnswerMcpTestMessageSent = {
+  /**
+   * The facts: the result of the call
+   */
+  data: McpTestMessageSent;
   /**
    * Rules
    *
@@ -5842,6 +5916,92 @@ export type McpConnection = {
    * The person, and the assistant, who connected it
    */
   connected_by?: string | null;
+};
+
+/**
+ * McpDestination
+ */
+export type McpDestination = {
+  /**
+   * Id
+   *
+   * Pass as `connection_id`
+   */
+  id: string;
+  /**
+   * Kind
+   *
+   * Where it sends: only Slack for now
+   */
+  kind: 'slack';
+  /**
+   * Name
+   *
+   * The Slack workspace's name
+   */
+  name: string;
+  /**
+   * State
+   */
+  state: 'connected' | 'needs_reconnecting';
+  /**
+   * State Reason
+   *
+   * Why it needs reconnecting, for the person
+   */
+  state_reason?: string | null;
+};
+
+/**
+ * McpDestinationChannel
+ */
+export type McpDestinationChannel = {
+  /**
+   * Id
+   *
+   * Pass as `channel_id`
+   */
+  id: string;
+  /**
+   * Name
+   *
+   * The channel's name, without #
+   */
+  name: string;
+  /**
+   * Private
+   */
+  private: boolean;
+};
+
+/**
+ * McpDestinations
+ */
+export type McpDestinations = {
+  /**
+   * Destinations
+   *
+   * The Slack connections this workspace may use
+   */
+  destinations: Array<McpDestination>;
+  /**
+   * Channels
+   *
+   * With `connection_id`: a page of its channels, sorted by name
+   */
+  channels?: Array<McpDestinationChannel> | null;
+  /**
+   * Connect Url
+   *
+   * Agency settings › Slack, where an Admin connects Slack and chooses the workspaces that use it
+   */
+  connect_url: string;
+  /**
+   * You Are Admin
+   *
+   * Whether your person is an Admin of the workspace's agency
+   */
+  you_are_admin: boolean;
 };
 
 /**
@@ -6842,6 +7002,20 @@ export type McpSendFeedback = {
 };
 
 /**
+ * McpSendTestMessage
+ */
+export type McpSendTestMessage = {
+  /**
+   * Connection Id
+   */
+  connection_id: string;
+  /**
+   * Channel Id
+   */
+  channel_id: string;
+};
+
+/**
  * McpSpecRule
  */
 export type McpSpecRule = {
@@ -7062,6 +7236,30 @@ export type McpTaskRef = {
    * Title
    */
   title: string;
+};
+
+/**
+ * McpTestMessageSent
+ */
+export type McpTestMessageSent = {
+  /**
+   * Connection Id
+   */
+  connection_id: string;
+  /**
+   * Channel Id
+   */
+  channel_id: string;
+  /**
+   * Sent By
+   *
+   * The person named in the message as its sender
+   */
+  sent_by: string;
+  /**
+   * Sent At
+   */
+  sent_at: string;
 };
 
 /**
@@ -8770,6 +8968,191 @@ export type SimulatedVerdictPublic = {
    * The timeline entries the verdict rests on
    */
   entry_indexes?: Array<number>;
+};
+
+/**
+ * SlackChannel
+ */
+export type SlackChannel = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   *
+   * The channel's name, without #
+   */
+  name: string;
+  /**
+   * Private
+   */
+  private: boolean;
+};
+
+/**
+ * SlackChannels
+ */
+export type SlackChannels = {
+  /**
+   * Channels
+   *
+   * Sorted by name
+   */
+  channels: Array<SlackChannel>;
+  /**
+   * More
+   *
+   * True when the Slack workspace has more channels than were read
+   */
+  more: boolean;
+  /**
+   * Note
+   *
+   * What a person needs to know about the list
+   */
+  note: string;
+};
+
+/**
+ * SlackConnectRequest
+ */
+export type SlackConnectRequest = {
+  /**
+   * Connection Id
+   *
+   * When reconnecting: the connection, so Slack offers its workspace
+   */
+  connection_id?: string | null;
+};
+
+/**
+ * SlackConnectStart
+ */
+export type SlackConnectStart = {
+  /**
+   * Url
+   *
+   * Slack's page where the Admin allows Connexity
+   */
+  url: string;
+};
+
+/**
+ * SlackConnectionPublic
+ */
+export type SlackConnectionPublic = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   *
+   * The Slack workspace's name
+   */
+  name: string;
+  state: SlackConnectionState;
+  /**
+   * State Reason
+   *
+   * Why it needs reconnecting, as a sentence for the person
+   */
+  state_reason: string | null;
+  /**
+   * Connected By
+   *
+   * The name of who connected it
+   */
+  connected_by: string | null;
+  /**
+   * Connected At
+   */
+  connected_at: string;
+  /**
+   * Workspaces
+   *
+   * Every workspace of the agency, with whether it may use this Slack
+   */
+  workspaces: Array<SlackWorkspaceUse>;
+};
+
+/**
+ * SlackConnectionState
+ */
+export const SlackConnectionState = {
+  CONNECTED: 'connected',
+  NEEDS_RECONNECTING: 'needs_reconnecting',
+  DISCONNECTED: 'disconnected',
+} as const;
+
+/**
+ * SlackConnectionState
+ */
+export type SlackConnectionState = (typeof SlackConnectionState)[keyof typeof SlackConnectionState];
+
+/**
+ * SlackSection
+ */
+export type SlackSection = {
+  /**
+   * Connections
+   */
+  connections: Array<SlackConnectionPublic>;
+};
+
+/**
+ * SlackTestRequest
+ */
+export type SlackTestRequest = {
+  /**
+   * Channel Id
+   */
+  channel_id: string;
+};
+
+/**
+ * SlackTestSent
+ */
+export type SlackTestSent = {
+  /**
+   * Channel Id
+   */
+  channel_id: string;
+  /**
+   * Sent At
+   */
+  sent_at: string;
+};
+
+/**
+ * SlackWorkspaceAllow
+ */
+export type SlackWorkspaceAllow = {
+  /**
+   * Allowed
+   */
+  allowed: boolean;
+};
+
+/**
+ * SlackWorkspaceUse
+ */
+export type SlackWorkspaceUse = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Allowed
+   *
+   * Whether this workspace may use the connection
+   */
+  allowed: boolean;
 };
 
 /**
@@ -13328,6 +13711,406 @@ export type BillingSetAutoTopUpResponses = {
 export type BillingSetAutoTopUpResponse =
   BillingSetAutoTopUpResponses[keyof BillingSetAutoTopUpResponses];
 
+export type SlackReadSlackData = {
+  body?: never;
+  path: {
+    /**
+     * Agency Id
+     */
+    agency_id: string;
+  };
+  query?: never;
+  url: '/api/v1/agencies/{agency_id}/slack';
+};
+
+export type SlackReadSlackErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type SlackReadSlackError = SlackReadSlackErrors[keyof SlackReadSlackErrors];
+
+export type SlackReadSlackResponses = {
+  /**
+   * Successful Response
+   */
+  200: SlackSection;
+};
+
+export type SlackReadSlackResponse = SlackReadSlackResponses[keyof SlackReadSlackResponses];
+
+export type SlackStartConnectData = {
+  body: SlackConnectRequest;
+  path: {
+    /**
+     * Agency Id
+     */
+    agency_id: string;
+  };
+  query?: never;
+  url: '/api/v1/agencies/{agency_id}/slack/connect';
+};
+
+export type SlackStartConnectErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type SlackStartConnectError = SlackStartConnectErrors[keyof SlackStartConnectErrors];
+
+export type SlackStartConnectResponses = {
+  /**
+   * Successful Response
+   */
+  200: SlackConnectStart;
+};
+
+export type SlackStartConnectResponse =
+  SlackStartConnectResponses[keyof SlackStartConnectResponses];
+
+export type SlackAllowWorkspaceData = {
+  body: SlackWorkspaceAllow;
+  path: {
+    /**
+     * Agency Id
+     */
+    agency_id: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+  };
+  query?: never;
+  url: '/api/v1/agencies/{agency_id}/slack/{connection_id}/workspaces/{workspace_id}';
+};
+
+export type SlackAllowWorkspaceErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type SlackAllowWorkspaceError = SlackAllowWorkspaceErrors[keyof SlackAllowWorkspaceErrors];
+
+export type SlackAllowWorkspaceResponses = {
+  /**
+   * Successful Response
+   */
+  200: SlackConnectionPublic;
+};
+
+export type SlackAllowWorkspaceResponse =
+  SlackAllowWorkspaceResponses[keyof SlackAllowWorkspaceResponses];
+
+export type SlackReadChannelsData = {
+  body?: never;
+  path: {
+    /**
+     * Agency Id
+     */
+    agency_id: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: '/api/v1/agencies/{agency_id}/slack/{connection_id}/channels';
+};
+
+export type SlackReadChannelsErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type SlackReadChannelsError = SlackReadChannelsErrors[keyof SlackReadChannelsErrors];
+
+export type SlackReadChannelsResponses = {
+  /**
+   * Successful Response
+   */
+  200: SlackChannels;
+};
+
+export type SlackReadChannelsResponse =
+  SlackReadChannelsResponses[keyof SlackReadChannelsResponses];
+
+export type SlackSendTestData = {
+  body: SlackTestRequest;
+  path: {
+    /**
+     * Agency Id
+     */
+    agency_id: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: '/api/v1/agencies/{agency_id}/slack/{connection_id}/test';
+};
+
+export type SlackSendTestErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type SlackSendTestError = SlackSendTestErrors[keyof SlackSendTestErrors];
+
+export type SlackSendTestResponses = {
+  /**
+   * Successful Response
+   */
+  200: SlackTestSent;
+};
+
+export type SlackSendTestResponse = SlackSendTestResponses[keyof SlackSendTestResponses];
+
+export type SlackDisconnectData = {
+  body?: never;
+  path: {
+    /**
+     * Agency Id
+     */
+    agency_id: string;
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+  };
+  query?: never;
+  url: '/api/v1/agencies/{agency_id}/slack/{connection_id}';
+};
+
+export type SlackDisconnectErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type SlackDisconnectError = SlackDisconnectErrors[keyof SlackDisconnectErrors];
+
+export type SlackDisconnectResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type SlackDisconnectResponse = SlackDisconnectResponses[keyof SlackDisconnectResponses];
+
+export type SlackCallbackData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Code
+     */
+    code?: string | null;
+    /**
+     * State
+     */
+    state?: string | null;
+    /**
+     * Error
+     */
+    error?: string | null;
+  };
+  url: '/api/v1/slack/callback';
+};
+
+export type SlackCallbackErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type SlackCallbackError = SlackCallbackErrors[keyof SlackCallbackErrors];
+
 export type AgenciesReadWorkspacesData = {
   body?: never;
   path: {
@@ -16564,6 +17347,125 @@ export type McpConnectVoicePlatformResponses = {
 
 export type McpConnectVoicePlatformResponse =
   McpConnectVoicePlatformResponses[keyof McpConnectVoicePlatformResponses];
+
+export type McpListDestinationsData = {
+  body?: never;
+  path: {
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+  };
+  query?: {
+    /**
+     * Connection Id
+     */
+    connection_id?: string | null;
+    /**
+     * Cursor
+     */
+    cursor?: string | null;
+  };
+  url: '/api/v1/mcp/workspaces/{workspace_id}/destinations';
+};
+
+export type McpListDestinationsErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type McpListDestinationsError = McpListDestinationsErrors[keyof McpListDestinationsErrors];
+
+export type McpListDestinationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: McpAnswerMcpDestinations;
+};
+
+export type McpListDestinationsResponse =
+  McpListDestinationsResponses[keyof McpListDestinationsResponses];
+
+export type McpSendTestMessageData = {
+  body: McpSendTestMessage;
+  path: {
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+  };
+  query?: never;
+  url: '/api/v1/mcp/workspaces/{workspace_id}/destinations/test';
+};
+
+export type McpSendTestMessageErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type McpSendTestMessageError = McpSendTestMessageErrors[keyof McpSendTestMessageErrors];
+
+export type McpSendTestMessageResponses = {
+  /**
+   * Successful Response
+   */
+  200: McpAnswerMcpTestMessageSent;
+};
+
+export type McpSendTestMessageResponse =
+  McpSendTestMessageResponses[keyof McpSendTestMessageResponses];
 
 export type McpScanCallsData = {
   body?: never;

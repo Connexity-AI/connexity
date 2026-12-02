@@ -19,8 +19,13 @@ from connexity_mcp_server.guides import GUIDE_URI_PREFIX, GUIDES, read_guide
 EFFECTS = [
     ("reads", "Reads", "Reads Connexity only."),
     ("writes", "Writes", "Writes inside Connexity."),
-    ("reads_platform", "Reads your platform", "Reaches Retell to read agents and calls."),
+    (
+        "reads_platform",
+        "Reads your platform",
+        "Reaches Retell or Slack to read, never to change anything there.",
+    ),
     ("talks_to_agent", "Talks to your agent", "Simulated calls only, every tool faked."),
+    ("sends", "Sends to Slack", "Posts a message to your Slack; never call content."),
     ("decision", "Your decision", "The assistant calls it only after you say yes."),
 ]
 
@@ -141,7 +146,7 @@ async def build_manifest(mcp_server: FastMCP, *, server_url: str | None) -> Mani
                 tools=[
                     ManifestTool(
                         name=name,
-                        effect=effect_of(tools[name].annotations),
+                        effect=effect_of(tools[name].annotations, entry),
                         needs_yes=entry.needs_yes,
                         only_when_asked=entry.only_when_asked,
                         line=entry.line,

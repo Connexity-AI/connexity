@@ -3,7 +3,9 @@ from __future__ import annotations
 from connexity_mcp_server.client import ConnexityBackendClient
 from connexity_mcp_server.models import (
     InvitePeopleResult,
+    ListDestinationsResult,
     ListPeopleResult,
+    SendTestMessageResult,
     PrepareWorkspaceDeletionResult,
     RemovePersonResult,
     UpdatePersonResult,
@@ -688,4 +690,32 @@ async def prepare_workspace_deletion(
 ) -> PrepareWorkspaceDeletionResult:
     return PrepareWorkspaceDeletionResult.model_validate(
         await client.prepare_workspace_deletion(workspace_id=workspace_id)
+    )
+
+
+async def list_destinations(
+    client: ConnexityBackendClient,
+    workspace_id: str,
+    connection_id: str | None = None,
+    cursor: str | None = None,
+) -> ListDestinationsResult:
+    return ListDestinationsResult.model_validate(
+        await client.list_destinations(
+            workspace_id=workspace_id, connection_id=connection_id, cursor=cursor
+        )
+    )
+
+
+async def send_test_message(
+    client: ConnexityBackendClient,
+    workspace_id: str,
+    connection_id: str,
+    channel_id: str,
+) -> SendTestMessageResult:
+    return SendTestMessageResult.model_validate(
+        await client.send_test_message(
+            workspace_id=workspace_id,
+            connection_id=connection_id,
+            channel_id=channel_id,
+        )
     )
