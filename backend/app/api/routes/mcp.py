@@ -169,6 +169,7 @@ from app.models.mcp import (
     McpScanProgress,
     McpSendFeedback,
     McpSendTestMessage,
+    McpSentNotification,
     McpStartedRun,
     McpTask,
     McpTaskCounts,
@@ -205,6 +206,7 @@ from app.services import slack as slack_service
 from app.services import stripe
 from app.services.agent_list import agent_types, live_since
 from app.services.agent_page import agent_page
+from app.services.alert_sending import cannot_deliver, test_card
 from app.services.alerts import (
     LARGE_PREVIEW,
     AlertSpec,
@@ -2418,7 +2420,9 @@ def get_next_task(
         assistant_name=assistant,
         session_name=session_name,
     )
-    steps: list[str] = [_dashboard_ready(session, workspace.id)] if finished else []
+    steps: list[str] = _undeliverable_steps(session, workspace)
+    if finished:
+        steps.append(_dashboard_ready(session, workspace.id))
     steps.extend(_waiting_steps(result.waiting))
     readiness_percent = None
     if result.task is not None:
@@ -2972,10 +2976,18 @@ async def send_test_message(
     body: McpSendTestMessage,
 ) -> McpAnswer[McpTestMessageSent]:
     _slack_set_up()
-    connection = _destination(session, workspace, body.connection_id)
     connect_url = f"{site_url()}/agency/?section=slack"
-    token = crud_slack.token_of(connection)
     sender = current_user.full_name or current_user.email
+    if body.alert_id is not None:
+        return await _test_alert(session, workspace, body.alert_id, sender, connect_url)
+    if body.connection_id is None or body.channel_id is None:
+        raise _slack_refused(
+            "Pass `connection_id` and `channel_id`, or an `alert_id`",
+            "Call `list_destinations` for a channel, or `list_alerts` for an alert.",
+            422,
+        )
+    connection = _destination(session, workspace, body.connection_id)
+    token = crud_slack.token_of(connection)
     try:
         if token is None:
             raise slack_service.SlackError(
@@ -4758,8 +4770,8 @@ def prepare_workspace_deletion(
 # --- Alerts (plans/2026-12-02-alerts.md) ---------------------------------------
 
 ALERT_RULES = [
-    "Nothing is sent to Slack yet: sending arrives in the next update. `would_send` "
-    "shows the live events each alert takes.",
+    "Connexity sends each live event once per channel, one Slack thread per issue; "
+    "`sent` shows what went out and `cannot_deliver` says when it cannot.",
     "You may read, preview, create and broaden alerts on your own, and report the "
     "preview. Narrowing, turning off, deleting and muting need the person's yes in "
     "this conversation: pass `approved` only after they said it.",
@@ -4801,6 +4813,8 @@ def _would_send(
     )
     titles: dict[uuid.UUID, str] = {}
     for event in events:
+        if event.matched_at is not None:
+            continue
         for alert in alerts_for_event(session, event):
             if alert.id not in found or len(found[alert.id]) >= 20:
                 continue
@@ -4849,6 +4863,15 @@ def _alert_out(
     state = (
         "off" if not alert.enabled else ("silent" if silent(session, alert) else "on")
     )
+    sent = crud_alert.notifications_for_alert(session=session, alert_id=alert.id)
+    issues_by_notification = {
+        i.id: issue_title(i.check_type, i.key, i.subject)
+        for i in crud_alert.issues_by_id(
+            session=session,
+            company_id=workspace.id,
+            issue_ids=[n.issue_id for n, _ in sent if n.issue_id],
+        ).values()
+    }
     return McpAlert(
         id=alert.id,
         sentence=alert_sentence(
@@ -4886,6 +4909,18 @@ def _alert_out(
             for d in where
         ],
         would_send=would_send,
+        cannot_deliver=cannot_deliver(session, alert),
+        sent=[
+            McpSentNotification(
+                event=n.event_kind or n.kind.value,
+                issue=issues_by_notification.get(n.issue_id) if n.issue_id else None,
+                channel=d.channel_name,
+                state=n.state.value,
+                reason=n.reason,
+                at=n.sent_at or n.created_at,
+            )
+            for n, d in sent
+        ],
         preview=_preview_out(preview_result) if preview_result else None,
     )
 
@@ -4946,6 +4981,14 @@ def list_alerts(
             "in Slack, call `list_destinations` for a channel, then `write_alert`."
         )
     for alert in out:
+        if alert.cannot_deliver:
+            steps.insert(
+                0,
+                f"Alert {alert.id} cannot deliver ({alert.cannot_deliver}). Tell the "
+                "person what to do: an Admin reconnects Slack at "
+                f"{site_url()}/agency/?section=slack, someone invites Connexity to "
+                "the channel, or the alert gets another channel (`write_alert`).",
+            )
         for place in alert.where:
             if place.connection_state != "connected":
                 steps.append(
@@ -5318,4 +5361,72 @@ def mute_issue(
             f"Tell the person the issue is {told}. It still counts in the score.",
             NEXT_TASK,
         ],
+    )
+
+
+def _undeliverable_steps(session: SessionDep, workspace: Company) -> list[str]:
+    """First in `get_next_task`: an alert that cannot deliver. Silent failure is worse
+    than no alert."""
+    steps: list[str] = []
+    for alert in crud_alert.list_alerts(session=session, company_id=workspace.id):
+        if not alert.enabled:
+            continue
+        why = cannot_deliver(session, alert)
+        if why:
+            steps.append(
+                f"Alert {alert.id} cannot deliver ({why}). Tell the person before "
+                "anything else: an Admin reconnects Slack at "
+                f"{site_url()}/agency/?section=slack, someone invites Connexity to the "
+                "channel, or the alert gets another channel (`write_alert`). "
+                "`list_alerts` has the details."
+            )
+    return steps
+
+
+async def _test_alert(
+    session: SessionDep,
+    workspace: Company,
+    alert_id: uuid.UUID,
+    sender: str,
+    connect_url: str,
+) -> McpAnswer[McpTestMessageSent]:
+    alert = crud_alert.get_alert(
+        session=session, company_id=workspace.id, alert_id=alert_id
+    )
+    if alert is None:
+        raise _alert_refused(
+            "Alert not found in this workspace", ["Call `list_alerts`."], 404
+        )
+    now = datetime.now(UTC)
+    text = test_card(session, alert, sender, now)
+    channels: list[str] = []
+    for place in crud_alert.destinations_of(session=session, alert_ids=[alert.id])[
+        alert.id
+    ]:
+        connection = _destination(session, workspace, place.slack_connection_id)
+        token = crud_slack.token_of(connection)
+        try:
+            if token is None:
+                raise slack_service.SlackError(
+                    slack_service.SlackProblem.access_removed,
+                    slack_service.ACCESS_REMOVED,
+                )
+            await slack_service.post_message(
+                token, channel_id=place.channel_id, text=text
+            )
+        except slack_service.SlackError as error:
+            raise _mcp_slack_failure(session, connection, error, connect_url) from error
+        channels.append(place.channel_name)
+    return McpAnswer[McpTestMessageSent](
+        data=McpTestMessageSent(channels=channels, sent_by=sender, sent_at=now),
+        rules=[
+            "The test shows the card of the alert's latest issue, or an example, marked "
+            "as a test and naming your person. It starts no thread.",
+        ],
+        next_steps=[
+            "Tell the person the test went to "
+            + (", ".join(f"#{c}" for c in channels) or "no channel: the alert has none")
+            + "."
+        ],
+        guide=GUIDE_ALERTS,
     )

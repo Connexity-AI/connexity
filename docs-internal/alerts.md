@@ -3,7 +3,7 @@
 Which issue events reach which Slack channels. Plan:
 [`plans/2026-12-02-alerts.md`](../plans/2026-12-02-alerts.md) (roadmap 105.185). Built in
 two pull requests: the first records events and lets alerts be defined, previewed and
-read through MCP, and sends nothing; the second sends. The screens are 105.19.
+read through MCP; the second sends. The screens are 105.19.
 
 ```txt
 findings  →  issue events  →  alert  →  destination
@@ -87,8 +87,44 @@ the person):
 `list_alerts`, `write_alert` (create, change, turn off, delete; `save` false only
 previews), `mute_issue`; `get_issue` shows a mute. Guide: `connexity://guides/alerts`.
 
-## Not yet (the second pull request)
+## Sending (`notification`, `issue_thread`)
 
-Sending from the scheduled run: notifications, one Slack thread per issue per channel
-with the first message edited to the issue's state, bursts, retries, a failure the
-assistant is told about in `get_next_task`, and a test of an alert.
+From the every-minute scheduled run, after the call pull (whose share drops to 40
+seconds) and Spiking, within 15 seconds, Slack's timeout 5 seconds a call
+(`app/services/alert_sending.py`, plan
+[`plans/2026-12-02-alert-sending.md`](../plans/2026-12-02-alert-sending.md)):
+
+1. **Match** each live event not yet matched (`issue_event.matched_at`; events recorded
+   before migration 0066 count as matched). One notification per event per channel,
+   naming every alert that took it. Two Spiking alerts on one channel send about an issue
+   once in 24 hours. Fixed follows the issue's existing threads only.
+2. **Bursts:** an alert's first five events in 10 minutes send; later ones are held and,
+   when the 10 minutes end, become one message per channel with counts and a link to the
+   issues list, saying so when every issue's check was first released in the last day.
+3. **Send** what is due, one at a time with `FOR UPDATE SKIP LOCKED`, so each goes once.
+   Just before, a notification is dropped with the reason when its issue was archived or
+   muted, its finding marked false positive, its agent or workspace deleted, or every
+   alert it carries turned off or deleted.
+
+**One thread per issue per channel.** The first message is the card:
+
+```txt
+🔴 Critical · New
+Book only after the address and zip code are provided            ← link to the issue
+Front desk · version 17 · Bright Dental
+3 of 41 calls in the last 24 hours · now Open
+```
+
+Later events reply in the thread ("Spiking: 9 of 22 calls (41%) ..."), and the card is
+edited to the issue's state now. Reopened is also shown in the channel. No call content:
+the title is the issue page's, which for a spec rule is the rule's text.
+
+**Failures.** Timeouts, empty or malformed answers retry after 1, 5, 15 and 60 minutes,
+then fail; a rate limit waits as Slack says. Removed access or a missing permission marks
+the connection as needing reconnecting and fails what waits for it. An archived channel,
+or one Connexity is not in, fails at once. An alert whose channel's Slack is not
+connected, or whose last message there since it last changed failed, **cannot deliver**:
+`list_alerts` says why, and `get_next_task` names it first.
+
+A test of an alert (`send_test_message` with `alert_id`) posts its latest issue's card,
+or an example, marked as a test, to each of its channels, and starts no thread.

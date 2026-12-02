@@ -45,6 +45,8 @@ from app.models.alert import (  # noqa: F401
     AlertSpikeState,
     Destination,
     IssueEvent,
+    IssueThread,
+    Notification,
 )
 from app.models.assistant_task import AssistantTask  # noqa: F401
 from app.models.billing import (  # noqa: F401

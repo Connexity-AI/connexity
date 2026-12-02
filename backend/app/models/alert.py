@@ -102,6 +102,12 @@ class IssueEvent(SQLModel, table=True):
         default_factory=_now,
         sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
     )
+    # When the scheduled run matched it to alerts; empty until then. Each event is
+    # matched once.
+    matched_at: datetime | None = Field(
+        default=None,
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    )
 
 
 class Alert(SQLModel, table=True):
@@ -222,5 +228,107 @@ class AlertSpikeState(SQLModel, table=True):
     # The last Spiking event: How often counts from it.
     fired_at: datetime | None = Field(
         default=None,
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    )
+
+
+class NotificationKind(str, enum.Enum):
+    # One event about one issue.
+    event = "event"
+    # Many events of one alert in 10 minutes, as one message.
+    burst = "burst"
+
+
+class NotificationState(str, enum.Enum):
+    waiting = "waiting"
+    # Part of a burst: becomes one message when the burst's 10 minutes end.
+    held = "held"
+    sent = "sent"
+    failed = "failed"
+    # Not sent, on purpose: the reason says why (muted, archived, in a burst message).
+    dropped = "dropped"
+
+
+class Notification(SQLModel, table=True):
+    """One message an alert sends to one channel (plans/2026-12-02-alert-sending.md)."""
+
+    __tablename__ = "notification"
+    __table_args__ = (
+        Index("ix_notification_state_next", "state", "next_try_at"),
+        Index("ix_notification_destination_issue", "destination_id", "issue_id"),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    company_id: uuid.UUID = Field(foreign_key="company.id", index=True)
+    destination_id: uuid.UUID = Field(
+        sa_column=Column(
+            ForeignKey("destination.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    # Empty for a burst.
+    issue_id: uuid.UUID | None = Field(
+        default=None,
+        sa_column=Column(ForeignKey("issue.id", ondelete="CASCADE"), nullable=True),
+    )
+    kind: NotificationKind = Field(sa_type=enum_type(NotificationKind))
+    # The event's kind for a single event: new, reopened, spiking or fixed.
+    event_kind: str | None = Field(default=None, max_length=32)
+    event_ids: list[str] = Field(
+        default_factory=list, sa_column=Column("event_ids", JSONB, nullable=False)
+    )
+    # The alerts that took it; empty for Fixed, which follows the issue's threads.
+    alert_ids: list[str] = Field(
+        default_factory=list, sa_column=Column("alert_ids", JSONB, nullable=False)
+    )
+    state: NotificationState = Field(
+        default=NotificationState.waiting, sa_type=enum_type(NotificationState)
+    )
+    reason: str | None = Field(default=None, sa_column=Column("reason", Text))
+    tries: int = Field(default=0)
+    next_try_at: datetime = Field(
+        default_factory=_now,
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    )
+    # A held one becomes part of its burst's message at this time.
+    held_until: datetime | None = Field(
+        default=None,
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    )
+    slack_ts: str | None = Field(default=None, max_length=32)
+    sent_at: datetime | None = Field(
+        default=None,
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    )
+    created_at: datetime = Field(
+        default_factory=_now,
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    )
+
+
+class IssueThread(SQLModel, table=True):
+    """The first message about an issue in a channel: later events reply to it, and it
+    is edited to the issue's state now."""
+
+    __tablename__ = "issue_thread"
+
+    destination_id: uuid.UUID = Field(
+        sa_column=Column(
+            ForeignKey("destination.id", ondelete="CASCADE"),
+            primary_key=True,
+            nullable=False,
+        )
+    )
+    issue_id: uuid.UUID = Field(
+        sa_column=Column(
+            ForeignKey("issue.id", ondelete="CASCADE"),
+            primary_key=True,
+            nullable=False,
+            index=True,
+        )
+    )
+    company_id: uuid.UUID = Field(foreign_key="company.id", index=True)
+    root_ts: str = Field(max_length=32)
+    created_at: datetime = Field(
+        default_factory=_now,
         sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
     )

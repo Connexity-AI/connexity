@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from app.api.deps import SessionDep
 from app.core.config import settings
 from app.crud.test_run import fail_stale_runs
+from app.services.alert_sending import run_alerts
 from app.services.alerts import record_spikes
 from app.services.billing_notify import run_notifications
 from app.services.call_pull import PullRun, run_pull
@@ -87,8 +88,10 @@ async def pull_calls(session: SessionDep) -> PullRun:
     # Trouble here never stops the pull.
     # And records Spiking for each alert whose line an issue crossed. Trouble here never
     # stops the pull.
+    # Then sends what is due, within 15 seconds.
     try:
         record_spikes(session)
+        await run_alerts(session)
     except Exception:
         session.rollback()
         logger.exception("The alerts step of the scheduled run failed")

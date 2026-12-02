@@ -711,14 +711,16 @@ async def list_destinations(
 async def send_test_message(
     client: ConnexityBackendClient,
     workspace_id: str,
-    connection_id: str,
-    channel_id: str,
+    connection_id: str | None = None,
+    channel_id: str | None = None,
+    alert_id: str | None = None,
 ) -> SendTestMessageResult:
     return SendTestMessageResult.model_validate(
         await client.send_test_message(
             workspace_id=workspace_id,
             connection_id=connection_id,
             channel_id=channel_id,
+            alert_id=alert_id,
         )
     )
 

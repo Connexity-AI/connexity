@@ -202,7 +202,7 @@ def silent(session: Session, alert: Alert) -> bool:
 # --- Spiking ---------------------------------------------------------------------
 
 
-def _counts(
+def issue_counts(
     session: Session, issue: Issue, start: datetime, end: datetime
 ) -> tuple[int, int, bool]:
     """The issue's production calls with counted findings, the agent's production
@@ -271,7 +271,7 @@ def record_spikes(session: Session, now: datetime | None = None) -> int:
         )
         for fact in facts(session, issues):
             issue = fact.issue
-            calls, agent_calls, live = _counts(session, issue, start, now)
+            calls, agent_calls, live = issue_counts(session, issue, start, now)
             state = states.get(issue.id) or AlertSpikeState(
                 alert_id=alert.id, issue_id=issue.id, company_id=issue.company_id
             )

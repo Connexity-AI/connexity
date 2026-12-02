@@ -134,6 +134,9 @@ The Slack app lists one redirect URL, `https://api.connexity.ai/api/v1/slack/cal
 rotation off. Slack accepts only https redirect URLs, so real Slack is tried on
 production; locally it stays mocked.
 
+**The scheduled run's minute** (`POST /internal/calls/pull`): the call pull works for up
+to 40 seconds, then alerts are sent for up to 15 (`docs-internal/alerts.md`).
+
 ## Things to know
 
 - **The services deploy separately, in no fixed order.** A merge builds the backend again,

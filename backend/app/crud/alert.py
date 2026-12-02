@@ -8,7 +8,13 @@ from sqlalchemy import delete
 from sqlmodel import Session, col, select
 
 from app.models.agent import Agent
-from app.models.alert import Alert, AlertDestination, Destination, IssueEvent
+from app.models.alert import (
+    Alert,
+    AlertDestination,
+    Destination,
+    IssueEvent,
+    Notification,
+)
 from app.models.category import Category
 from app.models.check import DecisionRecord, Issue
 from app.models.enums import DecisionKind
@@ -179,6 +185,20 @@ def mute_issue(
     session.commit()
     session.refresh(issue)
     return issue
+
+
+def notifications_for_alert(
+    *, session: Session, alert_id: uuid.UUID, limit: int = 20
+) -> list[tuple[Notification, Destination]]:
+    return list(
+        session.exec(
+            select(Notification, Destination)
+            .join(Destination, col(Destination.id) == Notification.destination_id)
+            .where(col(Notification.alert_ids).contains([str(alert_id)]))
+            .order_by(col(Notification.created_at).desc())
+            .limit(limit)
+        ).all()
+    )
 
 
 def agent_names(*, session: Session, company_id: uuid.UUID) -> dict[str, str]:

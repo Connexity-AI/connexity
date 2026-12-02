@@ -2059,8 +2059,11 @@ ListDestinationsResult = Answer[Destinations]
 
 
 class TestMessageSent(BaseModel):
-    connection_id: str
-    channel_id: str
+    connection_id: str | None = None
+    channel_id: str | None = None
+    channels: list[str] = Field(
+        default_factory=list, description="With an alert: the channels the test went to"
+    )
     sent_by: str = Field(description="The person named in the message as its sender")
     sent_at: datetime
 
@@ -2099,6 +2102,15 @@ class AlertPreview(BaseModel):
     examples: list[str] = Field(default_factory=list)
 
 
+class SentNotification(BaseModel):
+    event: str
+    issue: str | None = None
+    channel: str
+    state: str = Field(description="waiting, held, sent, failed or dropped")
+    reason: str | None = None
+    at: datetime
+
+
 class AlertOut(BaseModel):
     id: str
     sentence: str = Field(description="The alert in one sentence, for the person")
@@ -2112,7 +2124,13 @@ class AlertOut(BaseModel):
     where: list[AlertWhere] = Field(default_factory=list)
     would_send: list[WouldSend] = Field(
         default_factory=list,
-        description="Live events of the last 7 days it takes; nothing is sent yet",
+        description="Live events of the last 7 days it takes that are not sent yet",
+    )
+    cannot_deliver: str | None = Field(
+        default=None, description="Why it cannot deliver now; empty when it can"
+    )
+    sent: list[SentNotification] = Field(
+        default_factory=list, description="Its last 20 messages, newest first"
     )
     preview: AlertPreview | None = None
 

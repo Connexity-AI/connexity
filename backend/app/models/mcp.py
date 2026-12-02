@@ -225,15 +225,20 @@ class McpDestinations(BaseModel):
 
 
 class McpSendTestMessage(BaseModel):
-    connection_id: uuid.UUID
+    connection_id: uuid.UUID | None = None
     channel_id: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)
-    ]
+        str | None,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=32),
+    ] = None
+    alert_id: uuid.UUID | None = None
 
 
 class McpTestMessageSent(BaseModel):
-    connection_id: uuid.UUID
-    channel_id: str
+    connection_id: uuid.UUID | None = None
+    channel_id: str | None = None
+    channels: list[str] = Field(
+        default_factory=list, description="With an alert: the channels the test went to"
+    )
     sent_by: str = Field(description="The person named in the message as its sender")
     sent_at: datetime
 
@@ -1092,6 +1097,17 @@ class McpAlertPreview(BaseModel):
     )
 
 
+class McpSentNotification(BaseModel):
+    event: str = Field(description="new, reopened, spiking, fixed, or burst")
+    issue: str | None = Field(
+        default=None, description="The issue's title; empty for a burst"
+    )
+    channel: str
+    state: str = Field(description="waiting, held, sent, failed or dropped")
+    reason: str | None = Field(default=None, description="Why it failed or was dropped")
+    at: datetime
+
+
 class McpAlert(BaseModel):
     id: uuid.UUID
     sentence: str = Field(description="The alert in one sentence, for the person")
@@ -1106,8 +1122,14 @@ class McpAlert(BaseModel):
     issue_ids: list[uuid.UUID]
     where: list[McpAlertWhere]
     would_send: list[McpWouldSend] = Field(
-        description="Live events of the last 7 days this alert takes, newest first. "
-        "Nothing is sent yet"
+        description="Live events of the last 7 days this alert takes that are not "
+        "sent yet, newest first"
+    )
+    cannot_deliver: str | None = Field(
+        default=None, description="Why it cannot deliver now; empty when it can"
+    )
+    sent: list[McpSentNotification] = Field(
+        default_factory=list, description="Its last 20 messages, newest first"
     )
     preview: McpAlertPreview | None = Field(
         default=None, description="With `alert_id`: the last 30 days replayed"

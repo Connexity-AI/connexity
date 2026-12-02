@@ -231,7 +231,7 @@ def test_an_alert_is_created_recorded_and_shows_what_it_would_send(
         "#voice-alerts."
     )
     assert body["data"]["preview"]["issues"] == 1
-    assert "Nothing is sent to Slack yet" in body["rules"][0]
+    assert "one Slack thread per issue" in body["rules"][0]
     decision = db.exec(
         select(DecisionRecord).where(
             DecisionRecord.kind == DecisionKind.ALERT,

@@ -65,8 +65,9 @@ logger = logging.getLogger(__name__)
 MAX_READS = 50
 # Stored calls checked in one run (calls that need a current check version).
 CHECK_LIMIT = 200
-# Work in one run, below Cloud Scheduler's 60-second deadline.
-RUN_SECONDS = 45.0
+# Work in one run, below Cloud Scheduler's 60-second deadline. Sending alerts gets up to
+# 15 seconds after it (`app/services/alert_sending.py`).
+RUN_SECONDS = 40.0
 LIST_LIMIT = 1000
 LEASE = timedelta(minutes=2)
 IDLE_AFTER = timedelta(hours=1)
