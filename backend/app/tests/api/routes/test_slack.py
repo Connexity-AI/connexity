@@ -6,17 +6,19 @@ Plan: `plans/2026-12-02-slack-connection.md`.
 
 import json
 import uuid
+from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
 import respx
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app import crud
-from app.core import security
+from app.core import encryption, security
 from app.core.config import settings
 from app.models import User, UserCreate
 from app.models.agency import Agency, AgencyMember, AgencyRole
@@ -41,6 +43,17 @@ def _slack_set_up(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "SLACK_CLIENT_SECRET", "slack-secret")
     monkeypatch.setattr(settings, "OAUTH_ISSUER_URL", "https://backend.example.com")
     monkeypatch.setattr(settings, "SITE_URL", SITE)
+
+
+@pytest.fixture(autouse=True)
+def _encryption_key(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
+    """A real Fernet key: CI's ENCRYPTION_KEY is a placeholder."""
+    monkeypatch.setattr(
+        encryption.settings, "ENCRYPTION_KEY", Fernet.generate_key().decode()
+    )
+    encryption._fernet.cache_clear()
+    yield
+    encryption._fernet.cache_clear()
 
 
 def _person(db: Session) -> User:
