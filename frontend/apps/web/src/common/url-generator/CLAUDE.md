@@ -5,11 +5,13 @@
 **All internal URLs and routes in this project MUST be constructed using the `UrlGenerator` class.**
 
 Do NOT:
+
 - Hardcode route strings (e.g. `'/dashboard/'`, `'/login/'`) anywhere outside this folder
 - Create a separate `ROUTES` constant object or similar mapping
 - Use raw string paths in `<Link href=...>`, `redirect()`, `router.push()`, `revalidatePath()`, or `new URL()`
 
 Do:
+
 - Import and call `UrlGenerator.methodName()` for every route reference
 - Add new routes as new static methods on the `UrlGenerator` class
 - Add corresponding types in `types.ts` when the route accepts query parameters

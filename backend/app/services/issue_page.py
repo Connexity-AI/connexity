@@ -28,6 +28,7 @@ from app.crud.issue_page import (
     period_days,
 )
 from app.models.agent import Agent
+from app.models.alert import AlertCoverPublic
 from app.models.call import Call
 from app.models.call_list import CallFilterOption, IssueMomentPublic
 from app.models.call_screen import slow_response_public
@@ -47,6 +48,8 @@ from app.models.issue_page import (
     IssuePageTilesPublic,
 )
 from app.models.user import User
+from app.services.alert_coverage import alerts_covering, notifications_sent
+from app.services.alerts import muted
 from app.services.checks.code.slow_response import SLOW_RESPONSE
 from app.services.checks.registry import get_check
 from app.services.issue_list import issue_title
@@ -96,11 +99,23 @@ def _counted_line(record: DecisionRecord) -> tuple[str, str]:
     )
 
 
+def _mute_line(record: DecisionRecord) -> tuple[str, str]:
+    if record.new_value == "unmuted":
+        return "unmuted", "Unmuted"
+    duration = (record.detail or {}).get("duration")
+    return "muted", {
+        "day": "Muted for a day",
+        "week": "Muted for a week",
+    }.get(str(duration), "Muted until unmuted")
+
+
 def _history_line(record: DecisionRecord, by: str) -> IssueHistoryPublic:
     old, new = record.old_value, record.new_value
     connexity = record.decided_by is None and record.decided_by_email == CONNEXITY
     if record.kind is DecisionKind.FINDINGS_COUNTED:
         kind, what = _counted_line(record)
+    elif record.kind is DecisionKind.ISSUE_MUTED:
+        kind, what = _mute_line(record)
     elif new == IssueState.ARCHIVED.value:
         kind, what = "archived", "Archived"
     elif old == IssueState.ARCHIVED.value and connexity:
@@ -169,6 +184,17 @@ def issue_page(
                 else "First seen",
             )
         )
+
+    for sent_at, channel, event in notifications_sent(session=session, issue=issue):
+        history.append(
+            IssueHistoryPublic(
+                kind="alert_sent",
+                what=f"Alert sent to #{channel}: {event.capitalize()}",
+                by=None,
+                at=sent_at,
+            )
+        )
+    history.sort(key=lambda line: line.at, reverse=True)
 
     archive = None
     if issue.state is IssueState.ARCHIVED:
@@ -319,6 +345,12 @@ def issue_page(
             for call in calls
         ],
         history=history,
+        muted=muted(issue, now),
+        muted_until=issue.muted_until if issue.muted_at is not None else None,
+        covered_by=[
+            AlertCoverPublic(id=alert.id, sentence=words)
+            for alert, words in alerts_covering(session=session, issue=issue)
+        ],
         whole_call=whole_call,
         found_how=_found_how(newest) if whole_call else None,
         # Counts only: the rows load when the list is opened (Decided, Dmytro

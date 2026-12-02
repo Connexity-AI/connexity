@@ -3,6 +3,20 @@
 Connexity records what happens to each issue and lets you say which of those events
 reach which Slack channels. Connect Slack first ([`slack.md`](./slack.md)).
 
+## On screen
+
+**Settings › Alerts** lists each alert as one sentence, with when it last sent and how
+many messages it sent in the last 30 days, or why it cannot deliver. Open one to change
+its four parts; the preview beside it updates as you change them, without saving, and
+suggests a narrower alert when it would send a lot. "Send a test" posts the alert's
+message, marked as a test, and "What it sent" lists its latest messages.
+
+On an **issue's page**, "Alert me about this issue" starts an alert for it, or "Covered
+by 2 alerts" lists the alerts that already take it; **Mute** silences it for a day, a
+week or until unmuted. Its history shows what was sent and every mute.
+
+Anyone in the workspace can do all of this on screen.
+
 ## Events
 
 - **New:** an issue shows up for the first time.

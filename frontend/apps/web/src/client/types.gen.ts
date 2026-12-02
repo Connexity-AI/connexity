@@ -781,6 +781,404 @@ export type AgentVersionOptionPublic = {
 };
 
 /**
+ * AlertChoicesPublic
+ */
+export type AlertChoicesPublic = {
+  /**
+   * Agents
+   */
+  agents: Array<ChoicePublic>;
+  /**
+   * Kinds
+   *
+   * Categories and checks; `id` is the key to send
+   */
+  kinds: Array<ChoicePublic>;
+  /**
+   * Issues
+   */
+  issues: Array<ChoicePublic>;
+};
+
+/**
+ * AlertCoverPublic
+ */
+export type AlertCoverPublic = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Sentence
+   */
+  sentence: string;
+};
+
+/**
+ * AlertDetailPublic
+ */
+export type AlertDetailPublic = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Sentence
+   */
+  sentence: string;
+  /**
+   * Enabled
+   */
+  enabled: boolean;
+  /**
+   * State
+   */
+  state: 'on' | 'off' | 'silent';
+  /**
+   * Last Sent At
+   */
+  last_sent_at: string | null;
+  /**
+   * Sent 30D
+   *
+   * Messages sent in the last 30 days
+   */
+  sent_30d: number;
+  /**
+   * Cannot Deliver
+   */
+  cannot_deliver: string | null;
+  /**
+   * When
+   */
+  when: Array<string>;
+  /**
+   * Spike Calls
+   */
+  spike_calls: number;
+  /**
+   * Spike Share
+   */
+  spike_share: number | null;
+  /**
+   * Spike Hours
+   */
+  spike_hours: number;
+  /**
+   * How Often
+   */
+  how_often: string;
+  /**
+   * Severities
+   */
+  severities: Array<string>;
+  /**
+   * Agent Ids
+   */
+  agent_ids: Array<string>;
+  /**
+   * Kinds
+   */
+  kinds: Array<string>;
+  /**
+   * Issue Ids
+   */
+  issue_ids: Array<string>;
+  /**
+   * Where
+   */
+  where: Array<AlertWherePublic>;
+  /**
+   * Sent
+   */
+  sent: Array<AlertSentPublic>;
+};
+
+/**
+ * AlertPreviewPublic
+ */
+export type AlertPreviewPublic = {
+  /**
+   * Sentence
+   *
+   * The alert as one sentence
+   */
+  sentence: string;
+  /**
+   * Summary
+   *
+   * 'In the last 30 days ... 14 messages ...'
+   */
+  summary: string;
+  /**
+   * Messages
+   */
+  messages: number;
+  /**
+   * Issues
+   */
+  issues: number;
+  /**
+   * By Day
+   */
+  by_day: Array<PreviewDayPublic>;
+  /**
+   * By Issue
+   */
+  by_issue: Array<PreviewIssuePublic>;
+  /**
+   * Critical Only
+   */
+  critical_only: number | null;
+};
+
+/**
+ * AlertRowPublic
+ */
+export type AlertRowPublic = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Sentence
+   */
+  sentence: string;
+  /**
+   * Enabled
+   */
+  enabled: boolean;
+  /**
+   * State
+   */
+  state: 'on' | 'off' | 'silent';
+  /**
+   * Last Sent At
+   */
+  last_sent_at: string | null;
+  /**
+   * Sent 30D
+   *
+   * Messages sent in the last 30 days
+   */
+  sent_30d: number;
+  /**
+   * Cannot Deliver
+   */
+  cannot_deliver: string | null;
+};
+
+/**
+ * AlertSentPublic
+ */
+export type AlertSentPublic = {
+  /**
+   * Event
+   *
+   * new, reopened, spiking, fixed or burst
+   */
+  event: string;
+  /**
+   * Issue Id
+   */
+  issue_id: string | null;
+  /**
+   * Issue
+   */
+  issue: string | null;
+  /**
+   * Events
+   *
+   * How many events it carried (a burst: many)
+   */
+  events: number;
+  /**
+   * Channel
+   */
+  channel: string;
+  /**
+   * State
+   */
+  state: string;
+  /**
+   * Reason
+   */
+  reason: string | null;
+  /**
+   * At
+   */
+  at: string;
+};
+
+/**
+ * AlertSlackPublic
+ */
+export type AlertSlackPublic = {
+  /**
+   * Set Up
+   *
+   * Slack is set up on this Connexity
+   */
+  set_up: boolean;
+  /**
+   * Connected
+   *
+   * This workspace may use at least one connected Slack
+   */
+  connected: boolean;
+  /**
+   * Is Admin
+   *
+   * The person is an Admin of the agency
+   */
+  is_admin: boolean;
+};
+
+/**
+ * AlertTestPublic
+ */
+export type AlertTestPublic = {
+  /**
+   * Channels
+   */
+  channels: Array<string>;
+};
+
+/**
+ * AlertWhereIn
+ */
+export type AlertWhereIn = {
+  /**
+   * Connection Id
+   *
+   * A Slack connection the workspace may use
+   */
+  connection_id: string;
+  /**
+   * Channel Id
+   *
+   * A channel of that connection
+   */
+  channel_id: string;
+  /**
+   * Channel Name
+   *
+   * The channel's name, trusted for a preview only; a saved alert names its channels from Slack
+   */
+  channel_name?: string | null;
+};
+
+/**
+ * AlertWherePublic
+ */
+export type AlertWherePublic = {
+  /**
+   * Connection Id
+   */
+  connection_id: string;
+  /**
+   * Connection Name
+   */
+  connection_name: string;
+  /**
+   * Channel Id
+   */
+  channel_id: string;
+  /**
+   * Channel Name
+   */
+  channel_name: string;
+};
+
+/**
+ * AlertWrite
+ *
+ * An alert's parts. Left out (None) keeps the alert's value; an empty list clears
+ * a filter.
+ */
+export type AlertWrite = {
+  /**
+   * Alert Id
+   */
+  alert_id?: string | null;
+  /**
+   * When
+   */
+  when?: Array<'new' | 'reopened' | 'spiking'> | null;
+  /**
+   * Spike Calls
+   */
+  spike_calls?: number | null;
+  /**
+   * Spike Share
+   */
+  spike_share?: number | null;
+  /**
+   * No Spike Share
+   */
+  no_spike_share?: boolean;
+  /**
+   * Spike Hours
+   */
+  spike_hours?: number | null;
+  /**
+   * How Often
+   */
+  how_often?: 'hour' | 'day' | 'week' | null;
+  /**
+   * Severities
+   */
+  severities?: Array<'critical' | 'warning'> | null;
+  /**
+   * Agent Ids
+   */
+  agent_ids?: Array<string> | null;
+  /**
+   * Kinds
+   */
+  kinds?: Array<string> | null;
+  /**
+   * Issue Ids
+   */
+  issue_ids?: Array<string> | null;
+  /**
+   * Where
+   */
+  where?: Array<AlertWhereIn> | null;
+  /**
+   * Enabled
+   */
+  enabled?: boolean | null;
+  /**
+   * Delete
+   */
+  delete?: boolean;
+  /**
+   * Save
+   */
+  save?: boolean;
+  /**
+   * Approved
+   */
+  approved?: boolean;
+  /**
+   * Reason
+   */
+  reason?: string | null;
+};
+
+/**
+ * AlertsPagePublic
+ */
+export type AlertsPagePublic = {
+  /**
+   * Alerts
+   */
+  alerts: Array<AlertRowPublic>;
+  slack: AlertSlackPublic;
+};
+
+/**
  * AnsweredAgentPublic
  */
 export type AnsweredAgentPublic = {
@@ -1688,6 +2086,48 @@ export type CategoryPublic = {
 };
 
 /**
+ * ChannelGroupPublic
+ */
+export type ChannelGroupPublic = {
+  /**
+   * Connection Id
+   */
+  connection_id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Channels
+   */
+  channels: Array<ChannelPublic>;
+  /**
+   * Error
+   *
+   * Why the channels could not be read
+   */
+  error?: string | null;
+};
+
+/**
+ * ChannelPublic
+ */
+export type ChannelPublic = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Private
+   */
+  private: boolean;
+};
+
+/**
  * CheckKind
  */
 export const CheckKind = {
@@ -1794,6 +2234,20 @@ export type ChecksRunResult = {
    * Stored calls a check has still never run on
    */
   remaining: number;
+};
+
+/**
+ * ChoicePublic
+ */
+export type ChoicePublic = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
 };
 
 /**
@@ -3462,7 +3916,10 @@ export type IssueHistoryPublic = {
     | 'changed'
     | 'marked_false'
     | 'counted_again'
-    | 'brought_back';
+    | 'brought_back'
+    | 'muted'
+    | 'unmuted'
+    | 'alert_sent';
   /**
    * What
    *
@@ -3742,6 +4199,24 @@ export type IssuePagePublic = {
    * The latest 10 calls in the period, newest first, one row per call
    */
   affected_calls: Array<IssueAffectedCallPublic>;
+  /**
+   * Muted
+   *
+   * Muted: no alert sends about it; it still counts
+   */
+  muted?: boolean;
+  /**
+   * Muted Until
+   *
+   * When the mute ends; empty while muted means until unmuted
+   */
+  muted_until?: string | null;
+  /**
+   * Covered By
+   *
+   * The alerts that are on and take this issue
+   */
+  covered_by?: Array<AlertCoverPublic>;
   /**
    * History
    *
@@ -4542,6 +5017,24 @@ export type McpAlertPreview = {
    * Up to five issues it would have sent about
    */
   examples: Array<string>;
+  /**
+   * By Day
+   *
+   * Messages on each of the 30 days, oldest first
+   */
+  by_day?: Array<McpPreviewDay>;
+  /**
+   * By Issue
+   *
+   * Messages per issue, most first
+   */
+  by_issue?: Array<McpPreviewIssue>;
+  /**
+   * Critical Only
+   *
+   * What the same alert for critical issues only would send; empty when it is already critical only or names issues
+   */
+  critical_only?: number | null;
 };
 
 /**
@@ -4596,24 +5089,6 @@ export type McpAlertWhere = {
    * connected, needs_reconnecting or disconnected
    */
   connection_state: string;
-};
-
-/**
- * McpAlertWhereIn
- */
-export type McpAlertWhereIn = {
-  /**
-   * Connection Id
-   *
-   * A destination's `id` from `list_destinations`
-   */
-  connection_id: string;
-  /**
-   * Channel Id
-   *
-   * A channel's `id` from `list_destinations`
-   */
-  channel_id: string;
 };
 
 /**
@@ -6482,6 +6957,24 @@ export type McpIssue = {
    */
   affected_calls: Array<IssueAffectedCallPublic>;
   /**
+   * Muted
+   *
+   * Muted: no alert sends about it; it still counts
+   */
+  muted?: boolean;
+  /**
+   * Muted Until
+   *
+   * When the mute ends; empty while muted means until unmuted
+   */
+  muted_until?: string | null;
+  /**
+   * Covered By
+   *
+   * The alerts that are on and take this issue
+   */
+  covered_by?: Array<AlertCoverPublic>;
+  /**
    * History
    *
    * Decisions about it, newest first, ending with when it was opened
@@ -6558,18 +7051,6 @@ export type McpIssue = {
    * With `not_counted`: one page of that group, newest first
    */
   not_counted?: NotCountedPublic | null;
-  /**
-   * Muted
-   *
-   * Muted: no alert sends about it; it still counts
-   */
-  muted?: boolean;
-  /**
-   * Muted Until
-   *
-   * When the mute ends; empty while muted means until unmuted
-   */
-  muted_until?: string | null;
 };
 
 /**
@@ -6980,6 +7461,38 @@ export type McpPerson = {
    * The person you act for
    */
   is_you: boolean;
+};
+
+/**
+ * McpPreviewDay
+ */
+export type McpPreviewDay = {
+  /**
+   * Day
+   */
+  day: string;
+  /**
+   * Messages
+   */
+  messages: number;
+};
+
+/**
+ * McpPreviewIssue
+ */
+export type McpPreviewIssue = {
+  /**
+   * Issue Id
+   */
+  issue_id: string;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Messages
+   */
+  messages: number;
 };
 
 /**
@@ -7821,6 +8334,8 @@ export type McpWouldSend = {
 
 /**
  * McpWriteAlert
+ *
+ * `write_alert`'s input: the alert's parts (`app/models/alert.py`).
  */
 export type McpWriteAlert = {
   /**
@@ -7870,7 +8385,7 @@ export type McpWriteAlert = {
   /**
    * Where
    */
-  where?: Array<McpAlertWhereIn> | null;
+  where?: Array<AlertWhereIn> | null;
   /**
    * Enabled
    */
@@ -8005,6 +8520,16 @@ export type MoneyPublic = {
    * The included first scan, for an agency with no subscription
    */
   first_scan: FirstScanPublic | null;
+};
+
+/**
+ * MuteRequest
+ */
+export type MuteRequest = {
+  /**
+   * Duration
+   */
+  duration: 'day' | 'week' | 'until_unmuted' | 'unmute';
 };
 
 /**
@@ -8367,6 +8892,38 @@ export const Platform = {
  * Platform
  */
 export type Platform = (typeof Platform)[keyof typeof Platform];
+
+/**
+ * PreviewDayPublic
+ */
+export type PreviewDayPublic = {
+  /**
+   * Day
+   */
+  day: string;
+  /**
+   * Messages
+   */
+  messages: number;
+};
+
+/**
+ * PreviewIssuePublic
+ */
+export type PreviewIssuePublic = {
+  /**
+   * Issue Id
+   */
+  issue_id: string;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Messages
+   */
+  messages: number;
+};
 
 /**
  * ReadinessPublic
@@ -21343,6 +21900,60 @@ export type IssuesGetIssueResponses = {
 
 export type IssuesGetIssueResponse = IssuesGetIssueResponses[keyof IssuesGetIssueResponses];
 
+export type IssuesMuteIssueData = {
+  body: MuteRequest;
+  path: {
+    /**
+     * Issue Id
+     */
+    issue_id: string;
+  };
+  query?: never;
+  url: '/api/v1/issues/{issue_id}/mute';
+};
+
+export type IssuesMuteIssueErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type IssuesMuteIssueError = IssuesMuteIssueErrors[keyof IssuesMuteIssueErrors];
+
+export type IssuesMuteIssueResponses = {
+  /**
+   * Successful Response
+   */
+  200: IssuePagePublic;
+};
+
+export type IssuesMuteIssueResponse = IssuesMuteIssueResponses[keyof IssuesMuteIssueResponses];
+
 export type IssuesGetNotCountedData = {
   body?: never;
   path: {
@@ -21519,6 +22130,475 @@ export type IssuesSetIssueStateResponses = {
 
 export type IssuesSetIssueStateResponse =
   IssuesSetIssueStateResponses[keyof IssuesSetIssueStateResponses];
+
+export type AlertsReadAlertsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/alerts';
+};
+
+export type AlertsReadAlertsErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsReadAlertsError = AlertsReadAlertsErrors[keyof AlertsReadAlertsErrors];
+
+export type AlertsReadAlertsResponses = {
+  /**
+   * Successful Response
+   */
+  200: AlertsPagePublic;
+};
+
+export type AlertsReadAlertsResponse = AlertsReadAlertsResponses[keyof AlertsReadAlertsResponses];
+
+export type AlertsCreateAlertData = {
+  body: AlertWrite;
+  path?: never;
+  query?: never;
+  url: '/api/v1/alerts';
+};
+
+export type AlertsCreateAlertErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsCreateAlertError = AlertsCreateAlertErrors[keyof AlertsCreateAlertErrors];
+
+export type AlertsCreateAlertResponses = {
+  /**
+   * Successful Response
+   */
+  200: AlertDetailPublic;
+};
+
+export type AlertsCreateAlertResponse =
+  AlertsCreateAlertResponses[keyof AlertsCreateAlertResponses];
+
+export type AlertsReadChoicesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/alerts/choices';
+};
+
+export type AlertsReadChoicesErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsReadChoicesError = AlertsReadChoicesErrors[keyof AlertsReadChoicesErrors];
+
+export type AlertsReadChoicesResponses = {
+  /**
+   * Successful Response
+   */
+  200: AlertChoicesPublic;
+};
+
+export type AlertsReadChoicesResponse =
+  AlertsReadChoicesResponses[keyof AlertsReadChoicesResponses];
+
+export type AlertsReadChannelsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v1/alerts/channels';
+};
+
+export type AlertsReadChannelsErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsReadChannelsError = AlertsReadChannelsErrors[keyof AlertsReadChannelsErrors];
+
+export type AlertsReadChannelsResponses = {
+  /**
+   * Response Alerts-Read Channels
+   *
+   * Successful Response
+   */
+  200: Array<ChannelGroupPublic>;
+};
+
+export type AlertsReadChannelsResponse =
+  AlertsReadChannelsResponses[keyof AlertsReadChannelsResponses];
+
+export type AlertsPreviewAlertData = {
+  body: AlertWrite;
+  path?: never;
+  query?: never;
+  url: '/api/v1/alerts/preview';
+};
+
+export type AlertsPreviewAlertErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsPreviewAlertError = AlertsPreviewAlertErrors[keyof AlertsPreviewAlertErrors];
+
+export type AlertsPreviewAlertResponses = {
+  /**
+   * Successful Response
+   */
+  200: AlertPreviewPublic;
+};
+
+export type AlertsPreviewAlertResponse =
+  AlertsPreviewAlertResponses[keyof AlertsPreviewAlertResponses];
+
+export type AlertsDeleteAlertData = {
+  body?: never;
+  path: {
+    /**
+     * Alert Id
+     */
+    alert_id: string;
+  };
+  query?: never;
+  url: '/api/v1/alerts/{alert_id}';
+};
+
+export type AlertsDeleteAlertErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsDeleteAlertError = AlertsDeleteAlertErrors[keyof AlertsDeleteAlertErrors];
+
+export type AlertsDeleteAlertResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type AlertsDeleteAlertResponse =
+  AlertsDeleteAlertResponses[keyof AlertsDeleteAlertResponses];
+
+export type AlertsReadAlertData = {
+  body?: never;
+  path: {
+    /**
+     * Alert Id
+     */
+    alert_id: string;
+  };
+  query?: never;
+  url: '/api/v1/alerts/{alert_id}';
+};
+
+export type AlertsReadAlertErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsReadAlertError = AlertsReadAlertErrors[keyof AlertsReadAlertErrors];
+
+export type AlertsReadAlertResponses = {
+  /**
+   * Successful Response
+   */
+  200: AlertDetailPublic;
+};
+
+export type AlertsReadAlertResponse = AlertsReadAlertResponses[keyof AlertsReadAlertResponses];
+
+export type AlertsUpdateAlertData = {
+  body: AlertWrite;
+  path: {
+    /**
+     * Alert Id
+     */
+    alert_id: string;
+  };
+  query?: never;
+  url: '/api/v1/alerts/{alert_id}';
+};
+
+export type AlertsUpdateAlertErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsUpdateAlertError = AlertsUpdateAlertErrors[keyof AlertsUpdateAlertErrors];
+
+export type AlertsUpdateAlertResponses = {
+  /**
+   * Successful Response
+   */
+  200: AlertDetailPublic;
+};
+
+export type AlertsUpdateAlertResponse =
+  AlertsUpdateAlertResponses[keyof AlertsUpdateAlertResponses];
+
+export type AlertsTestAlertData = {
+  body?: never;
+  path: {
+    /**
+     * Alert Id
+     */
+    alert_id: string;
+  };
+  query?: never;
+  url: '/api/v1/alerts/{alert_id}/test';
+};
+
+export type AlertsTestAlertErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsTestAlertError = AlertsTestAlertErrors[keyof AlertsTestAlertErrors];
+
+export type AlertsTestAlertResponses = {
+  /**
+   * Successful Response
+   */
+  200: AlertTestPublic;
+};
+
+export type AlertsTestAlertResponse = AlertsTestAlertResponses[keyof AlertsTestAlertResponses];
 
 export type SpecGetAgentSpecData = {
   body?: never;

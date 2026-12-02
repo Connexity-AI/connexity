@@ -1,5 +1,5 @@
 import { UrlGenerator } from '@/common/url-generator/url-generator';
-import { Bot, Inbox, LayoutDashboard, ListChecks, Phone } from 'lucide-react';
+import { Bot, Inbox, LayoutDashboard, ListChecks, Phone, Settings } from 'lucide-react';
 
 import type { LucideIcon } from 'lucide-react';
 import type { Route } from 'next';
@@ -27,4 +27,5 @@ export const navItems = (workspace: string): readonly NavItem[] => [
   { title: 'Agents', url: UrlGenerator.agents(workspace), icon: Bot },
   { title: 'Calls', url: UrlGenerator.calls(workspace), icon: Phone },
   { title: 'Issues', url: UrlGenerator.issues(workspace), icon: Inbox },
+  { title: 'Settings', url: UrlGenerator.alerts(workspace), icon: Settings },
 ];

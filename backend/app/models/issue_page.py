@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.models.alert import AlertCoverPublic
 from app.models.call_list import CallFilterOption, IssueMomentPublic
 from app.models.call_screen import SlowResponsePublic
 from app.models.enums import CallCheckStatus, CheckKind, IssueState
@@ -106,6 +107,9 @@ class IssueHistoryPublic(BaseModel):
         "marked_false",
         "counted_again",
         "brought_back",
+        "muted",
+        "unmuted",
+        "alert_sent",
     ]
     what: str = Field(description="'Archived', 'Came back: it spiked'")
     by: str | None = Field(
@@ -139,6 +143,16 @@ class IssuePagePublic(BaseModel):
     peak: int = Field(description="The most calls on one day in the period")
     affected_calls: list[IssueAffectedCallPublic] = Field(
         description="The latest 10 calls in the period, newest first, one row per call"
+    )
+    muted: bool = Field(
+        default=False, description="Muted: no alert sends about it; it still counts"
+    )
+    muted_until: datetime | None = Field(
+        default=None,
+        description="When the mute ends; empty while muted means until unmuted",
+    )
+    covered_by: list[AlertCoverPublic] = Field(
+        default_factory=list, description="The alerts that are on and take this issue"
     )
     history: list[IssueHistoryPublic] = Field(
         description="Decisions about it, newest first, ending with when it was opened"

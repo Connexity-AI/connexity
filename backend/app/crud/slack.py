@@ -4,11 +4,13 @@ Plan: `plans/2026-12-02-slack-connection.md`.
 """
 
 import hashlib
+import logging
 import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from cryptography.fernet import InvalidToken
 from sqlalchemy import delete, or_
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
@@ -24,6 +26,8 @@ from app.models.slack import (
     SlackConnectState,
 )
 from app.services.slack import SlackInstall
+
+logger = logging.getLogger(__name__)
 
 
 def _hash(state: str) -> str:
@@ -224,9 +228,16 @@ def connections_for_workspace(
 
 
 def token_of(connection: SlackConnection) -> str | None:
+    """The bot token, or None when there is none or it cannot be read (the encryption
+    key changed): either way Connexity has no access, and one unreadable token must
+    not stop the others."""
     if connection.encrypted_token is None:
         return None
-    return decrypt(connection.encrypted_token)
+    try:
+        return decrypt(connection.encrypted_token)
+    except InvalidToken:
+        logger.warning("The Slack token of connection %s cannot be read", connection.id)
+        return None
 
 
 def mark_needs_reconnecting(

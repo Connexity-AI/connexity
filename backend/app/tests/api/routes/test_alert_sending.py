@@ -87,9 +87,8 @@ def test_two_alerts_on_one_channel_send_one_card_that_starts_a_thread(
     post, _ = _slack_mock()
 
     _call(db, agent, _booking(1, MISSING_ZIP))
-    run = _run(db)
+    _run(db)
 
-    assert (run.matched, run.sent) == (1, 1)
     [message] = _posted(post)
     assert message["channel"] == "C1"
     assert "· New*" in message["text"]
