@@ -7,9 +7,11 @@ Which (issues), Where (destinations) and How often. Sending is the second pull r
 
 import enum
 import uuid
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, date, datetime
+from typing import Annotated, Any, Literal
 
+from pydantic import BaseModel, StringConstraints
+from pydantic import Field as PydanticField
 from sqlalchemy import (
     Column,
     DateTime,
@@ -332,3 +334,168 @@ class IssueThread(SQLModel, table=True):
         default_factory=_now,
         sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
     )
+
+
+# --- Writing an alert: one input for the web and the assistant -----------------
+
+
+class AlertWhereIn(BaseModel):
+    connection_id: uuid.UUID = PydanticField(
+        description="A Slack connection the workspace may use"
+    )
+    channel_id: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)
+    ] = PydanticField(description="A channel of that connection")
+    channel_name: str | None = PydanticField(
+        default=None,
+        max_length=255,
+        description="The channel's name, trusted for a preview only; a saved alert "
+        "names its channels from Slack",
+    )
+
+
+class AlertWrite(BaseModel):
+    """An alert's parts. Left out (None) keeps the alert's value; an empty list clears
+    a filter."""
+
+    alert_id: uuid.UUID | None = None
+    when: list[Literal["new", "reopened", "spiking"]] | None = None
+    spike_calls: int | None = PydanticField(default=None, ge=1, le=10000)
+    spike_share: int | None = PydanticField(default=None, ge=1, le=100)
+    no_spike_share: bool = False
+    spike_hours: int | None = PydanticField(default=None, ge=1, le=168)
+    how_often: Literal["hour", "day", "week"] | None = None
+    severities: list[Literal["critical", "warning"]] | None = None
+    agent_ids: list[uuid.UUID] | None = None
+    kinds: list[str] | None = None
+    issue_ids: list[uuid.UUID] | None = None
+    where: list[AlertWhereIn] | None = None
+    enabled: bool | None = None
+    delete: bool = False
+    save: bool = True
+    approved: bool = False
+    reason: str | None = PydanticField(default=None, max_length=2000)
+
+
+# --- The web app's view (plans/2026-12-02-alerts-screens.md) ----------------------
+
+
+class AlertSlackPublic(BaseModel):
+    set_up: bool = PydanticField(description="Slack is set up on this Connexity")
+    connected: bool = PydanticField(
+        description="This workspace may use at least one connected Slack"
+    )
+    is_admin: bool = PydanticField(description="The person is an Admin of the agency")
+
+
+class AlertRowPublic(BaseModel):
+    id: uuid.UUID
+    sentence: str
+    enabled: bool
+    state: Literal["on", "off", "silent"]
+    last_sent_at: datetime | None
+    sent_30d: int = PydanticField(description="Messages sent in the last 30 days")
+    cannot_deliver: str | None
+
+
+class AlertsPagePublic(BaseModel):
+    alerts: list[AlertRowPublic]
+    slack: AlertSlackPublic
+
+
+class AlertWherePublic(BaseModel):
+    connection_id: uuid.UUID
+    connection_name: str
+    channel_id: str
+    channel_name: str
+
+
+class AlertSentPublic(BaseModel):
+    event: str = PydanticField(description="new, reopened, spiking, fixed or burst")
+    issue_id: uuid.UUID | None
+    issue: str | None
+    events: int = PydanticField(
+        description="How many events it carried (a burst: many)"
+    )
+    channel: str
+    state: str
+    reason: str | None
+    at: datetime
+
+
+class AlertDetailPublic(AlertRowPublic):
+    when: list[str]
+    spike_calls: int
+    spike_share: int | None
+    spike_hours: int
+    how_often: str
+    severities: list[str]
+    agent_ids: list[uuid.UUID]
+    kinds: list[str]
+    issue_ids: list[uuid.UUID]
+    where: list[AlertWherePublic]
+    sent: list[AlertSentPublic]
+
+
+class PreviewDayPublic(BaseModel):
+    day: date
+    messages: int
+
+
+class PreviewIssuePublic(BaseModel):
+    issue_id: uuid.UUID
+    title: str
+    messages: int
+
+
+class AlertPreviewPublic(BaseModel):
+    sentence: str = PydanticField(description="The alert as one sentence")
+    summary: str = PydanticField(
+        description="'In the last 30 days ... 14 messages ...'"
+    )
+    messages: int
+    issues: int
+    by_day: list[PreviewDayPublic]
+    by_issue: list[PreviewIssuePublic]
+    critical_only: int | None
+
+
+class ChoicePublic(BaseModel):
+    id: str
+    name: str
+
+
+class AlertChoicesPublic(BaseModel):
+    agents: list[ChoicePublic]
+    kinds: list[ChoicePublic] = PydanticField(
+        description="Categories and checks; `id` is the key to send"
+    )
+    issues: list[ChoicePublic]
+
+
+class ChannelPublic(BaseModel):
+    id: str
+    name: str
+    private: bool
+
+
+class ChannelGroupPublic(BaseModel):
+    connection_id: uuid.UUID
+    name: str
+    channels: list[ChannelPublic]
+    error: str | None = PydanticField(
+        default=None, description="Why the channels could not be read"
+    )
+
+
+class AlertTestPublic(BaseModel):
+    channels: list[str]
+
+
+class MuteRequest(BaseModel):
+    duration: Literal["day", "week", "until_unmuted", "unmute"]
+
+
+class AlertCoverPublic(BaseModel):
+    id: uuid.UUID
+    sentence: str

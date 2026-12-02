@@ -143,15 +143,127 @@
 </div>
 </sc-if>
 
+<sc-if value="{{ onAlerts }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ alList }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ alNoSlack }}" hint-placeholder-val="{{ false }}">
+<div style="background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px 24px;display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">Alerts</h2>
+<p style="margin:0;color:var(--ink2);text-wrap:pretty">Alerts send to Slack, and no Slack is connected for Bright Dental yet.</p>
+<sc-if value="{{ alMember }}"><p style="margin:0">Ask an agency admin to connect Slack.</p></sc-if>
+<sc-if value="{{ alAdmin }}"><a href="Connexity Agency.dc.html?section=slack" style="align-self:flex-start;display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:500">Connect Slack in Agency settings<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ alEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">Alerts</h2><p style="margin:0;max-width:560px;color:var(--ink2);text-wrap:pretty">An alert sends a Slack message when an issue is new, reopened or spiking. You choose which issues and which channels.</p></div>
+<button onClick="{{ newAlert }}" style="flex:none;height:36px;padding:0 16px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:500;cursor:pointer" style-hover="opacity:.88">New alert</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;line-height:18px;color:var(--ink2)">Or ask your assistant</span><div style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:3px 3px 3px 10px;border-radius:8px;border:1px solid var(--border);background:var(--s0)"><code style="min-width:0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:20px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ alReq }}</code><button onClick="{{ alCopy }}" style="flex:none;height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:13px;cursor:pointer" style-hover="background:var(--wash)">{{ alCopyLabel }}</button></div></div>
+</div>
+</sc-if>
+<sc-if value="{{ alHas }}" hint-placeholder-val="{{ true }}">
+<div style="background:var(--s1);border:1px solid var(--border);border-radius:12px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 16px 12px 24px"><div style="display:flex;align-items:baseline;gap:12px"><h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">Alerts</h2><span style="font-size:13px;color:var(--ink3)">Slack messages about issues</span></div><button onClick="{{ newAlert }}" style="flex:none;height:32px;padding:0 14px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:500;cursor:pointer" style-hover="opacity:.88">New alert</button></div>
+<sc-for list="{{ alRows }}" as="a" hint-placeholder-count="4">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 56px 32px;gap:16px;align-items:center;min-height:64px;padding:10px 16px 10px 24px;border-top:1px solid var(--border)">
+<button onClick="{{ a.open }}" style="display:flex;flex-direction:column;gap:2px;min-width:0;padding:0;border:0;background:transparent;color:var(--ink);font-size:15px;line-height:22px;text-align:left;cursor:pointer">
+<sc-if value="{{ a.on }}"><span style="text-wrap:pretty">{{ a.sentence }}</span></sc-if>
+<sc-if value="{{ a.off }}"><span style="color:var(--ink2);text-wrap:pretty">{{ a.sentence }}</span></sc-if>
+<sc-if value="{{ a.broken }}"><span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;line-height:18px;color:var(--warn)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><span>{{ a.reason }}</span></span></sc-if>
+<sc-if value="{{ a.silent }}"><span style="font-size:13px;line-height:18px;color:var(--ink2)">Silent while the issue is archived</span></sc-if>
+<span style="font-size:13px;line-height:18px;color:var(--ink3)">{{ a.meta }}</span>
+</button>
+<span style="display:flex">
+<sc-if value="{{ a.onOk }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)"><span style="width:7px;height:7px;border-radius:4px;background:var(--pass)"></span>On</span></sc-if>
+<sc-if value="{{ a.onBroken }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--warn)"><span style="width:7px;height:7px;border-radius:4px;background:var(--warn)"></span>On</span></sc-if>
+<sc-if value="{{ a.off }}"><span style="font-size:13px;color:var(--ink3)">Off</span></sc-if>
+</span>
+<div data-almenu="1" style="position:relative;display:flex;justify-content:flex-end">
+<button onClick="{{ a.toggleMenu }}" aria-label="More" aria-haspopup="menu" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink3);cursor:pointer" style-hover="background:var(--wash);color:var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button>
+<sc-if value="{{ a.menuOpen }}"><div role="menu" style="position:absolute;z-index:20;right:0;top:36px;width:180px;display:flex;flex-direction:column;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18)">
+<button onClick="{{ a.flip }}" role="menuitem" style="display:flex;align-items:center;height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--ink);font-size:13px;text-align:left;cursor:pointer" style-hover="background:var(--wash)">{{ a.toggleLabel }}</button>
+<button onClick="{{ a.del }}" role="menuitem" style="display:flex;align-items:center;height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--crit);font-size:13px;text-align:left;cursor:pointer" style-hover="background:var(--wash)">Delete</button>
+</div></sc-if>
+</div>
+</div>
+</sc-for>
+<div style="padding:12px 24px 16px;border-top:1px solid var(--border);font-size:13px;line-height:18px;color:var(--ink3);text-wrap:pretty">Each message names the issue and the agent and links back here. No call content goes to Slack.</div>
+</div>
+</sc-if>
+</sc-if>
+<sc-if value="{{ alEdit }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<button onClick="{{ alBack }}" style="align-self:flex-start;display:flex;align-items:center;gap:4px;height:28px;padding:0 8px 0 4px;margin-left:-4px;border:0;border-radius:6px;background:transparent;color:var(--ink2);font-size:13px;cursor:pointer" style-hover="background:var(--wash);color:var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Alerts</button>
+<div role="heading" aria-level="2" style="font-size:20px;line-height:32px;color:var(--ink2);text-wrap:pretty"><sc-for list="{{ edParts }}" as="p" hint-placeholder-count="0"><sc-if value="{{ p.plain }}"><span>{{ p.t }}</span></sc-if><sc-if value="{{ p.tok }}"><span data-almenu="1" style="position:relative"><button onClick="{{ p.toggle }}" aria-haspopup="menu" style="display:inline;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:500;text-align:left;text-decoration:underline;text-decoration-color:var(--bc);text-decoration-thickness:1px;text-underline-offset:6px;cursor:pointer" style-hover="text-decoration-color:var(--ink)">{{ p.t }}</button><sc-if value="{{ p.open }}"><div role="menu" style="position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:max-content;min-width:200px;max-width:360px;max-height:320px;overflow:auto;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;line-height:18px;font-weight:400;text-align:left;white-space:normal;text-decoration:none"><sc-for list="{{ p.groups }}" as="g" hint-placeholder-count="0"><div style="display:flex;flex-direction:column"><sc-if value="{{ g.hasLabel }}"><span style="padding:8px 10px 4px;color:var(--ink3)">{{ g.label }}</span></sc-if><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="0"><div onClick="{{ o.pick }}" role="menuitemcheckbox" aria-checked="{{ o.on }}" style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:6px;color:var(--ink);cursor:pointer" style-hover="background:var(--wash)"><span style="flex:none;width:14px;height:18px;display:flex;align-items:center"><sc-if value="{{ o.on }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="min-width:0;text-wrap:pretty">{{ o.label }}</span></div></sc-for></div></sc-for></div></sc-if></span></sc-if></sc-for></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+<div style="background:var(--s1);border:1px solid var(--border);border-radius:12px">
+<div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:start;padding:16px 24px"><span style="padding-top:5px;color:var(--ink2)">When</span>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ edWhen }}" as="w" hint-placeholder-count="3"><button onClick="{{ w.pick }}" aria-pressed="{{ w.on }}" style="{{ w.style }}"><sc-if value="{{ w.on }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg></sc-if><span>{{ w.label }}</span></button></sc-for></div>
+<sc-if value="{{ edSpiking }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;line-height:18px;color:var(--ink2)"><span>at least</span><input value="{{ edCalls }}" onChange="{{ onCalls }}" inputMode="numeric" aria-label="Calls" style="width:52px;height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--bc);background:var(--s0);color:var(--ink);font-size:13px;font-weight:500;text-align:center;outline:none"><span>calls and</span><span style="display:inline-flex;align-items:center;gap:4px"><input value="{{ edShare }}" onChange="{{ onShare }}" inputMode="numeric" placeholder="any" aria-label="Share of the agent’s calls, in percent" style="width:52px;height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--bc);background:var(--s0);color:var(--ink);font-size:13px;font-weight:500;text-align:center;outline:none"><span>%</span></span><span>of the agent’s calls in</span><div data-almenu="1" style="position:relative"><button onClick="{{ winToggle }}" style="display:flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 10px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">{{ edWin }}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--ink2)"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{ winOpen }}"><div role="menu" style="position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:max-content;min-width:200px;max-width:360px;max-height:320px;overflow:auto;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;line-height:18px;font-weight:400;text-align:left;white-space:normal;text-decoration:none"><sc-for list="{{ winGroups }}" as="g" hint-placeholder-count="0"><div style="display:flex;flex-direction:column"><sc-if value="{{ g.hasLabel }}"><span style="padding:8px 10px 4px;color:var(--ink3)">{{ g.label }}</span></sc-if><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="0"><div onClick="{{ o.pick }}" role="menuitemcheckbox" aria-checked="{{ o.on }}" style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:6px;color:var(--ink);cursor:pointer" style-hover="background:var(--wash)"><span style="flex:none;width:14px;height:18px;display:flex;align-items:center"><sc-if value="{{ o.on }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="min-width:0;text-wrap:pretty">{{ o.label }}</span></div></sc-for></div></sc-for></div></sc-if></div></div></sc-if>
+</div></div>
+<div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:start;padding:16px 24px;border-top:1px solid var(--border)"><span style="padding-top:5px;color:var(--ink2)">Which issues</span>
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+<sc-if value="{{ edFilters }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ edFilterBtns }}" as="b" hint-placeholder-count="3"><div data-almenu="1" style="position:relative"><button onClick="{{ b.toggle }}" style="{{ b.style }}"><span style="color:var(--ink2)">{{ b.name }}</span><span>{{ b.value }}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--ink2)"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{ b.open }}"><div role="menu" style="position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:max-content;min-width:200px;max-width:360px;max-height:320px;overflow:auto;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;line-height:18px;font-weight:400;text-align:left;white-space:normal;text-decoration:none"><sc-for list="{{ b.groups }}" as="g" hint-placeholder-count="0"><div style="display:flex;flex-direction:column"><sc-if value="{{ g.hasLabel }}"><span style="padding:8px 10px 4px;color:var(--ink3)">{{ g.label }}</span></sc-if><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="0"><div onClick="{{ o.pick }}" role="menuitemcheckbox" aria-checked="{{ o.on }}" style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:6px;color:var(--ink);cursor:pointer" style-hover="background:var(--wash)"><span style="flex:none;width:14px;height:18px;display:flex;align-items:center"><sc-if value="{{ o.on }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="min-width:0;text-wrap:pretty">{{ o.label }}</span></div></sc-for></div></sc-for></div></sc-if></div></sc-for></div><button onClick="{{ edUseNamed }}" style="align-self:flex-start;padding:0;border:0;background:transparent;color:var(--ink2);font-size:13px;line-height:18px;text-decoration:underline;text-decoration-color:var(--bc);text-underline-offset:3px;cursor:pointer">Choose named issues instead</button></sc-if>
+<sc-if value="{{ edNamed }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ edIssues }}" as="i" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:6px;max-width:100%;height:32px;padding:0 4px 0 12px;border-radius:16px;border:1px solid var(--border);background:var(--wash);font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ i.title }}</span><button onClick="{{ i.remove }}" aria-label="Remove {{ i.title }}" style="flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:12px;background:transparent;color:var(--ink2);cursor:pointer" style-hover="background:var(--s1);color:var(--ink)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></span></sc-for><div data-almenu="1" style="position:relative"><button onClick="{{ addIssueToggle }}" style="display:flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 12px;border-radius:16px;border:1px dashed var(--bc);background:transparent;color:var(--ink2);font-size:13px;cursor:pointer;white-space:nowrap" style-hover="color:var(--ink);border-color:var(--ink2)">Add issue<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--ink2)"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{ addIssueOpen }}"><div role="menu" style="position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:max-content;min-width:200px;max-width:360px;max-height:320px;overflow:auto;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;line-height:18px;font-weight:400;text-align:left;white-space:normal;text-decoration:none"><sc-for list="{{ addIssueGroups }}" as="g" hint-placeholder-count="0"><div style="display:flex;flex-direction:column"><sc-if value="{{ g.hasLabel }}"><span style="padding:8px 10px 4px;color:var(--ink3)">{{ g.label }}</span></sc-if><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="0"><div onClick="{{ o.pick }}" role="menuitemcheckbox" aria-checked="{{ o.on }}" style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:6px;color:var(--ink);cursor:pointer" style-hover="background:var(--wash)"><span style="flex:none;width:14px;height:18px;display:flex;align-items:center"><sc-if value="{{ o.on }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="min-width:0;text-wrap:pretty">{{ o.label }}</span></div></sc-for></div></sc-for></div></sc-if></div></div><button onClick="{{ edUseFilters }}" style="align-self:flex-start;padding:0;border:0;background:transparent;color:var(--ink2);font-size:13px;line-height:18px;text-decoration:underline;text-decoration-color:var(--bc);text-underline-offset:3px;cursor:pointer">Use severity, agents and kind instead</button></sc-if>
+</div></div>
+<div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:start;padding:16px 24px;border-top:1px solid var(--border)"><span style="padding-top:5px;color:var(--ink2)">Where</span>
+<div style="display:flex;flex-wrap:wrap;gap:8px;min-width:0"><sc-for list="{{ edWhere }}" as="c" hint-placeholder-count="1"><span style="display:inline-flex;align-items:center;gap:6px;max-width:100%;height:32px;padding:0 4px 0 12px;border-radius:16px;border:1px solid var(--border);background:var(--wash);font-size:13px"><span>{{ c.ch }}</span><sc-if value="{{ c.ok }}"><span style="color:var(--ink3)">{{ c.slack }}</span></sc-if><sc-if value="{{ c.gone }}"><span style="color:var(--warn)">Archived in Slack</span></sc-if><button onClick="{{ c.remove }}" aria-label="Remove {{ c.ch }}" style="flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:12px;background:transparent;color:var(--ink2);cursor:pointer" style-hover="background:var(--s1);color:var(--ink)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></span></sc-for><div data-almenu="1" style="position:relative"><button onClick="{{ addChToggle }}" style="display:flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 12px;border-radius:16px;border:1px dashed var(--bc);background:transparent;color:var(--ink2);font-size:13px;cursor:pointer;white-space:nowrap" style-hover="color:var(--ink);border-color:var(--ink2)">Add channel<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--ink2)"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{ addChOpen }}"><div role="menu" style="position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:max-content;min-width:200px;max-width:360px;max-height:320px;overflow:auto;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;line-height:18px;font-weight:400;text-align:left;white-space:normal;text-decoration:none"><sc-for list="{{ addChGroups }}" as="g" hint-placeholder-count="0"><div style="display:flex;flex-direction:column"><sc-if value="{{ g.hasLabel }}"><span style="padding:8px 10px 4px;color:var(--ink3)">{{ g.label }}</span></sc-if><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="0"><div onClick="{{ o.pick }}" role="menuitemcheckbox" aria-checked="{{ o.on }}" style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:6px;color:var(--ink);cursor:pointer" style-hover="background:var(--wash)"><span style="flex:none;width:14px;height:18px;display:flex;align-items:center"><sc-if value="{{ o.on }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span style="min-width:0;text-wrap:pretty">{{ o.label }}</span></div></sc-for></div></sc-for></div></sc-if></div></div>
+</div>
+<sc-if value="{{ edSpiking }}"><div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:start;padding:16px 24px;border-top:1px solid var(--border)"><span style="padding-top:5px;color:var(--ink2)">How often</span>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px"><span style="font-size:13px;color:var(--ink2)">At most once per issue per</span><div style="display:flex;padding:2px;border-radius:8px;border:1px solid var(--bc)"><sc-for list="{{ edOften }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div></div>
+</div></sc-if>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px">
+<button onClick="{{ edSave }}" disabled="{{ edCantSave }}" style="{{ edSaveStyle }}">Save</button>
+<button onClick="{{ edTestFn }}" style="flex:none;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:15px;cursor:pointer" style-hover="background:var(--wash)">Send a test</button>
+<button onClick="{{ alBack }}" style="flex:none;height:36px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--ink2);font-size:15px;cursor:pointer" style-hover="background:var(--wash);color:var(--ink)">Cancel</button>
+<sc-if value="{{ edJust }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size:13px;color:var(--ink2)">Saved</span></sc-if>
+<sc-if value="{{ edTested }}" hint-placeholder-val="{{ false }}"><span role="status" style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--pass)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"></path></svg>{{ edTestText }}</span></sc-if>
+<sc-if value="{{ edErr }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--ink3)">{{ edErrText }}</span></sc-if>
+</div>
+</div>
+<div style="background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px 24px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">Preview</h2>
+<p style="margin:0;text-wrap:pretty">{{ pvLine }}</p>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;align-items:end;height:48px;border-bottom:1px solid var(--border)"><sc-for list="{{ pvDays }}" as="d" hint-placeholder-count="30"><div title="{{ d.title }}" style="{{ d.bar }}"></div></sc-for></div><div style="display:flex;justify-content:space-between;font-size:13px;line-height:18px;color:var(--ink3)"><span>30 days ago</span><span>Today</span></div></div>
+<sc-if value="{{ pvLot }}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:13px;line-height:18px;color:var(--ink2);text-wrap:pretty">That’s a lot. <button onClick="{{ pvCritOnly }}" style="padding:0;border:0;background:transparent;color:var(--ink);font-size:13px;line-height:18px;text-decoration:underline;text-decoration-color:var(--bc);text-underline-offset:3px;cursor:pointer">Critical only</button> would be {{ pvCritN }}.</p></sc-if>
+<sc-if value="{{ pvHasIssues }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column"><sc-for list="{{ pvIssues }}" as="i" hint-placeholder-count="0"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:6px 0;border-top:1px solid var(--border);font-size:13px;line-height:18px"><span title="{{ i.title }}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ i.title }}</span><span style="color:var(--ink2)">{{ i.n }}</span></div></sc-for><sc-if value="{{ pvMore }}"><span style="padding-top:6px;border-top:1px solid var(--border);font-size:13px;line-height:18px;color:var(--ink3)">{{ pvMoreText }}</span></sc-if></div></sc-if>
+<p style="margin:0;font-size:13px;line-height:18px;color:var(--ink3);text-wrap:pretty">An estimate: past calls counted as if they had just happened.</p>
+</div>
+</div>
+<sc-if value="{{ edIsSaved }}" hint-placeholder-val="{{ false }}">
+<div style="background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="display:flex;align-items:baseline;gap:12px;padding:20px 24px 12px"><h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">What it sent</h2><span style="font-size:13px;color:var(--ink3)">Latest first</span></div>
+<sc-if value="{{ edHasSent }}"><div style="display:grid;grid-template-columns:128px 80px minmax(0,1fr) 128px 200px;gap:16px;align-items:center;height:40px;padding:0 24px;border-top:1px solid var(--border);font-size:13px;color:var(--ink2)"><span>Time</span><span>Event</span><span>Issue</span><span>Channel</span><span>Result</span></div>
+<sc-for list="{{ edSent }}" as="s" hint-placeholder-count="0"><div style="display:grid;grid-template-columns:128px 80px minmax(0,1fr) 128px 200px;gap:16px;align-items:center;min-height:44px;padding:8px 24px;border-top:1px solid var(--border)"><span style="white-space:nowrap">{{ s.when }}</span><span style="color:var(--ink2)">{{ s.ev }}</span><a href="{{ s.href }}" title="{{ s.issue }}" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-decoration:none" style-hover="text-decoration:underline;opacity:1">{{ s.issue }}</a><span style="color:var(--ink2)">{{ s.ch }}</span><sc-if value="{{ s.ok }}"><span style="color:var(--ink2)">Sent</span></sc-if><sc-if value="{{ s.bad }}"><span style="font-size:13px;line-height:18px;color:var(--crit);text-wrap:pretty">{{ s.reason }}</span></sc-if></div></sc-for></sc-if>
+<sc-if value="{{ edNoSent }}"><div style="padding:14px 24px 18px;border-top:1px solid var(--border);color:var(--ink2)">Nothing sent yet.</div></sc-if>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</sc-if>
+
 <sc-if value="{{ onTeam }}" hint-placeholder-val="{{ false }}">
 <div style="background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden">
-<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:20px 24px 12px"><span style="color:var(--ink2)">People with access to Bright Dental</span><a href="Connexity Agency.dc.html?section=members" style="font-size:13px;color:var(--ink2)">Change access in Agency settings</a></div>
-<sc-for list="{{ people }}" as="u" hint-placeholder-count="4">
-<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 140px;gap:16px;align-items:center;min-height:52px;padding:6px 24px;border-top:1px solid var(--border)">
-<span style="display:flex;align-items:center;gap:10px;min-width:0"><span style="flex:none;width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">{{ u.initial }}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ u.name }}</span></span>
-<span style="color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ u.email }}</span>
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:20px 24px 12px"><h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">People with access to Bright Dental</h2><sc-if value="{{ teamAdmin }}" hint-placeholder-val="{{ true }}"><a href="Connexity Agency.dc.html?section=members" style="font-size:13px;color:var(--ink2)">Manage in Agency settings</a></sc-if></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 128px 140px;gap:16px;align-items:center;height:32px;padding:0 24px;font-size:13px;color:var(--ink2)"><span>Person</span><span>Role</span><span>Can approve</span></div>
+<sc-for list="{{ people }}" as="u" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 128px 140px;gap:16px;align-items:center;min-height:56px;padding:8px 24px;border-top:1px solid var(--border)">
+<span style="display:flex;align-items:center;gap:10px;min-width:0"><span style="flex:none;width:24px;height:24px;border-radius:12px;background:var(--unch-bg);color:var(--ink2);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center">{{ u.initial }}</span><span style="display:flex;flex-direction:column;min-width:0"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ u.name }}</span><sc-if value="{{ u.self }}"><span style="flex:none;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;border:1px solid var(--border);font-size:13px;line-height:18px;color:var(--ink2)">You</span></sc-if></span><span style="font-size:13px;line-height:18px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ u.email }}</span></span></span>
+<span style="font-size:13px;color:var(--ink2)">{{ u.role }}</span>
 <span style="font-size:13px;color:var(--ink2)">{{ u.canText }}</span>
 </div>
+</sc-for>
+</div>
+<div style="background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="display:flex;align-items:baseline;gap:12px;padding:20px 24px 12px"><h2 style="margin:0;font-size:15px;line-height:22px;font-weight:500">Assistants that reach Bright Dental</h2><span style="font-size:13px;color:var(--ink3)">Each reaches what its person can reach</span></div>
+<sc-for list="{{ teamAssistants }}" as="t" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;min-height:44px;padding:0 24px;border-top:1px solid var(--border)">{{ t.name }}</div>
 </sc-for>
 </div>
 </sc-if>
@@ -189,20 +301,20 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;section&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;connections&quot;,&quot;checks&quot;,&quot;gate&quot;,&quot;team&quot;,&quot;audit&quot;],&quot;default&quot;:&quot;connections&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;plan&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;paid&quot;,&quot;free&quot;],&quot;default&quot;:&quot;paid&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;credits&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ok&quot;,&quot;low&quot;,&quot;out&quot;],&quot;default&quot;:&quot;ok&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;section&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;connections&quot;,&quot;checks&quot;,&quot;gate&quot;,&quot;alerts&quot;,&quot;team&quot;,&quot;audit&quot;],&quot;default&quot;:&quot;connections&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;viewer&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;admin&quot;,&quot;member&quot;],&quot;default&quot;:&quot;admin&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;plan&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;paid&quot;,&quot;free&quot;],&quot;default&quot;:&quot;paid&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;credits&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ok&quot;,&quot;low&quot;,&quot;out&quot;],&quot;default&quot;:&quot;ok&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;alerts&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;list&quot;,&quot;silent&quot;,&quot;empty&quot;,&quot;noSlack&quot;],&quot;default&quot;:&quot;list&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;alertEdit&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;draft&quot;,&quot;saved&quot;],&quot;default&quot;:&quot;none&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
 class Component extends DCLogic {
   static THEMES = {
     dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b' },
     light: { '--s0':'#f5f4f2','--s1':'#ffffff','--s2':'#ffffff','--border':'#e3e1dd','--bc':'#85837e','--ink':'#17181a','--ink2':'#5e6065','--ink3':'#6e7075','--accent':'#17181a','--on-accent':'#f5f4f2','--brand':'#e8552a','--crit':'#a3173f','--crit-bg':'#fbe4ea','--warn':'#7a4d07','--warn-bg':'#fbf0d9','--pass':'#1c5c38','--pass-bg':'#e2f2e8','--unch':'#45474b','--unch-bg':'#ecebe8','--wash':'#efeeea' }
   };
   static AGENTS = { insurance:'Insurance renewals', restaurant:'Restaurant reservations', car:'Car service booking', clinic:'Clinic after-hours', dental:'Dental reception' };
-  static SECTIONS = [['connections','Connections'],['checks','Checks'],['gate','Gate'],['team','Team'],['audit','Audit log']];
+  static SECTIONS = [['connections','Connections'],['checks','Checks'],['gate','Gate'],['alerts','Alerts'],['team','Team'],['audit','Audit log']];
   // [id, name, role, failing line or null, can disconnect]
   static GROUPS = [['assistant','Assistant'],['voice','Voice platform'],['backends','Backends'],['crm','CRM'],['alerts','Alerts']];
   // [id, group, name, failing line or null, request for the assistant]
   static CONN = [['cc-alex','assistant','Claude Code \u00b7 Alex',null],['cd-alex','assistant','Claude Desktop \u00b7 Alex',null],['cc-dmytro','assistant','Claude Code \u00b7 Dmytro',null],['retell','voice','Retell',null],['n8n','backends','n8n','n8n: last 12 executions failed to load','Fix the n8n connection in Connexity.'],['ghl','crm','GoHighLevel',null],['email','alerts','Email to the on-call list',null]];
   // missing, from Readiness or from what the agents call: [id, group, name, why, request]
-  static SUGGEST = [['make','backends','Make','Your agents call 3 Make webhooks that Connexity can\u2019t see yet','Connect our Make account to Connexity.'],['dentrix','backends','Dentrix','Dental reception books into Dentrix, which Connexity can\u2019t see yet','Connect our Dentrix to Connexity.'],['slack','alerts','Slack','Get incident alerts where your assistant can pick them up','Connect our Slack to Connexity for incident alerts.']];
+  static SUGGEST = [['make','backends','Make','Your agents call 3 Make webhooks that Connexity can\u2019t see yet','Connect our Make account to Connexity.'],['dentrix','backends','Dentrix','Dental reception books into Dentrix, which Connexity can\u2019t see yet','Connect our Dentrix to Connexity.']];
   // [id, name, what it catches, precision, fleet setting, overrides {agent: setting}]
   static CHECKS = [
     ['transfer','Dropped transfer','A transfer to a person ends the call instead of connecting.',98,'fail',{}],
@@ -217,7 +329,8 @@ class Component extends DCLogic {
   ];
   static GATE = { levels:{ text:true, audio:true, phone:false }, threshold:95, repeats:3 };
   // members of the agency with access to this workspace
-  static PEOPLE = [['Alex Morgan','alex@example.com',true],['Sam Reyes','sam@example.com',true],['Dmytro Kovalenko','dmytro@example.com',true],['Priya Shah','priya@example.com',false],['Jonas Weber','jonas@example.com',false]];
+  static PEOPLE = [['Alex Morgan','alex@example.com',true,'Admin'],['Sam Reyes','sam@example.com',true,'Member'],['Dmytro Kovalenko','dmytro@example.com',true,'Member'],['Priya Shah','priya@example.com',false,'Member'],['Jonas Weber','jonas@example.com',false,'Member']];
+  static TEAM_ASSISTANTS = ['Claude Code \u00b7 Alex','Claude Desktop \u00b7 Alex','Claude Code \u00b7 Sam','Claude Desktop \u00b7 Sam','Claude Code \u00b7 Dmytro'];
   // [days ago, who, person | assistant, kind, agent or null, what, why]
   static AUDIT = [
     [1,'Alex','person','close','restaurant','Alex closed the incident \u201cTable plan lookup failing\u201d','Rolled back; no failures for 20 minutes'],
@@ -235,16 +348,163 @@ class Component extends DCLogic {
   ];
   static KINDS = { archive:'Archive', close:'Incident close', merge:'Incident merge', gate:'Gate override', playbook:'Playbook change', check:'Check setting', disconnect:'Disconnection' };
   static MODES = [['off','Off'],['flag','Flags'],['fail','Fails the call']];
+  static AL_KINDS = [['spec','Spec rule'],['slow','Slow response'],['tool','Tool failure'],['other','Other']];
+  static AL_SLACKS = [['Northwind Agency',['#voice-alerts','#voice-urgent','#voice-all','#backend']],['Acme Dental',['#front-desk']]];
+  static AL_WIN = [['1 hour',0.35],['24 hours',1],['7 days',2.5]];
+  // [id, title, severity, agent, kind, events: [day 0-29 (29 = today), n|r|s, calls in the window, % of the agent's calls]]
+  static AL_ISS = [
+    ['I-1120','Slow response: schedule_appointment','c','dental','slow',[[22,'n'],[27,'s',7,32],[29,'s',9,41]]],
+    ['I-1042','Booking tool returned an error','c','car','tool',[[18,'r'],[20,'s',8,24],[25,'s',6,22],[29,'s',13,35]]],
+    ['I-1099','Book only after the address and zip code are provided','c','car','spec',[[27,'n']]],
+    ['I-1110','Whenever the agent tells a caller someone will call them back, notify the technician first','c','car','spec',[[20,'n']]],
+    ['I-1111','Tool call failed','w','restaurant','tool',[[10,'n'],[12,'s',6,21],[13,'s',7,24],[14,'s',5,20],[20,'s',6,22],[21,'s',8,27],[26,'s',5,21]]],
+    ['I-1112','Never confirm a price before checking the patient\u2019s insurance','w','dental','spec',[[21,'n']]],
+    ['I-1098','Ask one question at a time','w','car','spec',[[22,'s',5,20],[23,'s',6,23],[25,'s',5,21],[26,'s',7,25],[27,'s',6,22],[28,'s',5,20],[29,'s',8,28]]],
+    ['I-1104','On a first call, never say the form was just filled out','w','dental','spec',[[24,'n'],[26,'s',5,22],[28,'s',6,24],[29,'s',7,26]]],
+    ['I-1053','Told the caller to go to the emergency room','w','clinic','other',[[22,'s',5,31],[23,'s',6,35],[26,'s',5,30],[27,'s',5,28],[28,'s',6,33]]],
+    ['I-1043','Party size misheard','w','restaurant','other',[[27,'r'],[27,'s',8,26],[28,'s',6,22],[29,'s',7,24]]],
+    ['I-1131','Long pause before a transfer','w','clinic','slow',[[5,'n'],[6,'s',5,24],[7,'s',6,26],[8,'s',5,21],[9,'s',5,20],[15,'s',6,23],[16,'s',5,22]]],
+    ['I-1127','Slow response: check_table','w','restaurant','slow',[[3,'n'],[4,'s',9,30],[5,'s',7,26],[11,'s',6,22],[12,'s',5,20],[18,'s',6,21],[19,'s',5,20],[25,'s',7,25]]],
+    ['I-1125','Detail asked twice','w','insurance','spec',[[8,'n'],[9,'s',5,21],[10,'s',5,20]]],
+    ['I-1133','Read back the wrong date','w','car','spec',[[14,'n']]],
+    ['I-1122','Slow response: lookup_policy','w','insurance','slow',[[1,'n'],[2,'s',6,25],[3,'s',5,22],[16,'s',5,20],[17,'s',6,23]]],
+    ['I-1129','Transfer number not checked','w','insurance','spec',[[17,'n']]]
+  ];
+  // [time, event, issue or grouped line, issue id or null, channel, failure or '']
+  static AL_SENT = {
+    a2: [['Today 09:14','New','Book only after the address and zip code are provided','I-1099','#voice-urgent',''],['Nov 30 11:30','New','Slow response: schedule_appointment','I-1120','#voice-urgent',''],['Nov 24 08:02','New','Whenever the agent tells a caller someone will call them back, notify the technician first','I-1110','#voice-urgent',''],['Nov 22 13:40','Reopened','Booking tool returned an error','I-1042','#voice-urgent','']],
+    a3: [['Today 11:02','Spiking','Slow response: schedule_appointment','I-1120','#backend',''],['Nov 30 15:20','Spiking','Slow response: schedule_appointment','I-1120','#backend','']],
+    a5: [['Today 11:02','Spiking','Slow response: schedule_appointment','I-1120','#voice-alerts',''],['Today 08:40','Spiking','Booking tool returned an error','I-1042','#voice-alerts',''],['Yesterday 16:05','New','Book only after the address and zip code are provided','I-1099','#voice-alerts',''],['Nov 30 10:12','New','3 new issues on Car service booking',null,'#voice-alerts',''],['Nov 29 14:48','Spiking','Booking tool returned an error','I-1042','#voice-alerts','Not sent: Slack didn\u2019t respond'],['Nov 27 09:31','Spiking','Slow response: schedule_appointment','I-1120','#voice-alerts','']]
+  };
+  static mkAlert(o) { return { on:true, when:[], spike:{ calls:'5', share:'20', win:'24 hours' }, named:false, sev:[], agents:[], kinds:[], issues:[], where:[], often:'day', last:'', n30:0, broken:'', sent:[], ...o }; }
+  static copyAlert(a) { return { ...a, when:[...a.when], spike:{ ...a.spike }, sev:[...a.sev], agents:[...a.agents], kinds:[...a.kinds], issues:[...a.issues], where:[...a.where] }; }
+  static alertsInit(props, qa, qn) {
+    const C = Component, A = C.mkAlert, mode = props.alerts || 'list';
+    const list = mode === 'empty' || mode === 'noSlack' ? [] : [
+      A({ id:'a1', on:false, when:['n'], where:['#voice-all'], last:'Last sent Nov 21' }),
+      A({ id:'a2', when:['n','r'], sev:['c'], where:['#voice-urgent'], last:'Last sent 2 hours ago', n30:4, sent:C.AL_SENT.a2 }),
+      A({ id:'a3', when:['s'], named:true, issues:['I-1120'], where:['#backend'], spike:{ calls:'5', share:'', win:'24 hours' }, last:'Last sent today 11:02', n30:2, sent:C.AL_SENT.a3 }),
+      A({ id:'a4', when:['s'], sev:['w'], agents:['clinic'], where:['#clinic-oncall'], broken:'#clinic-oncall was archived in Slack' })
+    ];
+    let ed = null, edId = null, edSaved = false, edJust = false;
+    const draft = A({ when:['n','r','s'], where:['#voice-alerts'] });
+    if (props.alertEdit === 'draft') ed = draft;
+    if (props.alertEdit === 'saved') { const a = A({ ...draft, id:'a5', sev:['c'], last:'Last sent today 11:02', n30:9, sent:C.AL_SENT.a5 }); list.push(a); ed = C.copyAlert(a); edId = 'a5'; edSaved = true; edJust = true; }
+    if (qa) { const a = list.find(x => x.id === qa); if (a) { ed = C.copyAlert(a); edId = a.id; edSaved = true; } }
+    if (qn && C.AL_ISS.some(i => i[0] === qn)) ed = A({ when:['s'], named:true, issues:[qn] });
+    return { alList:list, ed, edId, edSaved, edJust, edDirty:false, edTest:null, alMenu:null };
+  }
+  alertVals() {
+    const C = Component, S = this.state, ed = S.ed;
+    const mode = this.props.alerts || 'list', admin = this.props.viewer !== 'member', noSlack = mode === 'noSlack';
+    const archived = mode === 'silent' ? ['I-1120'] : [];
+    const issById = Object.fromEntries(C.AL_ISS.map(i => [i[0], i]));
+    const join = (xs, w) => xs.length <= 1 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' ' + w + ' ' + xs[xs.length - 1];
+    const WL = { n:'New', r:'Reopened', s:'Spiking' };
+    const kindName = k => (C.AL_KINDS.find(x => x[0] === k) || [0, k])[1];
+    const subj = a => {
+      if (a.named) { const t = a.issues.filter(i => issById[i]).map(i => '\u201c' + issById[i][1] + '\u201d'); return !t.length ? 'a named issue' : t.length > 2 ? t.length + ' named issues' : join(t, 'or'); }
+      const sv = a.sev.length === 1 ? (a.sev[0] === 'c' ? 'Critical' : 'Warning') : '', kd = a.kinds.length === 1 ? kindName(a.kinds[0]) : '';
+      const noun = (kd ? kd + ' ' : '') + 'issue' + (a.kinds.length > 1 ? ' of ' + a.kinds.length + ' kinds' : '');
+      return sv || kd ? 'a ' + (sv ? sv + ' ' : '') + noun : 'any ' + noun; };
+    const parts = a => [['When '], ['which', subj(a)], [' is '], ['when', join(['n','r','s'].filter(w => a.when.includes(w)).map(w => WL[w]), 'or') || '\u2026'],
+      ...(a.named ? [] : [[' on '], ['agents', !a.agents.length ? 'any agent' : a.agents.length > 2 ? a.agents.length + ' agents' : join(a.agents.map(g => C.AGENTS[g]), 'or')]]),
+      [', tell '], ['where', join(a.where, 'and') || 'a channel'], ...(a.when.includes('s') ? [[', at most once per issue per '], ['often', a.often]] : []), ['.']];
+    const str = a => parts(a).map(p => p[p.length - 1]).join('');
+    const est = a => { const W = (C.AL_WIN.find(w => w[0] === a.spike.win) || [0, 1])[1], calls = Number(a.spike.calls) || 0, share = String(a.spike.share).trim();
+      const days = Array(30).fill(0), per = [];
+      C.AL_ISS.forEach(([id, title, sev, agent, kind, ev]) => {
+        if (archived.includes(id)) return;
+        const ok = a.named ? a.issues.includes(id) : (!a.sev.length || a.sev.includes(sev)) && (!a.agents.length || a.agents.includes(agent)) && (!a.kinds.length || a.kinds.includes(kind));
+        if (!ok) return; let n = 0, lastW = -99;
+        ev.forEach(([d, t, c, sh]) => { if (!a.when.includes(t)) return;
+          if (t === 's') { if (c * W < calls || (share !== '' && sh < Number(share))) return;
+            if (a.often === 'week') { if (d - lastW < 7) return; lastW = d; }
+            const k = a.often === 'hour' ? (c >= 8 ? 3 : c >= 6 ? 2 : 1) : 1; days[d] += k; n += k; }
+          else { days[d]++; n++; } });
+        if (n) per.push({ title, n }); });
+      return { days, per: per.sort((x, y) => y.n - x.n), total: days.reduce((x, y) => x + y, 0) }; };
+    const toggleIn = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
+    const set = fn => this.setState(s => ({ ed: { ...s.ed, ...fn(s.ed) }, edDirty:true, edJust:false, edTest:null }));
+    const tog = k => () => this.setState(s => ({ alMenu: s.alMenu === k ? null : k }));
+    const close = () => this.setState({ alMenu:null });
+    const multi = (field, opts) => opts.map(([v, l]) => ({ label:l, on: ed[field].includes(v), pick: () => set(e => ({ [field]: toggleIn(e[field], v) })) }));
+    const grp = (label, opts) => ({ label, hasLabel: !!label, opts });
+    const groupsFor = k => !ed ? [] : k === 'sev' ? [grp('', multi('sev', [['c','Critical'],['w','Warning']]))]
+      : k === 'kinds' ? [grp('', multi('kinds', C.AL_KINDS))]
+      : k === 'agents' ? [grp('', multi('agents', Object.entries(C.AGENTS)))]
+      : k === 'issues' ? [grp('', multi('issues', C.AL_ISS.filter(i => !archived.includes(i[0])).map(i => [i[0], i[1]])))]
+      : k === 'where' ? C.AL_SLACKS.map(([n, chs]) => grp(n, multi('where', chs.map(c => [c, c]))))
+      : k === 'when' ? [grp('', multi('when', [['n','New'],['r','Reopened'],['s','Spiking']]))]
+      : k === 'often' ? [grp('', ['hour','day','week'].map(v => ({ label:'At most once per issue per ' + v, on: ed.often === v, pick: () => { set(() => ({ often:v })); close(); } })))]
+      : k === 'win' ? [grp('', C.AL_WIN.map(([v]) => ({ label:v, on: ed.spike.win === v, pick: () => { set(e => ({ spike:{ ...e.spike, win:v } })); close(); } })))]
+      : k === 'which' ? (ed.named ? groupsFor('issues') : [grp('Severity', groupsFor('sev')[0].opts), grp('Kind', groupsFor('kinds')[0].opts)]) : [];
+    const e = ed ? est(ed) : null, critN = ed ? est({ ...ed, named:false, sev:['c'] }).total : 0, max = e ? Math.max(1, ...e.days) : 1;
+    const err = !ed ? '' : !ed.when.length ? 'Choose when it sends.' : ed.named && !ed.issues.length ? 'Choose at least one issue.' : !ed.where.length ? 'Choose at least one channel.' : ed.when.includes('s') && !(Number(ed.spike.calls) >= 1) ? 'Enter how many calls make a spike.' : '';
+    const canSave = !!ed && !err && (S.edDirty || !S.edSaved);
+    const fv = (f, one, many) => !ed[f].length ? 'Any' : ed[f].length === 1 ? one(ed[f][0]) : many(ed[f].length);
+    const fbtn = on => ({ display:'flex', alignItems:'center', gap:6, height:32, padding:'0 8px 0 10px', borderRadius:8, border:'1px solid ' + (on ? 'var(--ink2)' : 'var(--bc)'), background: on ? 'var(--wash)' : 'transparent', color:'var(--ink)', fontSize:13, cursor:'pointer', whiteSpace:'nowrap' });
+    const chip = on => ({ display:'flex', alignItems:'center', gap:6, height:32, padding: on ? '0 12px 0 9px' : '0 12px', borderRadius:16, border:'1px solid ' + (on ? 'var(--ink)' : 'var(--bc)'), background: on ? 'var(--wash)' : 'transparent', color: on ? 'var(--ink)' : 'var(--ink2)', fontSize:13, fontWeight: on ? 500 : 400, cursor:'pointer' });
+    const seg = on => ({ height:28, padding:'0 12px', borderRadius:6, border:0, background: on ? 'var(--wash)' : 'transparent', color: on ? 'var(--ink)' : 'var(--ink2)', fontSize:13, fontWeight: on ? 500 : 400, cursor:'pointer', whiteSpace:'nowrap' });
+    const save = () => { if (!canSave) return; this.setState(s => { const id = s.edId || 'n' + (s.alList.length + 1); const a = { ...C.copyAlert(s.ed), id };
+      return { alList: s.edId ? s.alList.map(x => x.id === id ? a : x) : [...s.alList, a], ed:a, edId:id, edSaved:true, edDirty:false, edJust:true }; }); };
+    const sentAll = ed && S.edId ? ((S.alList.find(x => x.id === S.edId) || {}).sent || []) : [];
+    const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    return {
+      alList: !ed, alEdit: !!ed, alNoSlack: noSlack, alMember: !admin, alAdmin: admin,
+      alEmpty: !noSlack && !S.alList.length, alHas: !noSlack && S.alList.length > 0,
+      newAlert: () => this.setState({ ed: C.mkAlert({ when:['n','r'], sev:['c'] }), edId:null, edSaved:false, edDirty:false, edJust:false, edTest:null, alMenu:null }),
+      alReq: 'Set up Connexity alerts for critical issues.', alCopyLabel: S.copied === 'alreq' ? 'Copied' : 'Copy',
+      alCopy: () => { try { navigator.clipboard.writeText('Set up Connexity alerts for critical issues.'); } catch (_) {} this.setState({ copied:'alreq' }); clearTimeout(this.ct); this.ct = setTimeout(() => this.setState({ copied:null }), 1800); },
+      alRows: S.alList.map(a => { const k = 'al:' + a.id, silent = a.named && a.issues.length > 0 && a.issues.every(i => archived.includes(i));
+        return { sentence: str(a), on: a.on, off: !a.on, onOk: a.on && !a.broken, onBroken: a.on && !!a.broken, broken: !!a.broken, reason: a.broken, silent,
+          meta: !a.last ? 'Nothing sent yet' : a.on ? a.last + ' \u00b7 ' + a.n30 + ' in the last 30 days' : a.last,
+          menuOpen: S.alMenu === k, toggleMenu: tog(k), toggleLabel: a.on ? 'Turn off' : 'Turn on',
+          flip: () => this.setState(s => ({ alList: s.alList.map(x => x.id === a.id ? { ...x, on: !x.on } : x), alMenu:null })),
+          del: () => this.setState(s => ({ alList: s.alList.filter(x => x.id !== a.id), alMenu:null })),
+          open: () => this.setState({ ed: C.copyAlert(a), edId:a.id, edSaved:true, edDirty:false, edJust:false, edTest:null, alMenu:null }) }; }),
+      alBack: () => this.setState({ ed:null, edId:null, alMenu:null, edTest:null }),
+      edParts: ed ? parts(ed).map(p => p.length === 1 ? { plain:true, tok:false, t:p[0], open:false, groups:[] } : { plain:false, tok:true, t:p[1], open: S.alMenu === 't:' + p[0], toggle: tog('t:' + p[0]), groups: S.alMenu === 't:' + p[0] ? groupsFor(p[0]) : [] }) : [],
+      edWhen: ed ? [['n','New'],['r','Reopened'],['s','Spiking']].map(([v, l]) => { const on = ed.when.includes(v); return { label:l, on, style: chip(on), pick: () => set(x => ({ when: toggleIn(x.when, v) })) }; }) : [],
+      edSpiking: !!ed && ed.when.includes('s'), edCalls: ed ? ed.spike.calls : '', edShare: ed ? ed.spike.share : '', edWin: ed ? ed.spike.win : '',
+      onCalls: ev => { const v = ev.target.value.replace(/[^0-9]/g, '').slice(0, 4); set(x => ({ spike:{ ...x.spike, calls:v } })); },
+      onShare: ev => { const v = ev.target.value.replace(/[^0-9]/g, '').slice(0, 3); set(x => ({ spike:{ ...x.spike, share: v === '' ? '' : String(Math.min(100, Number(v))) } })); },
+      winOpen: S.alMenu === 'f:win', winToggle: tog('f:win'), winGroups: S.alMenu === 'f:win' ? groupsFor('win') : [],
+      edFilters: !!ed && !ed.named, edNamed: !!ed && ed.named,
+      edFilterBtns: ed ? [['sev','Severity', fv('sev', v => v === 'c' ? 'Critical' : 'Warning', () => 'Critical, Warning')], ['agents','Agents', fv('agents', v => C.AGENTS[v], n => n + ' agents')], ['kinds','Kind', fv('kinds', kindName, n => n + ' kinds')]]
+        .map(([k, name, value]) => ({ name, value, style: fbtn(ed[k].length > 0), open: S.alMenu === 'f:' + k, toggle: tog('f:' + k), groups: S.alMenu === 'f:' + k ? groupsFor(k) : [] })) : [],
+      edUseNamed: () => set(() => ({ named:true })), edUseFilters: () => set(() => ({ named:false })),
+      edIssues: ed ? ed.issues.filter(i => issById[i]).map(i => ({ title: issById[i][1], remove: () => set(x => ({ issues: x.issues.filter(y => y !== i) })) })) : [],
+      addIssueOpen: S.alMenu === 'f:issues', addIssueToggle: tog('f:issues'), addIssueGroups: S.alMenu === 'f:issues' ? groupsFor('issues') : [],
+      edWhere: ed ? ed.where.map(c => { const sl = C.AL_SLACKS.find(x => x[1].includes(c)); return { ch:c, slack: sl ? sl[0] : '', ok: !!sl, gone: !sl, remove: () => set(x => ({ where: x.where.filter(y => y !== c) })) }; }) : [],
+      addChOpen: S.alMenu === 'f:where', addChToggle: tog('f:where'), addChGroups: S.alMenu === 'f:where' ? groupsFor('where') : [],
+      edOften: ed ? ['hour','day','week'].map(v => ({ label:v, style: seg(ed.often === v), pick: () => set(() => ({ often:v })) })) : [],
+      pvLine: !e ? '' : e.total ? 'In the last 30 days this alert would have sent ' + pl(e.total, 'message') + ' about ' + pl(e.per.length, 'issue') + '.' : 'In the last 30 days this alert would have sent nothing.',
+      pvDays: e ? e.days.map((v, i) => ({ title: (i === 29 ? 'Today' : (29 - i) + (29 - i === 1 ? ' day ago' : ' days ago')) + ': ' + pl(v, 'message'), bar:{ height: (v / max * 100) + '%', minHeight: v ? 2 : 0, background:'var(--ink2)', borderRadius:'2px 2px 0 0' } })) : [],
+      pvHasIssues: !!e && e.per.length > 0, pvIssues: e ? e.per.slice(0, 5).map(i => ({ title:i.title, n: String(i.n) })) : [],
+      pvMore: !!e && e.per.length > 5, pvMoreText: e ? pl(e.per.length - 5, 'more issue') : '',
+      pvLot: !!e && e.total > 60 && !ed.named && !(ed.sev.length === 1 && ed.sev[0] === 'c') && critN < e.total, pvCritN: String(critN), pvCritOnly: () => set(() => ({ sev:['c'] })),
+      edSave: save, edCantSave: !canSave,
+      edSaveStyle: { flex:'none', height:36, padding:'0 16px', borderRadius:8, border:0, background:'var(--accent)', color:'var(--on-accent)', fontSize:15, fontWeight:500, cursor: canSave ? 'pointer' : 'default', opacity: canSave ? 1 : 0.4 },
+      edErr: !!err, edErrText: err, edJust: !!S.edJust && !S.edDirty,
+      edTestFn: () => { if (!ed.where.length) return; this.setState({ edTest: join(ed.where, 'and') }); }, edTested: !!S.edTest, edTestText: S.edTest ? 'Test sent to ' + S.edTest : '',
+      edIsSaved: !!ed && !!S.edId, edHasSent: sentAll.length > 0, edNoSent: sentAll.length === 0,
+      edSent: sentAll.map(([when, ev, issue, iid, ch, fail]) => ({ when, ev, issue, ch, ok: !fail, bad: !!fail, reason: fail, href: iid ? 'Connexity Issue.dc.html?issue=' + iid : 'Connexity Issues.dc.html' }))
+    };
+  }
   constructor(props) {
     super(props);
     const checks = {}; Component.CHECKS.forEach(c => { checks[c[0]] = { fleet:c[4], over:{ ...c[5] } }; });
     let qs = null; try { qs = new URLSearchParams(window.location.search).get('section'); } catch (_) {}
     this.state = { section: props.section || qs || 'connections', copied:null, gone:{}, asking:null, checks, open:{}, pending:null, reason:'', gate:{ ...Component.GATE, levels:{ ...Component.GATE.levels } }, gateSaved:{ ...Component.GATE, levels:{ ...Component.GATE.levels } },
-      people: Component.PEOPLE.map(p => ({ name:p[0], email:p[1], can:p[2] })), invite:'', inviteCan:false, records:[], menu:null, agentF:'', whoF:'', kindF:'', periodF:30 };
+      people: Component.PEOPLE.map(p => ({ name:p[0], email:p[1], can:p[2], role:p[3] })), invite:'', inviteCan:false, records:[], menu:null, agentF:'', whoF:'', kindF:'', periodF:30 };
+    let qa = null, qn = null; try { const p = new URLSearchParams(window.location.search); qa = p.get('alert'); qn = p.get('new'); } catch (_) {}
+    Object.assign(this.state, Component.alertsInit(props, qa, qn));
+    if (qa || qn) this.state.section = 'alerts';
     this.filtRef = React.createRef();
   }
   componentDidMount() {
-    this.onDoc = e => { if (this.state.menu && this.filtRef.current && !this.filtRef.current.contains(e.target)) this.setState({ menu:null }); };
+    this.onDoc = e => { if (this.state.menu && this.filtRef.current && !this.filtRef.current.contains(e.target)) this.setState({ menu:null }); if (this.state.alMenu && !(e.target.closest && e.target.closest('[data-almenu]'))) this.setState({ alMenu:null }); };
     document.addEventListener('mousedown', this.onDoc);
   }
   componentWillUnmount() { document.removeEventListener('mousedown', this.onDoc); clearTimeout(this.ct); }
@@ -268,7 +528,7 @@ class Component extends DCLogic {
       sections: C.SECTIONS.map(([id, label]) => ({ label, pick: () => this.setState({ section:id, pending:null, reason:'' }),
         style: { display:'flex', alignItems:'center', height:36, padding:'0 12px', borderRadius:8, border:0, textAlign:'left', background: S.section === id ? 'var(--wash)' : 'transparent', color: S.section === id ? 'var(--ink)' : 'var(--ink2)', fontSize:15, cursor:'pointer' } })),
       creditsState: this.props.credits || 'ok',
-      onConnections: S.section === 'connections', onChecks: S.section === 'checks', onGate: S.section === 'gate', onTeam: S.section === 'team', onAudit: S.section === 'audit',
+      onAlerts: S.section === 'alerts', ...this.alertVals(), onConnections: S.section === 'connections', onChecks: S.section === 'checks', onGate: S.section === 'gate', onTeam: S.section === 'team', onAudit: S.section === 'audit',
       cancelDisc: () => this.setState({ asking:null }),
       connGroups: (() => {
         const copyFn = (key, text) => () => { try { navigator.clipboard.writeText(text); } catch (_) {} this.setState({ copied:key }); clearTimeout(this.ct); this.ct = setTimeout(() => this.setState({ copied:null }), 1800); };
@@ -316,7 +576,8 @@ class Component extends DCLogic {
       cancelGate: () => this.setState(s => ({ gate:{ ...s.gateSaved, levels:{ ...s.gateSaved.levels } }, reason:'' })),
       saveGate: () => { if (noReason) return; const g = S.gate; this.setState(s => ({ gateSaved:{ ...s.gate, levels:{ ...s.gate.levels } }, reason:'' }));
         this.record('gate', null, `You changed the gate: ${['text','audio','phone'].filter(k => g.levels[k]).map(k => k[0].toUpperCase() + k.slice(1)).join(', ')} \u00b7 ${g.threshold}% to pass \u00b7 ${g.repeats} repeats`, S.reason.trim()); },
-      people: S.people.map(p => ({ name:p.name, email:p.email, initial:p.name[0].toUpperCase(), canText: p.can ? 'Can approve' : 'View only' })),
+      people: S.people.map(p => ({ name:p.name, email:p.email, role:p.role, self: p.email === (this.props.viewer === 'member' ? 'priya@example.com' : 'alex@example.com'), initial:p.name[0].toUpperCase(), canText: p.can ? 'Can approve' : 'View only' })),
+      teamAdmin: this.props.viewer !== 'member', teamAssistants: C.TEAM_ASSISTANTS.map(name => ({ name })),
       invite: S.invite, onInvite: e => this.setState({ invite: e.target.value }), noInvite: !/.+@.+\..+/.test(S.invite.trim()),
       inviteCan: S.inviteCan, inviteCannot: !S.inviteCan, toggleInviteCan: e => { e.preventDefault(); this.setState(s => ({ inviteCan: !s.inviteCan })); },
       inviteStyle: { height:36, padding:'0 16px', borderRadius:8, border:0, background:'var(--accent)', color:'var(--on-accent)', fontSize:15, fontWeight:500, cursor:'pointer', opacity: /.+@.+\..+/.test(S.invite.trim()) ? 1 : 0.4 },

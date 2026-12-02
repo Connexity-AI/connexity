@@ -210,7 +210,8 @@ def test_creating_an_alert_needs_when_and_where(
     r = _write(client, user, when=["new"])
 
     assert r.status_code == 422
-    assert "`where`" in r.json()["detail"]["error"]
+    assert r.json()["detail"]["error"] == "A new alert needs at least one channel."
+    assert "`where`" in r.json()["detail"]["next_steps"][0]
 
 
 def test_an_alert_is_created_recorded_and_shows_what_it_would_send(

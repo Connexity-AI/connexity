@@ -13,6 +13,7 @@ from app.api.deps import (
     get_current_user,
     require_approver,
 )
+from app.crud import alert as crud_alert
 from app.crud.check import IssueSummary
 from app.models import (
     Category,
@@ -20,6 +21,7 @@ from app.models import (
     IssuePublic,
     IssueStateUpdate,
 )
+from app.models.alert import MuteRequest
 from app.models.enums import IssueState
 from app.models.issue_list import IssueListPublic, IssuePeriod, IssueStatusFilter
 from app.models.issue_page import (
@@ -147,6 +149,35 @@ def get_issue(
     issue = crud.get_issue(session=session, issue_id=issue_id, company_id=company_id)
     if issue is None:
         raise HTTPException(status_code=404, detail="Issue not found")
+    return issue_page(
+        session=session,
+        issue=issue,
+        summary=crud.summarise_issue(session=session, issue=issue),
+    )
+
+
+@router.post("/issues/{issue_id}/mute", response_model=IssuePagePublic)
+def mute_issue(
+    session: SessionDep,
+    company_id: CurrentCompany,
+    current_user: CurrentUser,
+    issue_id: uuid.UUID,
+    body: MuteRequest,
+) -> IssuePagePublic:
+    """Mute an issue for alerts for a day, a week or until unmuted, or unmute it. It
+    still counts in the score. Anyone in the workspace (Decided by Dmytro,
+    2026-12-02)."""
+    issue = crud.get_issue(session=session, issue_id=issue_id, company_id=company_id)
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found")
+    issue = crud_alert.mute_issue(
+        session=session,
+        issue=issue,
+        duration=body.duration,
+        by=current_user,
+        assistant_name=None,
+        reason=None,
+    )
     return issue_page(
         session=session,
         issue=issue,

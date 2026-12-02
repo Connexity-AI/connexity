@@ -45,6 +45,21 @@ export class UrlGenerator {
     return `/${workspace}/issues/` as Route;
   }
 
+  /** Settings › Alerts, the only section of workspace settings so far. */
+  static alerts(workspace: string) {
+    return `/${workspace}/settings/` as Route;
+  }
+
+  static alert(workspace: string, id: string) {
+    return `/${workspace}/settings/alerts/${id}/` as Route;
+  }
+
+  /** A new alert; from an issue, with that issue named. */
+  static newAlert(workspace: string, issueId?: string) {
+    const issue = issueId ? `?issue=${issueId}` : '';
+    return `/${workspace}/settings/alerts/new/${issue}` as Route;
+  }
+
   /** Issues of one area (a category key) over the same period and agent, as the
    * Dashboard's area rows link. */
   static issuesInArea(

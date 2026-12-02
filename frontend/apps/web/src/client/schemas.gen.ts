@@ -1125,6 +1125,689 @@ export const AgentVersionOptionPublicSchema = {
   title: 'AgentVersionOptionPublic',
 } as const;
 
+export const AlertChoicesPublicSchema = {
+  properties: {
+    agents: {
+      items: {
+        $ref: '#/components/schemas/ChoicePublic',
+      },
+      type: 'array',
+      title: 'Agents',
+    },
+    kinds: {
+      items: {
+        $ref: '#/components/schemas/ChoicePublic',
+      },
+      type: 'array',
+      title: 'Kinds',
+      description: 'Categories and checks; `id` is the key to send',
+    },
+    issues: {
+      items: {
+        $ref: '#/components/schemas/ChoicePublic',
+      },
+      type: 'array',
+      title: 'Issues',
+    },
+  },
+  type: 'object',
+  required: ['agents', 'kinds', 'issues'],
+  title: 'AlertChoicesPublic',
+} as const;
+
+export const AlertCoverPublicSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Id',
+    },
+    sentence: {
+      type: 'string',
+      title: 'Sentence',
+    },
+  },
+  type: 'object',
+  required: ['id', 'sentence'],
+  title: 'AlertCoverPublic',
+} as const;
+
+export const AlertDetailPublicSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Id',
+    },
+    sentence: {
+      type: 'string',
+      title: 'Sentence',
+    },
+    enabled: {
+      type: 'boolean',
+      title: 'Enabled',
+    },
+    state: {
+      type: 'string',
+      enum: ['on', 'off', 'silent'],
+      title: 'State',
+    },
+    last_sent_at: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'date-time',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Last Sent At',
+    },
+    sent_30d: {
+      type: 'integer',
+      title: 'Sent 30D',
+      description: 'Messages sent in the last 30 days',
+    },
+    cannot_deliver: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Cannot Deliver',
+    },
+    when: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'When',
+    },
+    spike_calls: {
+      type: 'integer',
+      title: 'Spike Calls',
+    },
+    spike_share: {
+      anyOf: [
+        {
+          type: 'integer',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Spike Share',
+    },
+    spike_hours: {
+      type: 'integer',
+      title: 'Spike Hours',
+    },
+    how_often: {
+      type: 'string',
+      title: 'How Often',
+    },
+    severities: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Severities',
+    },
+    agent_ids: {
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      type: 'array',
+      title: 'Agent Ids',
+    },
+    kinds: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Kinds',
+    },
+    issue_ids: {
+      items: {
+        type: 'string',
+        format: 'uuid',
+      },
+      type: 'array',
+      title: 'Issue Ids',
+    },
+    where: {
+      items: {
+        $ref: '#/components/schemas/AlertWherePublic',
+      },
+      type: 'array',
+      title: 'Where',
+    },
+    sent: {
+      items: {
+        $ref: '#/components/schemas/AlertSentPublic',
+      },
+      type: 'array',
+      title: 'Sent',
+    },
+  },
+  type: 'object',
+  required: [
+    'id',
+    'sentence',
+    'enabled',
+    'state',
+    'last_sent_at',
+    'sent_30d',
+    'cannot_deliver',
+    'when',
+    'spike_calls',
+    'spike_share',
+    'spike_hours',
+    'how_often',
+    'severities',
+    'agent_ids',
+    'kinds',
+    'issue_ids',
+    'where',
+    'sent',
+  ],
+  title: 'AlertDetailPublic',
+} as const;
+
+export const AlertPreviewPublicSchema = {
+  properties: {
+    sentence: {
+      type: 'string',
+      title: 'Sentence',
+      description: 'The alert as one sentence',
+    },
+    summary: {
+      type: 'string',
+      title: 'Summary',
+      description: "'In the last 30 days ... 14 messages ...'",
+    },
+    messages: {
+      type: 'integer',
+      title: 'Messages',
+    },
+    issues: {
+      type: 'integer',
+      title: 'Issues',
+    },
+    by_day: {
+      items: {
+        $ref: '#/components/schemas/PreviewDayPublic',
+      },
+      type: 'array',
+      title: 'By Day',
+    },
+    by_issue: {
+      items: {
+        $ref: '#/components/schemas/PreviewIssuePublic',
+      },
+      type: 'array',
+      title: 'By Issue',
+    },
+    critical_only: {
+      anyOf: [
+        {
+          type: 'integer',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Critical Only',
+    },
+  },
+  type: 'object',
+  required: ['sentence', 'summary', 'messages', 'issues', 'by_day', 'by_issue', 'critical_only'],
+  title: 'AlertPreviewPublic',
+} as const;
+
+export const AlertRowPublicSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Id',
+    },
+    sentence: {
+      type: 'string',
+      title: 'Sentence',
+    },
+    enabled: {
+      type: 'boolean',
+      title: 'Enabled',
+    },
+    state: {
+      type: 'string',
+      enum: ['on', 'off', 'silent'],
+      title: 'State',
+    },
+    last_sent_at: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'date-time',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Last Sent At',
+    },
+    sent_30d: {
+      type: 'integer',
+      title: 'Sent 30D',
+      description: 'Messages sent in the last 30 days',
+    },
+    cannot_deliver: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Cannot Deliver',
+    },
+  },
+  type: 'object',
+  required: ['id', 'sentence', 'enabled', 'state', 'last_sent_at', 'sent_30d', 'cannot_deliver'],
+  title: 'AlertRowPublic',
+} as const;
+
+export const AlertSentPublicSchema = {
+  properties: {
+    event: {
+      type: 'string',
+      title: 'Event',
+      description: 'new, reopened, spiking, fixed or burst',
+    },
+    issue_id: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Issue Id',
+    },
+    issue: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Issue',
+    },
+    events: {
+      type: 'integer',
+      title: 'Events',
+      description: 'How many events it carried (a burst: many)',
+    },
+    channel: {
+      type: 'string',
+      title: 'Channel',
+    },
+    state: {
+      type: 'string',
+      title: 'State',
+    },
+    reason: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Reason',
+    },
+    at: {
+      type: 'string',
+      format: 'date-time',
+      title: 'At',
+    },
+  },
+  type: 'object',
+  required: ['event', 'issue_id', 'issue', 'events', 'channel', 'state', 'reason', 'at'],
+  title: 'AlertSentPublic',
+} as const;
+
+export const AlertSlackPublicSchema = {
+  properties: {
+    set_up: {
+      type: 'boolean',
+      title: 'Set Up',
+      description: 'Slack is set up on this Connexity',
+    },
+    connected: {
+      type: 'boolean',
+      title: 'Connected',
+      description: 'This workspace may use at least one connected Slack',
+    },
+    is_admin: {
+      type: 'boolean',
+      title: 'Is Admin',
+      description: 'The person is an Admin of the agency',
+    },
+  },
+  type: 'object',
+  required: ['set_up', 'connected', 'is_admin'],
+  title: 'AlertSlackPublic',
+} as const;
+
+export const AlertTestPublicSchema = {
+  properties: {
+    channels: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Channels',
+    },
+  },
+  type: 'object',
+  required: ['channels'],
+  title: 'AlertTestPublic',
+} as const;
+
+export const AlertWhereInSchema = {
+  properties: {
+    connection_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Connection Id',
+      description: 'A Slack connection the workspace may use',
+    },
+    channel_id: {
+      type: 'string',
+      maxLength: 32,
+      minLength: 1,
+      title: 'Channel Id',
+      description: 'A channel of that connection',
+    },
+    channel_name: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 255,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Channel Name',
+      description:
+        "The channel's name, trusted for a preview only; a saved alert names its channels from Slack",
+    },
+  },
+  type: 'object',
+  required: ['connection_id', 'channel_id'],
+  title: 'AlertWhereIn',
+} as const;
+
+export const AlertWherePublicSchema = {
+  properties: {
+    connection_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Connection Id',
+    },
+    connection_name: {
+      type: 'string',
+      title: 'Connection Name',
+    },
+    channel_id: {
+      type: 'string',
+      title: 'Channel Id',
+    },
+    channel_name: {
+      type: 'string',
+      title: 'Channel Name',
+    },
+  },
+  type: 'object',
+  required: ['connection_id', 'connection_name', 'channel_id', 'channel_name'],
+  title: 'AlertWherePublic',
+} as const;
+
+export const AlertWriteSchema = {
+  properties: {
+    alert_id: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Alert Id',
+    },
+    when: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+            enum: ['new', 'reopened', 'spiking'],
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'When',
+    },
+    spike_calls: {
+      anyOf: [
+        {
+          type: 'integer',
+          maximum: 10000,
+          minimum: 1,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Spike Calls',
+    },
+    spike_share: {
+      anyOf: [
+        {
+          type: 'integer',
+          maximum: 100,
+          minimum: 1,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Spike Share',
+    },
+    no_spike_share: {
+      type: 'boolean',
+      title: 'No Spike Share',
+      default: false,
+    },
+    spike_hours: {
+      anyOf: [
+        {
+          type: 'integer',
+          maximum: 168,
+          minimum: 1,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Spike Hours',
+    },
+    how_often: {
+      anyOf: [
+        {
+          type: 'string',
+          enum: ['hour', 'day', 'week'],
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'How Often',
+    },
+    severities: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+            enum: ['critical', 'warning'],
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Severities',
+    },
+    agent_ids: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+            format: 'uuid',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Agent Ids',
+    },
+    kinds: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Kinds',
+    },
+    issue_ids: {
+      anyOf: [
+        {
+          items: {
+            type: 'string',
+            format: 'uuid',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Issue Ids',
+    },
+    where: {
+      anyOf: [
+        {
+          items: {
+            $ref: '#/components/schemas/AlertWhereIn',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Where',
+    },
+    enabled: {
+      anyOf: [
+        {
+          type: 'boolean',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Enabled',
+    },
+    delete: {
+      type: 'boolean',
+      title: 'Delete',
+      default: false,
+    },
+    save: {
+      type: 'boolean',
+      title: 'Save',
+      default: true,
+    },
+    approved: {
+      type: 'boolean',
+      title: 'Approved',
+      default: false,
+    },
+    reason: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 2000,
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Reason',
+    },
+  },
+  type: 'object',
+  title: 'AlertWrite',
+  description:
+    "An alert's parts. Left out (None) keeps the alert's value; an empty list clears\na filter.",
+} as const;
+
+export const AlertsPagePublicSchema = {
+  properties: {
+    alerts: {
+      items: {
+        $ref: '#/components/schemas/AlertRowPublic',
+      },
+      type: 'array',
+      title: 'Alerts',
+    },
+    slack: {
+      $ref: '#/components/schemas/AlertSlackPublic',
+    },
+  },
+  type: 'object',
+  required: ['alerts', 'slack'],
+  title: 'AlertsPagePublic',
+} as const;
+
 export const AnsweredAgentPublicSchema = {
   properties: {
     agent_id: {
@@ -2495,6 +3178,62 @@ export const CategoryPublicSchema = {
   title: 'CategoryPublic',
 } as const;
 
+export const ChannelGroupPublicSchema = {
+  properties: {
+    connection_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Connection Id',
+    },
+    name: {
+      type: 'string',
+      title: 'Name',
+    },
+    channels: {
+      items: {
+        $ref: '#/components/schemas/ChannelPublic',
+      },
+      type: 'array',
+      title: 'Channels',
+    },
+    error: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Error',
+      description: 'Why the channels could not be read',
+    },
+  },
+  type: 'object',
+  required: ['connection_id', 'name', 'channels'],
+  title: 'ChannelGroupPublic',
+} as const;
+
+export const ChannelPublicSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      title: 'Id',
+    },
+    name: {
+      type: 'string',
+      title: 'Name',
+    },
+    private: {
+      type: 'boolean',
+      title: 'Private',
+    },
+  },
+  type: 'object',
+  required: ['id', 'name', 'private'],
+  title: 'ChannelPublic',
+} as const;
+
 export const CheckKindSchema = {
   type: 'string',
   enum: ['code_based', 'classifier', 'judge'],
@@ -2582,6 +3321,22 @@ export const ChecksRunResultSchema = {
   type: 'object',
   required: ['checked', 'remaining'],
   title: 'ChecksRunResult',
+} as const;
+
+export const ChoicePublicSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      title: 'Id',
+    },
+    name: {
+      type: 'string',
+      title: 'Name',
+    },
+  },
+  type: 'object',
+  required: ['id', 'name'],
+  title: 'ChoicePublic',
 } as const;
 
 export const ClarificationAnswerPublicSchema = {
@@ -4928,6 +5683,9 @@ export const IssueHistoryPublicSchema = {
         'marked_false',
         'counted_again',
         'brought_back',
+        'muted',
+        'unmuted',
+        'alert_sent',
       ],
       title: 'Kind',
     },
@@ -5346,6 +6104,33 @@ export const IssuePagePublicSchema = {
       type: 'array',
       title: 'Affected Calls',
       description: 'The latest 10 calls in the period, newest first, one row per call',
+    },
+    muted: {
+      type: 'boolean',
+      title: 'Muted',
+      description: 'Muted: no alert sends about it; it still counts',
+      default: false,
+    },
+    muted_until: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'date-time',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Muted Until',
+      description: 'When the mute ends; empty while muted means until unmuted',
+    },
+    covered_by: {
+      items: {
+        $ref: '#/components/schemas/AlertCoverPublic',
+      },
+      type: 'array',
+      title: 'Covered By',
+      description: 'The alerts that are on and take this issue',
     },
     history: {
       items: {
@@ -6607,6 +7392,35 @@ export const McpAlertPreviewSchema = {
       title: 'Examples',
       description: 'Up to five issues it would have sent about',
     },
+    by_day: {
+      items: {
+        $ref: '#/components/schemas/McpPreviewDay',
+      },
+      type: 'array',
+      title: 'By Day',
+      description: 'Messages on each of the 30 days, oldest first',
+    },
+    by_issue: {
+      items: {
+        $ref: '#/components/schemas/McpPreviewIssue',
+      },
+      type: 'array',
+      title: 'By Issue',
+      description: 'Messages per issue, most first',
+    },
+    critical_only: {
+      anyOf: [
+        {
+          type: 'integer',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Critical Only',
+      description:
+        'What the same alert for critical issues only would send; empty when it is already critical only or names issues',
+    },
   },
   type: 'object',
   required: ['sentence', 'messages', 'issues', 'by_event', 'examples'],
@@ -6674,27 +7488,6 @@ export const McpAlertWhereSchema = {
   type: 'object',
   required: ['connection_id', 'connection_name', 'channel_id', 'channel_name', 'connection_state'],
   title: 'McpAlertWhere',
-} as const;
-
-export const McpAlertWhereInSchema = {
-  properties: {
-    connection_id: {
-      type: 'string',
-      format: 'uuid',
-      title: 'Connection Id',
-      description: "A destination's `id` from `list_destinations`",
-    },
-    channel_id: {
-      type: 'string',
-      maxLength: 32,
-      minLength: 1,
-      title: 'Channel Id',
-      description: "A channel's `id` from `list_destinations`",
-    },
-  },
-  type: 'object',
-  required: ['connection_id', 'channel_id'],
-  title: 'McpAlertWhereIn',
 } as const;
 
 export const McpAlertWrittenSchema = {
@@ -9274,6 +10067,33 @@ export const McpIssueSchema = {
       title: 'Affected Calls',
       description: 'The latest 10 calls in the period, newest first, one row per call',
     },
+    muted: {
+      type: 'boolean',
+      title: 'Muted',
+      description: 'Muted: no alert sends about it; it still counts',
+      default: false,
+    },
+    muted_until: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'date-time',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Muted Until',
+      description: 'When the mute ends; empty while muted means until unmuted',
+    },
+    covered_by: {
+      items: {
+        $ref: '#/components/schemas/AlertCoverPublic',
+      },
+      type: 'array',
+      title: 'Covered By',
+      description: 'The alerts that are on and take this issue',
+    },
     history: {
       items: {
         $ref: '#/components/schemas/IssueHistoryPublic',
@@ -9410,25 +10230,6 @@ export const McpIssueSchema = {
         },
       ],
       description: 'With `not_counted`: one page of that group, newest first',
-    },
-    muted: {
-      type: 'boolean',
-      title: 'Muted',
-      description: 'Muted: no alert sends about it; it still counts',
-      default: false,
-    },
-    muted_until: {
-      anyOf: [
-        {
-          type: 'string',
-          format: 'date-time',
-        },
-        {
-          type: 'null',
-        },
-      ],
-      title: 'Muted Until',
-      description: 'When the mute ends; empty while muted means until unmuted',
     },
   },
   type: 'object',
@@ -10045,6 +10846,44 @@ export const McpPersonSchema = {
     'is_you',
   ],
   title: 'McpPerson',
+} as const;
+
+export const McpPreviewDaySchema = {
+  properties: {
+    day: {
+      type: 'string',
+      format: 'date',
+      title: 'Day',
+    },
+    messages: {
+      type: 'integer',
+      title: 'Messages',
+    },
+  },
+  type: 'object',
+  required: ['day', 'messages'],
+  title: 'McpPreviewDay',
+} as const;
+
+export const McpPreviewIssueSchema = {
+  properties: {
+    issue_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Issue Id',
+    },
+    title: {
+      type: 'string',
+      title: 'Title',
+    },
+    messages: {
+      type: 'integer',
+      title: 'Messages',
+    },
+  },
+  type: 'object',
+  required: ['issue_id', 'title', 'messages'],
+  title: 'McpPreviewIssue',
 } as const;
 
 export const McpRaiseClarificationsSchema = {
@@ -11458,7 +12297,7 @@ export const McpWriteAlertSchema = {
       anyOf: [
         {
           items: {
-            $ref: '#/components/schemas/McpAlertWhereIn',
+            $ref: '#/components/schemas/AlertWhereIn',
           },
           type: 'array',
         },
@@ -11509,6 +12348,7 @@ export const McpWriteAlertSchema = {
   },
   type: 'object',
   title: 'McpWriteAlert',
+  description: "`write_alert`'s input: the alert's parts (`app/models/alert.py`).",
 } as const;
 
 export const McpWriteScenarioSetSchema = {
@@ -11689,6 +12529,19 @@ export const MoneyPublicSchema = {
   ],
   title: 'MoneyPublic',
   description: 'What an agency has left, in dollars.',
+} as const;
+
+export const MuteRequestSchema = {
+  properties: {
+    duration: {
+      type: 'string',
+      enum: ['day', 'week', 'until_unmuted', 'unmute'],
+      title: 'Duration',
+    },
+  },
+  type: 'object',
+  required: ['duration'],
+  title: 'MuteRequest',
 } as const;
 
 export const NotCountedPublicSchema = {
@@ -12235,6 +13088,44 @@ export const PlatformSchema = {
   type: 'string',
   enum: ['retell', 'vapi', 'elevenlabs', 'webhook'],
   title: 'Platform',
+} as const;
+
+export const PreviewDayPublicSchema = {
+  properties: {
+    day: {
+      type: 'string',
+      format: 'date',
+      title: 'Day',
+    },
+    messages: {
+      type: 'integer',
+      title: 'Messages',
+    },
+  },
+  type: 'object',
+  required: ['day', 'messages'],
+  title: 'PreviewDayPublic',
+} as const;
+
+export const PreviewIssuePublicSchema = {
+  properties: {
+    issue_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Issue Id',
+    },
+    title: {
+      type: 'string',
+      title: 'Title',
+    },
+    messages: {
+      type: 'integer',
+      title: 'Messages',
+    },
+  },
+  type: 'object',
+  required: ['issue_id', 'title', 'messages'],
+  title: 'PreviewIssuePublic',
 } as const;
 
 export const ReadinessPublicSchema = {

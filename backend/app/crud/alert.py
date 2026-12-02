@@ -14,10 +14,11 @@ from app.models.alert import (
     Destination,
     IssueEvent,
     Notification,
+    NotificationState,
 )
 from app.models.category import Category
 from app.models.check import DecisionRecord, Issue
-from app.models.enums import DecisionKind
+from app.models.enums import DecisionKind, IssueState
 from app.models.slack import SlackConnection
 from app.models.user import User
 
@@ -266,3 +267,41 @@ def known_kinds(*, session: Session, company_id: uuid.UUID) -> set[str]:
         ).all()
     )
     return kinds
+
+
+def sent_counts(
+    *, session: Session, alert_ids: list[uuid.UUID], since: datetime
+) -> dict[uuid.UUID, tuple[int, datetime | None]]:
+    """For each alert, messages sent since ``since`` and when it last sent."""
+    found: dict[uuid.UUID, tuple[int, datetime | None]] = {
+        a: (0, None) for a in alert_ids
+    }
+    for alert_id in alert_ids:
+        rows = session.exec(
+            select(Notification.sent_at).where(
+                col(Notification.alert_ids).contains([str(alert_id)]),
+                Notification.state == NotificationState.sent,
+            )
+        ).all()
+        times = [t for t in rows if t is not None]
+        found[alert_id] = (
+            sum(1 for t in times if t >= since),
+            max(times) if times else None,
+        )
+    return found
+
+
+def open_issues(*, session: Session, company_id: uuid.UUID) -> list[Issue]:
+    """The workspace's issues that are open or reopened, of agents not deleted."""
+    return list(
+        session.exec(
+            select(Issue)
+            .join(Agent, col(Agent.id) == Issue.agent_id)
+            .where(
+                Issue.company_id == company_id,
+                col(Issue.state).in_([IssueState.OPEN, IssueState.REOPENED]),
+                col(Agent.deleted_at).is_(None),
+            )
+            .order_by(col(Issue.created_at).desc())
+        ).all()
+    )

@@ -2094,12 +2094,33 @@ class WouldSend(BaseModel):
     why: str | None = None
 
 
+class PreviewDay(BaseModel):
+    day: str
+    messages: int
+
+
+class PreviewIssue(BaseModel):
+    issue_id: str
+    title: str
+    messages: int
+
+
 class AlertPreview(BaseModel):
     sentence: str
     messages: int
     issues: int
     by_event: dict[str, int] = Field(default_factory=dict)
     examples: list[str] = Field(default_factory=list)
+    by_day: list[PreviewDay] = Field(
+        default_factory=list, description="Messages on each of the 30 days"
+    )
+    by_issue: list[PreviewIssue] = Field(
+        default_factory=list, description="Messages per issue, most first"
+    )
+    critical_only: int | None = Field(
+        default=None,
+        description="What the same alert for critical issues only would send",
+    )
 
 
 class SentNotification(BaseModel):

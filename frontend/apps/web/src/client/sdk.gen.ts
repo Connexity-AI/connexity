@@ -45,6 +45,33 @@ import type {
   AgentsListWorkspaceAgentsData,
   AgentsListWorkspaceAgentsErrors,
   AgentsListWorkspaceAgentsResponses,
+  AlertsCreateAlertData,
+  AlertsCreateAlertErrors,
+  AlertsCreateAlertResponses,
+  AlertsDeleteAlertData,
+  AlertsDeleteAlertErrors,
+  AlertsDeleteAlertResponses,
+  AlertsPreviewAlertData,
+  AlertsPreviewAlertErrors,
+  AlertsPreviewAlertResponses,
+  AlertsReadAlertData,
+  AlertsReadAlertErrors,
+  AlertsReadAlertResponses,
+  AlertsReadAlertsData,
+  AlertsReadAlertsErrors,
+  AlertsReadAlertsResponses,
+  AlertsReadChannelsData,
+  AlertsReadChannelsErrors,
+  AlertsReadChannelsResponses,
+  AlertsReadChoicesData,
+  AlertsReadChoicesErrors,
+  AlertsReadChoicesResponses,
+  AlertsTestAlertData,
+  AlertsTestAlertErrors,
+  AlertsTestAlertResponses,
+  AlertsUpdateAlertData,
+  AlertsUpdateAlertErrors,
+  AlertsUpdateAlertResponses,
   AssistantConnectionAllowRequestData,
   AssistantConnectionAllowRequestErrors,
   AssistantConnectionAllowRequestResponses,
@@ -216,6 +243,9 @@ import type {
   IssuesListIssuesData,
   IssuesListIssuesErrors,
   IssuesListIssuesResponses,
+  IssuesMuteIssueData,
+  IssuesMuteIssueErrors,
+  IssuesMuteIssueResponses,
   IssuesSetIssueStateData,
   IssuesSetIssueStateErrors,
   IssuesSetIssueStateResponses,
@@ -4168,6 +4198,38 @@ export class IssuesService {
   }
 
   /**
+   * Mute Issue
+   *
+   * Mute an issue for alerts for a day, a week or until unmuted, or unmute it. It
+   * still counts in the score. Anyone in the workspace (Decided by Dmytro,
+   * 2026-12-02).
+   */
+  public static muteIssue<ThrowOnError extends boolean = false>(
+    options: Options<IssuesMuteIssueData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      IssuesMuteIssueResponses,
+      IssuesMuteIssueErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/issues/{issue_id}/mute',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
    * Get Not Counted
    *
    * One group of the issue's "Not counted" list, newest first: findings marked as
@@ -4258,6 +4320,248 @@ export class IssuesService {
         'Content-Type': 'application/json',
         ...options.headers,
       },
+    });
+  }
+}
+
+export class AlertsService {
+  /**
+   * Read Alerts
+   *
+   * The workspace's alerts, and whether it has a Slack to send to.
+   */
+  public static readAlerts<ThrowOnError extends boolean = false>(
+    options?: Options<AlertsReadAlertsData, ThrowOnError>
+  ) {
+    return (options?.client ?? client).get<
+      AlertsReadAlertsResponses,
+      AlertsReadAlertsErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts',
+      ...options,
+    });
+  }
+
+  /**
+   * Create Alert
+   */
+  public static createAlert<ThrowOnError extends boolean = false>(
+    options: Options<AlertsCreateAlertData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      AlertsCreateAlertResponses,
+      AlertsCreateAlertErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Read Choices
+   *
+   * What an alert's Which may name: agents, kinds and the open issues.
+   */
+  public static readChoices<ThrowOnError extends boolean = false>(
+    options?: Options<AlertsReadChoicesData, ThrowOnError>
+  ) {
+    return (options?.client ?? client).get<
+      AlertsReadChoicesResponses,
+      AlertsReadChoicesErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts/choices',
+      ...options,
+    });
+  }
+
+  /**
+   * Read Channels
+   *
+   * The Slack channels this workspace may send to, by connection.
+   */
+  public static readChannels<ThrowOnError extends boolean = false>(
+    options?: Options<AlertsReadChannelsData, ThrowOnError>
+  ) {
+    return (options?.client ?? client).get<
+      AlertsReadChannelsResponses,
+      AlertsReadChannelsErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts/channels',
+      ...options,
+    });
+  }
+
+  /**
+   * Preview Alert
+   *
+   * What the parts would have sent in the last 30 days. Saves nothing.
+   */
+  public static previewAlert<ThrowOnError extends boolean = false>(
+    options: Options<AlertsPreviewAlertData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      AlertsPreviewAlertResponses,
+      AlertsPreviewAlertErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts/preview',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Delete Alert
+   */
+  public static deleteAlert<ThrowOnError extends boolean = false>(
+    options: Options<AlertsDeleteAlertData, ThrowOnError>
+  ) {
+    return (options.client ?? client).delete<
+      AlertsDeleteAlertResponses,
+      AlertsDeleteAlertErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts/{alert_id}',
+      ...options,
+    });
+  }
+
+  /**
+   * Read Alert
+   */
+  public static readAlert<ThrowOnError extends boolean = false>(
+    options: Options<AlertsReadAlertData, ThrowOnError>
+  ) {
+    return (options.client ?? client).get<
+      AlertsReadAlertResponses,
+      AlertsReadAlertErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts/{alert_id}',
+      ...options,
+    });
+  }
+
+  /**
+   * Update Alert
+   *
+   * Change an alert: only the parts given change; `enabled` turns it off or on.
+   */
+  public static updateAlert<ThrowOnError extends boolean = false>(
+    options: Options<AlertsUpdateAlertData, ThrowOnError>
+  ) {
+    return (options.client ?? client).put<
+      AlertsUpdateAlertResponses,
+      AlertsUpdateAlertErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts/{alert_id}',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Test Alert
+   *
+   * A test of the alert's message to each of its channels.
+   */
+  public static testAlert<ThrowOnError extends boolean = false>(
+    options: Options<AlertsTestAlertData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      AlertsTestAlertResponses,
+      AlertsTestAlertErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts/{alert_id}/test',
+      ...options,
     });
   }
 }

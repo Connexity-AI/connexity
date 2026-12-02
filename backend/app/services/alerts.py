@@ -7,8 +7,8 @@ events an alert would send are only shown.
 import uuid
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import exists
 from sqlmodel import Session, col, func, select
@@ -317,6 +317,12 @@ class Preview:
     issues: int = 0
     by_event: dict[str, int] = field(default_factory=dict)
     examples: list[str] = field(default_factory=list)
+    # Messages on each of the 30 days, oldest first.
+    by_day: list[tuple[date, int]] = field(default_factory=list)
+    # (issue id, title, messages), most first.
+    by_issue: list[tuple[uuid.UUID, str, int]] = field(default_factory=list)
+    # What the same alert for critical issues only would send, when it is not already.
+    critical_only: int | None = None
 
     @property
     def sentence(self) -> str:
@@ -333,8 +339,11 @@ def preview(
     company_id: uuid.UUID,
     spec: AlertSpec,
     now: datetime | None = None,
+    *,
+    with_suggestion: bool = True,
 ) -> Preview:
-    """Replay the last 30 days with the alert's parts. Bursts are not replayed."""
+    """Replay the last 30 days with the alert's parts. Bursts are not replayed. Also
+    what critical only would send, for the suggestion of a narrower alert."""
     now = now or datetime.now(UTC)
     start = now - timedelta(days=PREVIEW_DAYS)
     issues = list(
@@ -353,7 +362,7 @@ def preview(
         for f in facts(session, issues)
         if filters_match(spec, f) and not muted(f.issue, now)
     ]
-    events: dict[uuid.UUID, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    events: dict[uuid.UUID, list[tuple[str, datetime]]] = defaultdict(list)
     ids = [f.issue.id for f in matching]
     if ids and "new" in spec.events:
         firsts = session.exec(
@@ -369,36 +378,49 @@ def preview(
         ).all()
         for issue_id, first in firsts:
             if first is not None and first.replace(tzinfo=UTC) >= start:
-                events[issue_id]["new"] += 1
+                events[issue_id].append(("new", first.replace(tzinfo=UTC)))
     if ids and "reopened" in spec.events:
         rows = session.exec(
-            select(DecisionRecord.subject).where(
+            select(DecisionRecord.subject, DecisionRecord.created_at).where(
                 DecisionRecord.kind == DecisionKind.ISSUE_STATE,
                 DecisionRecord.new_value == IssueState.REOPENED.value,
                 col(DecisionRecord.subject).in_([str(i) for i in ids]),
                 DecisionRecord.created_at >= start,
             )
         ).all()
-        for subject in rows:
-            events[uuid.UUID(subject)]["reopened"] += 1
+        for subject, at in rows:
+            events[uuid.UUID(subject)].append(("reopened", at.astimezone(UTC)))
     if ids and "spiking" in spec.events:
-        for issue_id, n in _replay_spikes(session, matching, spec, start).items():
-            events[issue_id]["spiking"] += n
+        for issue_id, times in _replay_spikes(session, matching, spec, start).items():
+            events[issue_id].extend(("spiking", t.replace(tzinfo=UTC)) for t in times)
     result = Preview()
+    per_day: dict[date, int] = defaultdict(int)
     titles = {
         f.issue.id: issue_title(f.issue.check_type, f.issue.key, f.issue.subject)
         for f in matching
     }
-    for issue_id, kinds in sorted(events.items(), key=lambda kv: -sum(kv[1].values())):
-        n = sum(kinds.values())
-        if not n:
+    channels = max(1, spec.destinations)
+    for issue_id, happened in sorted(events.items(), key=lambda kv: -len(kv[1])):
+        if not happened:
             continue
         result.issues += 1
-        result.messages += n * max(1, spec.destinations)
-        for kind, count in kinds.items():
-            result.by_event[kind] = result.by_event.get(kind, 0) + count
+        result.messages += len(happened) * channels
+        result.by_issue.append((issue_id, titles[issue_id], len(happened) * channels))
+        for kind, at in happened:
+            result.by_event[kind] = result.by_event.get(kind, 0) + 1
+            per_day[at.date()] += channels
         if len(result.examples) < 5:
             result.examples.append(titles[issue_id])
+    first_day = start.date()
+    result.by_day = [
+        (first_day + timedelta(days=i), per_day.get(first_day + timedelta(days=i), 0))
+        for i in range(PREVIEW_DAYS + 1)
+    ]
+    if with_suggestion and not spec.issue_ids and spec.severities != ["critical"]:
+        narrower = replace(spec, severities=["critical"])
+        result.critical_only = preview(
+            session, company_id, narrower, now, with_suggestion=False
+        ).messages
     return result
 
 
@@ -407,7 +429,7 @@ def _replay_spikes(
     matching: list[IssueFacts],
     spec: AlertSpec,
     start: datetime,
-) -> dict[uuid.UUID, int]:
+) -> dict[uuid.UUID, list[datetime]]:
     """Spiking replayed at each of the issue's calls: fires on crossing, quiet while
     above, at most once per How often."""
     window = timedelta(hours=spec.spike_hours)
@@ -441,7 +463,7 @@ def _replay_spikes(
         .order_by(col(Call.started_at))
     ).all():
         issue_calls[issue_id].append(started)
-    fired: dict[uuid.UUID, int] = {}
+    fired: dict[uuid.UUID, list[datetime]] = {}
     naive_start = start.replace(tzinfo=None)
     for fact in matching:
         times = issue_calls.get(fact.issue.id, [])
@@ -454,7 +476,7 @@ def _replay_spikes(
             now_above = above_line(spec, calls, total)
             if now_above and not above and t >= naive_start:
                 if last is None or t - last >= every:
-                    fired[fact.issue.id] = fired.get(fact.issue.id, 0) + 1
+                    fired.setdefault(fact.issue.id, []).append(t)
                     last = t
             above = now_above
     return fired
@@ -487,7 +509,8 @@ def sentence(
             if not spec.agent_ids
             else " or ".join(agent_names.get(a, "an agent") for a in spec.agent_ids)
         )
-        subject = f"When a {level}issue{kinds} is {when} on {agents}"
+        article = "a" if level else "an"
+        subject = f"When {article} {level}issue{kinds} is {when} on {agents}"
     where = ", ".join(f"#{c}" for c in channels) if channels else "nowhere yet"
     extra = ""
     if "spiking" in spec.events:

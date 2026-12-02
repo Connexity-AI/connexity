@@ -82,6 +82,20 @@ the person):
   added or a choice removed from one, a channel removed (`narrowing`).
 - Every change is a decision record (`alert`, with no agent; `issue_muted`).
 
+## Screens (105.19, `plans/2026-12-02-alerts-screens.md`)
+
+Settings › Alerts (the list, one alert with its live preview, test and what it sent) and
+the issue page (alert me, covered by, mute, history lines). Settings is in the sidebar
+with Alerts as its only section. On the web anyone in the workspace may do all of it
+(Decided by Dmytro, 2026-12-02); through MCP, sending less still needs the person's yes
+and an approver.
+
+Web routes: `GET /alerts`, `GET /alerts/choices`, `GET /alerts/channels`,
+`POST /alerts/preview`, `GET|PUT|DELETE /alerts/{id}`, `POST /alerts`,
+`POST /alerts/{id}/test`, `POST /issues/{id}/mute`. The issue page answers `muted`,
+`muted_until`, `covered_by`, and history lines `muted`, `unmuted` and `alert_sent`.
+The rules live in `app/services/alert_writing.py`, shared with `write_alert`.
+
 ## Assistant tools
 
 `list_alerts`, `write_alert` (create, change, turn off, delete; `save` false only

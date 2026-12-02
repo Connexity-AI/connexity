@@ -7,7 +7,7 @@ Lists add `next_cursor`. Errors carry a message, next steps and a guide in the s
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Any, Generic, Literal, TypeVar
 
@@ -23,6 +23,7 @@ from pydantic import (
 from app.models.agency import AgencyRole
 from app.models.agent_list import AgentType
 from app.models.agent_page import AgentPagePublic
+from app.models.alert import AlertWrite
 from app.models.call_list import CallListItemPublic, CallTilesPublic
 from app.models.enums import (
     AssistantTaskState,
@@ -677,13 +678,6 @@ class McpIssue(IssuePagePublic):
         default=None,
         description="With `not_counted`: one page of that group, newest first",
     )
-    muted: bool = Field(
-        default=False, description="Muted: no alert sends about it; it still counts"
-    )
-    muted_until: datetime | None = Field(
-        default=None,
-        description="When the mute ends; empty while muted means until unmuted",
-    )
 
 
 class McpMarkFixed(BaseModel):
@@ -1031,33 +1025,8 @@ class McpRemoved(BaseModel):
 # --- Alerts (plans/2026-12-02-alerts.md) ---------------------------------------
 
 
-class McpAlertWhereIn(BaseModel):
-    connection_id: uuid.UUID = Field(
-        description="A destination's `id` from `list_destinations`"
-    )
-    channel_id: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)
-    ] = Field(description="A channel's `id` from `list_destinations`")
-
-
-class McpWriteAlert(BaseModel):
-    alert_id: uuid.UUID | None = None
-    when: list[Literal["new", "reopened", "spiking"]] | None = None
-    spike_calls: int | None = Field(default=None, ge=1, le=10000)
-    spike_share: int | None = Field(default=None, ge=1, le=100)
-    no_spike_share: bool = False
-    spike_hours: int | None = Field(default=None, ge=1, le=168)
-    how_often: Literal["hour", "day", "week"] | None = None
-    severities: list[Literal["critical", "warning"]] | None = None
-    agent_ids: list[uuid.UUID] | None = None
-    kinds: list[str] | None = None
-    issue_ids: list[uuid.UUID] | None = None
-    where: list[McpAlertWhereIn] | None = None
-    enabled: bool | None = None
-    delete: bool = False
-    save: bool = True
-    approved: bool = False
-    reason: str | None = Field(default=None, max_length=2000)
+class McpWriteAlert(AlertWrite):
+    """`write_alert`'s input: the alert's parts (`app/models/alert.py`)."""
 
 
 class McpAlertWhere(BaseModel):
@@ -1087,6 +1056,17 @@ class McpWouldSend(BaseModel):
     why: str | None = None
 
 
+class McpPreviewDay(BaseModel):
+    day: date
+    messages: int
+
+
+class McpPreviewIssue(BaseModel):
+    issue_id: uuid.UUID
+    title: str
+    messages: int
+
+
 class McpAlertPreview(BaseModel):
     sentence: str
     messages: int
@@ -1094,6 +1074,18 @@ class McpAlertPreview(BaseModel):
     by_event: dict[str, int]
     examples: list[str] = Field(
         description="Up to five issues it would have sent about"
+    )
+    by_day: list[McpPreviewDay] = Field(
+        default_factory=list,
+        description="Messages on each of the 30 days, oldest first",
+    )
+    by_issue: list[McpPreviewIssue] = Field(
+        default_factory=list, description="Messages per issue, most first"
+    )
+    critical_only: int | None = Field(
+        default=None,
+        description="What the same alert for critical issues only would send; empty "
+        "when it is already critical only or names issues",
     )
 
 

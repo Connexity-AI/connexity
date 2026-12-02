@@ -9,7 +9,6 @@ import base64
 import binascii
 import logging
 import uuid
-from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -72,12 +71,8 @@ from app.models.agency import (
     SubscriptionState,
 )
 from app.models.alert import (
-    SPIKE_CALLS,
-    SPIKE_HOURS,
-    SPIKE_SHARE,
     Alert,
     Destination,
-    SpikeEvery,
 )
 from app.models.billing import (
     FIRST_SCAN_MINUTES_PER_AGENCY,
@@ -160,6 +155,8 @@ from app.models.mcp import (
     McpNextTask,
     McpPeople,
     McpPerson,
+    McpPreviewDay,
+    McpPreviewIssue,
     McpRaiseClarifications,
     McpReadCalls,
     McpRefusedAgent,
@@ -202,16 +199,15 @@ from app.models.test_run import (
 from app.models.usage import UsagePublic
 from app.models.user import User
 from app.models.work import WorkMoveIn
+from app.services import alert_writing, stripe
 from app.services import slack as slack_service
-from app.services import stripe
 from app.services.agent_list import agent_types, live_since
 from app.services.agent_page import agent_page
-from app.services.alert_sending import cannot_deliver, test_card
+from app.services.alert_sending import cannot_deliver
 from app.services.alerts import (
     LARGE_PREVIEW,
     AlertSpec,
     alerts_for_event,
-    narrowing,
     silent,
 )
 from app.services.alerts import Preview as AlertPreview
@@ -235,7 +231,7 @@ from app.services.checks.code.slow_response import SLOW_RESPONSE
 from app.services.checks.engine import current_mode
 from app.services.checks.model.spec_rule import BAR as SPEC_BAR
 from app.services.checks.model.spec_rule import SPEC_CHECK_TYPE
-from app.services.checks.registry import CHECKS, get_check
+from app.services.checks.registry import get_check
 from app.services.clarification import (
     AnswerDraft,
     ClarificationRefused,
@@ -1094,8 +1090,6 @@ def _issue_answer(
         )
         if not_counted_group is not None
         else None,
-        muted=is_muted(issue, datetime.now(UTC)),
-        muted_until=issue.muted_until if issue.muted_at is not None else None,
     )
     if page.tiles.calls_affected:
         next_steps.append(
@@ -4798,6 +4792,12 @@ def _preview_out(result: AlertPreview) -> McpAlertPreview:
         issues=result.issues,
         by_event=result.by_event,
         examples=result.examples,
+        by_day=[McpPreviewDay(day=d, messages=n) for d, n in result.by_day],
+        by_issue=[
+            McpPreviewIssue(issue_id=i, title=t, messages=n)
+            for i, t, n in result.by_issue
+        ],
+        critical_only=result.critical_only,
     )
 
 
@@ -5021,284 +5021,54 @@ async def write_alert(
     assistant: McpAssistantName,
     body: McpWriteAlert,
 ) -> McpAnswer[McpAlertWritten]:
-    existing = (
-        crud_alert.get_alert(
-            session=session, company_id=workspace.id, alert_id=body.alert_id
+    try:
+        written = await alert_writing.write_alert(
+            session,
+            workspace=workspace,
+            user=current_user,
+            body=body,
+            assistant=assistant,
+            by_assistant=True,
         )
-        if body.alert_id
-        else None
-    )
-    if body.alert_id and existing is None:
-        raise _alert_refused(
-            "Alert not found in this workspace",
-            ["Call `list_alerts` for this workspace's alert ids."],
-            404,
-        )
-    old_where = (
-        crud_alert.destinations_of(session=session, alert_ids=[existing.id])[
-            existing.id
-        ]
-        if existing
-        else []
-    )
-    old = AlertSpec.of(existing, len(old_where)) if existing else None
-
-    if body.delete:
-        if existing is None or old is None:
-            raise _alert_refused(
-                "Pass the `alert_id` of the alert to delete", ["Call `list_alerts`."]
-            )
-        if not body.approved:
-            raise _alert_refused(
-                "Deleting an alert needs the person's yes",
-                [
-                    "Tell the person what this alert sends (its sentence in "
-                    "`list_alerts`) and ask whether to delete it. Only after their yes, "
-                    "call `write_alert` again with `delete` and `approved`.",
-                    "Turning it off (`enabled` false) keeps it for later.",
-                ],
-                409,
-            )
-        _require_approver(session, current_user, workspace)
-        if body.save:
-            session.add(
-                crud_alert.alert_decision(
-                    alert=existing,
-                    change="deleted",
-                    by=current_user,
-                    assistant_name=assistant or "your assistant",
-                    reason=body.reason,
-                    detail={
-                        "before": asdict(old) | {"spike_every": old.spike_every.value}
-                    },
-                )
-            )
-            session.delete(existing)
-            session.commit()
+    except alert_writing.AlertRefused as refused:
+        raise _alert_refused(refused.error, refused.steps, refused.status) from refused
+    if written.deleted or (body.delete and not written.saved):
         return McpAnswer[McpAlertWritten](
-            data=McpAlertWritten(saved=body.save, deleted=body.save),
+            data=McpAlertWritten(saved=written.saved, deleted=written.deleted),
             rules=ALERT_RULES,
             next_steps=["Tell the person the alert is deleted.", NEXT_TASK],
             guide=GUIDE_ALERTS,
         )
-
-    base = old or AlertSpec(
-        events=[],
-        spike_calls=SPIKE_CALLS,
-        spike_share=SPIKE_SHARE,
-        spike_hours=SPIKE_HOURS,
-        spike_every=SpikeEvery.day,
-        severities=[],
-        agent_ids=[],
-        kinds=[],
-        issue_ids=[],
-    )
-    new = replace(base)
-    if body.when is not None:
-        new.events = list(dict.fromkeys(body.when))
-    if body.spike_calls is not None:
-        new.spike_calls = body.spike_calls
-    if body.no_spike_share:
-        new.spike_share = None
-    elif body.spike_share is not None:
-        new.spike_share = body.spike_share
-    if body.spike_hours is not None:
-        new.spike_hours = body.spike_hours
-    if body.how_often is not None:
-        new.spike_every = SpikeEvery(body.how_often)
-    if body.severities is not None:
-        new.severities = list(dict.fromkeys(body.severities))
-    if body.enabled is not None:
-        new.enabled = body.enabled
-
-    problems: list[str] = []
-    if body.agent_ids is not None:
-        ours = crud_alert.live_agent_ids(session=session, company_id=workspace.id)
-        unknown = [str(a) for a in body.agent_ids if a not in ours]
-        if unknown:
-            problems.append(f"Agents not in this workspace: {', '.join(unknown)}.")
-        new.agent_ids = [str(a) for a in dict.fromkeys(body.agent_ids)]
-    if body.kinds is not None:
-        known = crud_alert.known_kinds(session=session, company_id=workspace.id)
-        unknown = sorted(set(body.kinds) - known - {c.type for c in CHECKS})
-        if unknown:
-            problems.append(
-                f"Unknown kinds: {', '.join(unknown)}. A kind is a category key "
-                "(`list_categories`) or a check type (`get_issue`'s check)."
-            )
-        new.kinds = list(dict.fromkeys(body.kinds))
-    if body.issue_ids is not None:
-        ours_issues = set(
-            crud_alert.issues_by_id(
-                session=session, company_id=workspace.id, issue_ids=body.issue_ids
-            )
-        )
-        unknown = [str(i) for i in body.issue_ids if i not in ours_issues]
-        if unknown:
-            problems.append(f"Issues not in this workspace: {', '.join(unknown)}.")
-        new.issue_ids = [str(i) for i in dict.fromkeys(body.issue_ids)]
-    if problems:
-        raise _alert_refused(
-            "The alert has choices Connexity cannot use",
-            problems + ["Nothing was saved."],
-        )
-
-    connect_url = f"{site_url()}/agency/?section=slack"
-    places: list[tuple[uuid.UUID, str, str]] = []
-    if body.where is not None:
-        if body.where:
-            _slack_set_up()
-        for place in body.where:
-            connection = _destination(session, workspace, place.connection_id)
-            token = crud_slack.token_of(connection)
-            try:
-                if token is None:
-                    raise slack_service.SlackError(
-                        slack_service.SlackProblem.access_removed,
-                        slack_service.ACCESS_REMOVED,
-                    )
-                channel = await slack_service.channel_info(
-                    token, channel_id=place.channel_id
-                )
-            except slack_service.SlackError as error:
-                raise _mcp_slack_failure(
-                    session, connection, error, connect_url
-                ) from error
-            places.append((connection.id, channel.id, channel.name))
-    else:
-        places = [
-            (d.slack_connection_id, d.channel_id, d.channel_name) for d in old_where
-        ]
-    new.destinations = len(places)
-    old_keys = {(d.slack_connection_id, d.channel_id) for d in old_where}
-    new_keys = {(c, ch) for c, ch, _ in places}
-
-    narrower = (
-        narrowing(
-            old,
-            new,
-            {uuid.uuid5(uuid.NAMESPACE_URL, f"{c}/{ch}") for c, ch in old_keys},
-            {uuid.uuid5(uuid.NAMESPACE_URL, f"{c}/{ch}") for c, ch in new_keys},
-        )
-        if old is not None
-        else []
-    )
-    result = alert_preview(session, workspace.id, new)
-    if narrower and not body.approved:
-        raise _alert_refused(
-            "This change sends less, so it needs the person's yes: "
-            + "; ".join(narrower)
-            + ".",
-            [
-                f"Tell the person what changes and that it {'; '.join(narrower)}. "
-                f"Preview after the change: {result.sentence}",
-                "Only after their yes, call `write_alert` again with the same inputs "
-                "and `approved`.",
-            ],
-            409,
-        )
-    if narrower:
-        _require_approver(session, current_user, workspace)
-    if existing is None and body.save:
-        missing = []
-        if not new.events:
-            missing.append("`when`: at least one of new, reopened, spiking")
-        if not places:
-            missing.append("`where`: at least one channel from `list_destinations`")
-        if missing:
-            raise _alert_refused(
-                "A new alert needs " + " and ".join(missing),
-                ["Nothing was saved. Pass `save` false to only preview."],
-            )
-    if existing is not None and not new.events and body.save:
-        raise _alert_refused(
-            "An alert needs at least one event in `when`",
-            ["To stop it, turn it off with `enabled` false (needs the person's yes)."],
-        )
-
-    steps: list[str] = []
-    if not body.save:
-        steps.append(f"Tell the person: {result.sentence} Nothing was saved.")
+    result = written.preview
+    if not written.saved or written.alert is None:
         return McpAnswer[McpAlertWritten](
             data=McpAlertWritten(saved=False, preview=_preview_out(result)),
             rules=ALERT_RULES,
-            next_steps=steps,
+            next_steps=[f"Tell the person: {result.sentence} Nothing was saved."],
             guide=GUIDE_ALERTS,
         )
-
-    alert = existing or Alert(company_id=workspace.id)
-    if existing is None:
-        alert.created_by_user_id = current_user.id
-        alert.created_via = assistant
-    alert.enabled = new.enabled
-    alert.events = new.events
-    alert.spike_calls = new.spike_calls
-    alert.spike_share = new.spike_share
-    alert.spike_hours = new.spike_hours
-    alert.spike_every = new.spike_every
-    alert.severities = new.severities
-    alert.agent_ids = new.agent_ids
-    alert.kinds = new.kinds
-    alert.issue_ids = new.issue_ids
-    alert.updated_at = datetime.now(UTC)
-    session.add(alert)
-    session.flush()
-    destinations = [
-        crud_alert.destination(
-            session=session,
-            company_id=workspace.id,
-            connection_id=c,
-            channel_id=ch,
-            channel_name=name,
-        )
-        for c, ch, name in places
-    ]
-    if body.where is not None or existing is None:
-        crud_alert.set_destinations(
-            session=session, alert=alert, destination_ids=[d.id for d in destinations]
-        )
-    change = (
-        "created"
-        if existing is None
-        else "turned_off"
-        if old is not None and old.enabled and not new.enabled
-        else "turned_on"
-        if old is not None and not old.enabled and new.enabled
-        else "changed"
-    )
-    session.add(
-        crud_alert.alert_decision(
-            alert=alert,
-            change=change,
-            by=current_user,
-            assistant_name=assistant or "your assistant",
-            reason=body.reason,
-            detail={
-                "before": _spec_detail(old) if old else None,
-                "after": _spec_detail(new),
-                "narrows": narrower,
-            },
-        )
-    )
-    session.commit()
-    session.refresh(alert)
     out = _alert_out(
         session,
         workspace,
-        alert,
-        destinations,
-        _would_send(session, workspace, [alert.id])[alert.id],
+        written.alert,
+        written.destinations,
+        _would_send(session, workspace, [written.alert.id])[written.alert.id],
         result,
     )
-    steps.append(
-        f"Tell the person the alert is {change.replace('_', ' ')}: {out.sentence} "
-        f"{result.sentence}"
-    )
+    steps = [
+        f"Tell the person the alert is {written.change.replace('_', ' ')}: "
+        f"{out.sentence} {result.sentence}"
+    ]
     if result.messages > LARGE_PREVIEW:
         steps.append(
             f"The preview is large ({result.messages} messages in 30 days): suggest a "
-            "narrower alert to the person, for example critical issues only, named "
-            "agents, or fewer events."
+            "narrower alert to the person, for example critical issues only"
+            + (
+                f" (that would be {result.critical_only})"
+                if result.critical_only is not None
+                else ""
+            )
+            + ", named agents, or fewer events."
         )
     steps.append(NEXT_TASK)
     return McpAnswer[McpAlertWritten](
@@ -5307,10 +5077,6 @@ async def write_alert(
         next_steps=steps,
         guide=GUIDE_ALERTS,
     )
-
-
-def _spec_detail(spec: AlertSpec) -> dict[str, object]:
-    return asdict(spec) | {"spike_every": spec.spike_every.value}
 
 
 @router.post(
@@ -5390,6 +5156,7 @@ async def _test_alert(
     sender: str,
     connect_url: str,
 ) -> McpAnswer[McpTestMessageSent]:
+    del connect_url  # the shared service names the link itself
     alert = crud_alert.get_alert(
         session=session, company_id=workspace.id, alert_id=alert_id
     )
@@ -5397,28 +5164,16 @@ async def _test_alert(
         raise _alert_refused(
             "Alert not found in this workspace", ["Call `list_alerts`."], 404
         )
-    now = datetime.now(UTC)
-    text = test_card(session, alert, sender, now)
-    channels: list[str] = []
-    for place in crud_alert.destinations_of(session=session, alert_ids=[alert.id])[
-        alert.id
-    ]:
-        connection = _destination(session, workspace, place.slack_connection_id)
-        token = crud_slack.token_of(connection)
-        try:
-            if token is None:
-                raise slack_service.SlackError(
-                    slack_service.SlackProblem.access_removed,
-                    slack_service.ACCESS_REMOVED,
-                )
-            await slack_service.post_message(
-                token, channel_id=place.channel_id, text=text
-            )
-        except slack_service.SlackError as error:
-            raise _mcp_slack_failure(session, connection, error, connect_url) from error
-        channels.append(place.channel_name)
+    try:
+        channels = await alert_writing.send_test(
+            session, workspace=workspace, alert=alert, sender=sender
+        )
+    except alert_writing.AlertRefused as refused:
+        raise _alert_refused(refused.error, refused.steps, refused.status) from refused
     return McpAnswer[McpTestMessageSent](
-        data=McpTestMessageSent(channels=channels, sent_by=sender, sent_at=now),
+        data=McpTestMessageSent(
+            channels=channels, sent_by=sender, sent_at=datetime.now(UTC)
+        ),
         rules=[
             "The test shows the card of the alert's latest issue, or an example, marked "
             "as a test and naming your person. It starts no thread.",

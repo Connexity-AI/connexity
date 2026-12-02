@@ -20,6 +20,7 @@ import { archiveIssueAction } from '@/actions/issues';
 import { answered } from '@/components/agents/spec-tab';
 import { clock, parseTime, timeLabel } from '@/components/calls/format';
 import { LatencyBar } from '@/components/calls/latency-bar';
+import { IssueAlertButton, MuteButton } from '@/components/issues/issue-alerts';
 import { lastSeen } from '@/components/issues/issues-view';
 import { NotCounted, notCountedSummary } from '@/components/issues/not-counted';
 import { useWorkspaceId } from '@/hooks/use-workspace-id';
@@ -89,6 +90,7 @@ const who = (by: string | null | undefined, assistant: string | null | undefined
 /** "by Alex, 9 Nov · until it spikes · 'reason'" */
 const historyMeta = (line: IssueHistoryPublic) => {
   if (line.kind === 'spiked') return ` · ${line.reason ?? ''} · ${dayLabel(line.at)}`;
+  if (line.kind === 'alert_sent') return `, ${dayLabel(line.at)}`;
   if (
     line.kind === 'marked_false' ||
     line.kind === 'counted_again' ||
@@ -422,7 +424,11 @@ export const IssueView: FC<Props> = ({ issue }) => {
           )}
           <StateChip issue={issue} />
         </div>
-        {issue.state !== 'archived' && <ArchiveButton issueId={issue.id} />}
+        <div className="flex flex-none flex-wrap items-center justify-end gap-2">
+          <IssueAlertButton issue={issue} />
+          <MuteButton issue={issue} />
+          {issue.state !== 'archived' && <ArchiveButton issueId={issue.id} />}
+        </div>
       </div>
       {issue.whole_call && (
         <div className="-mt-3 ml-[30px] flex flex-col gap-1">

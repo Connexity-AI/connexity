@@ -269,7 +269,11 @@ def issue_decisions(*, session: Session, issue: Issue) -> list[DecisionRecord]:
             .where(
                 DecisionRecord.agent_id == issue.agent_id,
                 col(DecisionRecord.kind).in_(
-                    (DecisionKind.ISSUE_STATE, DecisionKind.FINDINGS_COUNTED)
+                    (
+                        DecisionKind.ISSUE_STATE,
+                        DecisionKind.FINDINGS_COUNTED,
+                        DecisionKind.ISSUE_MUTED,
+                    )
                 ),
                 DecisionRecord.subject == str(issue.id),
             )

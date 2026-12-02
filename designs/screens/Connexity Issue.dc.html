@@ -30,6 +30,34 @@
 <sc-if value="{{ stRes }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--pass-bg);color:var(--pass);font-size:13px;font-weight:500">{{ resText }}</span></sc-if>
 <sc-if value="{{ stKnown }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;border:1px solid var(--border);color:var(--ink2);font-size:13px">Archived</span></sc-if>
 </div>
+<div style="display:flex;align-items:center;gap:8px;flex:none">
+<div data-pop="1" style="position:relative">
+<sc-if value="{{ notCovered }}" hint-placeholder-val="{{ true }}"><a href="{{ newAlertHref }}" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:15px;cursor:pointer;white-space:nowrap;text-decoration:none" style-hover="background:var(--wash);opacity:1">Alert me about this issue</a></sc-if>
+<sc-if value="{{ covered }}" hint-placeholder-val="{{ false }}"><button onClick="{{ toggleCov }}" aria-expanded="{{ covOpen }}" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:15px;cursor:pointer;white-space:nowrap;text-decoration:none" style-hover="background:var(--wash)">{{ covLabel }}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--ink2)"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{ covOpen }}"><div style="position:absolute;right:0;top:42px;z-index:20;background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:12px;width:400px">
+<span style="font-size:13px;line-height:18px;color:var(--ink2)">Alerts that cover this issue</span>
+<div style="display:flex;flex-direction:column;margin:0 -8px">
+<sc-for list="{{ covList }}" as="c" hint-placeholder-count="0"><a href="{{ c.href }}" style="display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:8px;color:var(--ink);text-decoration:none" style-hover="background:var(--wash);opacity:1"><span style="text-wrap:pretty">{{ c.sentence }}</span><span style="font-size:13px;line-height:18px;color:var(--ink3)">{{ c.meta }}</span></a></sc-for>
+</div>
+<sc-if value="{{ isMuted }}"><span style="font-size:13px;line-height:18px;color:var(--ink2)">{{ covMuted }}</span></sc-if>
+<a href="{{ newAlertHref }}" style="align-self:flex-start;font-size:13px;line-height:18px;color:var(--ink2)">New alert for this issue</a>
+</div></sc-if></sc-if>
+</div>
+<div data-pop="1" style="position:relative">
+<sc-if value="{{ notMuted }}" hint-placeholder-val="{{ true }}"><button onClick="{{ toggleMute }}" aria-expanded="{{ muteOpen }}" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:15px;cursor:pointer;white-space:nowrap;text-decoration:none" style-hover="background:var(--wash)">Mute</button>
+<sc-if value="{{ muteOpen }}"><div style="position:absolute;right:0;top:42px;z-index:20;background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:12px;width:320px">
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:500">Mute this issue</span><span style="font-size:13px;line-height:18px;color:var(--ink2);text-wrap:pretty">No alert sends about it while it is muted.</span></div>
+<div style="display:flex;flex-direction:column;gap:4px">
+<sc-for list="{{ muteOpts }}" as="u" hint-placeholder-count="0"><div onClick="{{ u.pick }}" style="{{ u.style }}"><sc-if value="{{ u.on }}"><span style="flex:none;width:16px;height:16px;margin-top:3px;border-radius:8px;border:5px solid var(--ink)"></span></sc-if><sc-if value="{{ u.off }}"><span style="flex:none;width:16px;height:16px;margin-top:3px;border-radius:8px;border:1.5px solid var(--bc)"></span></sc-if><span style="display:flex;flex-direction:column"><span>{{ u.label }}</span><sc-if value="{{ u.hasSub }}"><span style="font-size:13px;line-height:18px;color:var(--ink3)">{{ u.sub }}</span></sc-if></span></div></sc-for>
+</div>
+<span style="font-size:13px;line-height:18px;color:var(--ink3)">It still counts in the score.</span>
+<div style="display:flex;justify-content:flex-end;gap:8px">
+<button onClick="{{ closeMute }}" style="height:36px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--ink2);font-size:15px;cursor:pointer" style-hover="background:var(--wash);color:var(--ink)">Cancel</button>
+<button onClick="{{ doMute }}" style="height:36px;padding:0 14px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:500;cursor:pointer" style-hover="opacity:.9">Mute</button>
+</div>
+</div></sc-if></sc-if>
+<sc-if value="{{ isMuted }}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;gap:4px;height:36px;padding:0 4px 0 12px;border-radius:8px;border:1px solid var(--border);font-size:13px;color:var(--ink2);white-space:nowrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742"></path><path d="m2 2 20 20"></path><path d="M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05"></path></svg><span>{{ mutedText }}</span><button onClick="{{ unmute }}" style="height:28px;padding:0 8px;margin-left:4px;border:0;border-radius:6px;background:transparent;color:var(--ink);font-size:13px;font-weight:500;cursor:pointer" style-hover="background:var(--wash)">Unmute</button></span></sc-if>
+</div>
 <div ref="{{ askRef }}" style="position:relative;flex:none">
 <sc-if value="{{ canAccept }}" hint-placeholder-val="{{ true }}">
 <button onClick="{{ toggleAsk }}" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--bc);background:transparent;color:var(--ink);font-size:15px;cursor:pointer;white-space:nowrap" style-hover="background:var(--wash)">Archive</button>
@@ -58,6 +86,7 @@
 <span style="font-size:13px;line-height:18px;color:var(--ink3);text-wrap:pretty">Only a person can confirm this, here or through your assistant.</span>
 </div>
 </sc-if>
+</div>
 </div>
 </div>
 <sc-if value="{{ hasTypeLine }}" hint-placeholder-val="{{ false }}">
@@ -276,7 +305,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;issue&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;I-1120&quot;,&quot;I-1110&quot;,&quot;I-1111&quot;,&quot;I-1112&quot;,&quot;I-1104&quot;,&quot;I-1042&quot;,&quot;I-1053&quot;,&quot;I-0988&quot;,&quot;I-1043&quot;,&quot;I-1098&quot;,&quot;I-1099&quot;],&quot;default&quot;:&quot;I-1120&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;listState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;closed&quot;,&quot;loading&quot;,&quot;open&quot;],&quot;default&quot;:&quot;closed&quot;,&quot;tsType&quot;:&quot;'closed' | 'loading' | 'open'&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'dark' | 'light'&quot;},&quot;issue&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;I-1120&quot;,&quot;I-1110&quot;,&quot;I-1111&quot;,&quot;I-1112&quot;,&quot;I-1104&quot;,&quot;I-1042&quot;,&quot;I-1053&quot;,&quot;I-0988&quot;,&quot;I-1043&quot;,&quot;I-1098&quot;,&quot;I-1099&quot;],&quot;default&quot;:&quot;I-1120&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;listState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;closed&quot;,&quot;loading&quot;,&quot;open&quot;],&quot;default&quot;:&quot;closed&quot;,&quot;tsType&quot;:&quot;'closed' | 'loading' | 'open'&quot;},&quot;alerts&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;covered&quot;],&quot;default&quot;:&quot;none&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;muted&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;pop&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;none&quot;,&quot;covered&quot;,&quot;mute&quot;],&quot;default&quot;:&quot;none&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
 class Component extends DCLogic {
   static THEMES = {
     dark: { '--s0':'#121314','--s1':'#1a1b1d','--s2':'#232427','--border':'#2a2c2f','--bc':'#6b6f75','--ink':'#ececea','--ink2':'#a3a5a9','--ink3':'#8b8e93','--accent':'#ececea','--on-accent':'#121314','--brand':'#ee6a40','--crit':'#f59ab0','--crit-bg':'#3a1420','--warn':'#f2c46b','--warn-bg':'#33260f','--pass':'#8fd3a9','--pass-bg':'#14291d','--unch':'#b5b7ba','--unch-bg':'#2a2b2e','--wash':'#26282b','--lat-stt':'oklch(0.74 0.09 230)','--lat-model':'oklch(0.72 0.1 295)','--lat-tool':'oklch(0.76 0.09 175)','--lat-speech':'oklch(0.8 0.06 95)','--lat-voice':'oklch(0.76 0.08 40)','--lat-none':'oklch(0.62 0 0)','--lat-ink':'#121314' },
@@ -396,7 +425,7 @@ class Component extends DCLogic {
   static M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   constructor(props) {
     super(props);
-    this.state = { askOpen:false, reason:'', dur:'spike', accepted:null, ucOpen: props.listState === 'open' || props.listState === 'loading', ucLoading: props.listState === 'loading', back:{}, confirm:null, showAll:{} };
+    this.state = { covOpen: props.pop === 'covered', muteOpen: props.pop === 'mute', muteDur:'week', muted: props.muted && props.muted !== 'false' ? { dur:'week', until:'Dec 9', by:'Alex' } : null, unmuted:false, askOpen:false, reason:'', dur:'spike', accepted:null, ucOpen: props.listState === 'open' || props.listState === 'loading', ucLoading: props.listState === 'loading', back:{}, confirm:null, showAll:{} };
     this.ucRef = React.createRef();
     this.askRef = React.createRef();
     this.reasonRef = React.createRef();
@@ -405,6 +434,7 @@ class Component extends DCLogic {
     this.onDoc = e => {
       if (this.state.askOpen && this.askRef.current && !this.askRef.current.contains(e.target)) this.setState({ askOpen:false });
       if (this.state.confirm && !(e.target.closest && e.target.closest('[data-confirm-pop]'))) this.setState({ confirm:null });
+      if ((this.state.covOpen || this.state.muteOpen) && !(e.target.closest && e.target.closest('[data-pop]'))) this.setState({ covOpen:false, muteOpen:false });
     };
     document.addEventListener('mousedown', this.onDoc);
   }
@@ -457,8 +487,11 @@ class Component extends DCLogic {
         bar: { height: (v / yMax * 100) + '%', minHeight: v ? 2 : 0, background: barColor, borderRadius:'2px 2px 0 0' } };
     });
     const marks = d.marks.map(([i, label]) => ({ label, style: { position:'absolute', top:0, bottom:0, left: `calc(${(i + 0.5) / 30 * 100}% )`, borderLeft:'1px dashed var(--ink3)' } }));
-    const history = (st.accepted ? [['Archived', 'you', st.accepted.when, st.accepted.why, false, st.accepted.dur]] : []).concat(d.history)
-      .map(([what, who, when, why, link, dur, plain]) => ({ what, hasLink: !!link, meta: plain ? ` · ${why} · ${when}` : (who ? ` by ${who}, ${when}` : `, ${when}`) + (dur ? ` · ${dur}` : '') + ` · “${why}”` }));
+    const covered = this.props.alerts === 'covered', MD = { day:['For a day','Until Dec 3','Muted until Dec 3'], week:['For a week','Until Dec 9','Muted until Dec 9'], forever:['Until unmuted','','Muted'] };
+    const MW = { day:'Muted for a day', week:'Muted for a week', forever:'Muted until unmuted' };
+    const extra = [].concat(st.unmuted ? [['Unmuted', 'you', 'Dec 2']] : [], st.muted ? [[MW[st.muted.dur], st.muted.by || 'you', 'Dec 2']] : [], covered ? [['Alert sent to #backend: Spiking', null, 'today 11:02']] : []);
+    const history = extra.concat(st.accepted ? [['Archived', 'you', st.accepted.when, st.accepted.why, false, st.accepted.dur]] : []).concat(d.history)
+      .map(([what, who, when, why, link, dur, plain]) => ({ what, hasLink: !!link, meta: plain ? ` · ${why} · ${when}` : (who ? ` by ${who}, ${when}` : `, ${when}`) + (dur ? ` · ${dur}` : '') + (why ? ` · “${why}”` : '') }));
     const noReason = !st.reason.trim();
     const how = d.spec ? (d.how || 'classifier') : null, rich = how === 'confirmed' || how === 'llm', slow = !!d.slow;
     const slowScale = slow ? Math.max(...d.occ.map(o => o[6].reduce((a, p) => a + p[1], 0))) : 0;
@@ -474,6 +507,14 @@ class Component extends DCLogic {
     const group = (gk, title, rows, act) => { const all = !!st.showAll[id + gk]; return { title, count: String(rows.length), show: rows.length > 0, rows: (all ? rows : rows.slice(0, 10)).map(r => item(r, act)), hasMore: !all && rows.length > 10, more: 'Show all ' + rows.length, showAll: () => this.setState(s => ({ showAll: { ...s.showAll, [id + gk]: true } })) }; };
     return {
       rootStyle: { ...C.THEMES[this.props.theme === 'light' ? 'light' : 'dark'], background:'var(--s0)', color:'var(--ink)', fontFamily:"'Figtree', system-ui, sans-serif", fontSize:15, lineHeight:'22px', fontVariantNumeric:'tabular-nums', minHeight:'100vh', WebkitFontSmoothing:'antialiased' },
+      covered, notCovered: !covered, covOpen: covered && st.covOpen, covLabel:'Covered by 2 alerts', newAlertHref:'Connexity Settings.dc.html?section=alerts&new=' + id,
+      toggleCov: () => this.setState(s => ({ covOpen: !s.covOpen, muteOpen:false })),
+      covList: [{ sentence:'When a Critical issue is New or Reopened on any agent, tell #voice-urgent.', meta:'Last sent 2 hours ago', href:'Connexity Settings.dc.html?section=alerts&alert=a2' }, { sentence:'When \u201cSlow response: schedule_appointment\u201d is Spiking, tell #backend, at most once per issue per day.', meta:'Last sent today 11:02', href:'Connexity Settings.dc.html?section=alerts&alert=a3' }],
+      isMuted: !!st.muted, notMuted: !st.muted, muteOpen: !st.muted && st.muteOpen, mutedText: st.muted ? MD[st.muted.dur][2] : '', covMuted: st.muted ? 'Muted, so neither sends: ' + MD[st.muted.dur][2].toLowerCase() + '.' : '',
+      toggleMute: () => this.setState(s => ({ muteOpen: !s.muteOpen, covOpen:false })), closeMute: () => this.setState({ muteOpen:false }),
+      doMute: () => this.setState(s => ({ muted:{ dur:s.muteDur, by:'you' }, muteOpen:false, unmuted:false })), unmute: () => this.setState({ muted:null, unmuted:true }),
+      muteOpts: Object.entries(MD).map(([v, [label, sub]]) => ({ label, sub, hasSub: !!sub, on: st.muteDur === v, off: st.muteDur !== v, pick: () => this.setState({ muteDur:v }),
+        style: { display:'flex', alignItems:'flex-start', gap:10, padding:'8px 10px', borderRadius:8, cursor:'pointer', border:'1px solid ' + (st.muteDur === v ? 'var(--bc)' : 'transparent'), background: st.muteDur === v ? 'var(--wash)' : 'transparent' } })),
       title: d.title, agent: d.agent, agentHref: profile + '&tab=issues',
       isSpec: !!d.spec, notSpec: !d.spec, momentCols: rich && occSrc.length > 0, oneCol: !rich && !slow && occSrc.length > 0, slowCols: slow && occSrc.length > 0,
       hasTypeLine: !!d.spec || slow, hasFoundLine: !!d.spec || slow, noCalls: occSrc.length === 0, hasCalls: occSrc.length > 0,
