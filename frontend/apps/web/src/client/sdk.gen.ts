@@ -69,6 +69,9 @@ import type {
   AlertsTestAlertData,
   AlertsTestAlertErrors,
   AlertsTestAlertResponses,
+  AlertsTestDraftData,
+  AlertsTestDraftErrors,
+  AlertsTestDraftResponses,
   AlertsUpdateAlertData,
   AlertsUpdateAlertErrors,
   AlertsUpdateAlertResponses,
@@ -4531,6 +4534,36 @@ export class AlertsService {
         { scheme: 'bearer', type: 'http' },
       ],
       url: '/api/v1/alerts/{alert_id}',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Test Draft
+   *
+   * A test of parts not saved yet, to their channels.
+   */
+  public static testDraft<ThrowOnError extends boolean = false>(
+    options: Options<AlertsTestDraftData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      AlertsTestDraftResponses,
+      AlertsTestDraftErrors,
+      ThrowOnError
+    >({
+      security: [
+        {
+          in: 'cookie',
+          name: 'auth_cookie',
+          type: 'apiKey',
+        },
+        { scheme: 'bearer', type: 'http' },
+      ],
+      url: '/api/v1/alerts/test',
       ...options,
       headers: {
         'Content-Type': 'application/json',

@@ -99,6 +99,13 @@ the design before it is made in code. This is a hard requirement.
   session, led by Dmytro, before any screen design (2026-11-09). Every screen design is
   built on it; a screen that needs a piece the system lacks adds the piece to the system
   first. The design may be ahead of the code, never behind it.
+- **Build to the design, closely** (Decided by Dmytro, 2026-12-02). Before building a
+  screen, open the design export's HTML for every state and copy its layout, controls,
+  wording and design-system components; never swap a control for another (chips for a
+  dropdown, a list for a picker). A plan may leave a designed state out (rule 14) but
+  never build it differently; if the design does not work, stop and change the design
+  first. No screenshots or browser checks: Dmytro tests the screens. See
+  `frontend/CLAUDE.md`, "Follow the design closely".
 
 ---
 

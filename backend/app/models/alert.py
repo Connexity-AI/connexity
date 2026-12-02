@@ -401,6 +401,7 @@ class AlertRowPublic(BaseModel):
 class AlertsPagePublic(BaseModel):
     alerts: list[AlertRowPublic]
     slack: AlertSlackPublic
+    workspace_name: str
 
 
 class AlertWherePublic(BaseModel):
@@ -412,6 +413,10 @@ class AlertWherePublic(BaseModel):
 
 class AlertSentPublic(BaseModel):
     event: str = PydanticField(description="new, reopened, spiking, fixed or burst")
+    label: str | None = PydanticField(
+        default=None,
+        description="A burst, in words: '3 new issues on Car service booking'",
+    )
     issue_id: uuid.UUID | None
     issue: str | None
     events: int = PydanticField(
@@ -499,3 +504,4 @@ class MuteRequest(BaseModel):
 class AlertCoverPublic(BaseModel):
     id: uuid.UUID
     sentence: str
+    last_sent_at: datetime | None = None

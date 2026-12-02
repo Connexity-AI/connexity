@@ -485,46 +485,69 @@ def _replay_spikes(
 # --- Words -----------------------------------------------------------------------
 
 
+def _join(items: list[str], word: str) -> str:
+    """ "a", "a or b", "a, b or c" (the design's join)."""
+    if len(items) <= 1:
+        return items[0] if items else ""
+    return f"{', '.join(items[:-1])} {word} {items[-1]}"
+
+
 def sentence(
     spec: AlertSpec,
     *,
     agent_names: dict[str, str],
     issue_titles: dict[str, str],
     channels: list[str],
+    kind_names: dict[str, str] | None = None,
 ) -> str:
-    """ "When a critical issue is New or Reopened on any agent, tell #voice-urgent." """
-    events = [EVENT_WORDS[e] for e in ALERT_EVENT_ORDER if e in spec.events]
-    when = " or ".join(events) if events else "(no event)"
+    """The alert as one sentence, worded as the design words it (Connexity
+    Settings.dc.html, `parts`): "When a Critical issue is New or Reopened on any agent,
+    tell #voice-alerts." The web app builds the same words client-side."""
+    kind_names = kind_names or {}
     if spec.issue_ids:
-        named = [issue_titles.get(i, "an issue") for i in spec.issue_ids]
+        titles = [f"“{issue_titles[i]}”" for i in spec.issue_ids if i in issue_titles]
         which = (
-            f"“{named[0]}”" if len(named) == 1 else f"one of {len(named)} named issues"
+            "a named issue"
+            if not titles
+            else f"{len(titles)} named issues"
+            if len(titles) > 2
+            else _join(titles, "or")
         )
-        subject = f"When {which} is {when}"
     else:
-        level = " or ".join(spec.severities) + " " if spec.severities else ""
-        kinds = f" ({', '.join(spec.kinds)})" if spec.kinds else ""
+        level = (
+            ("Critical" if spec.severities[0] == "critical" else "Warning")
+            if len(spec.severities) == 1
+            else ""
+        )
+        kind = (
+            kind_names.get(spec.kinds[0], spec.kinds[0]) if len(spec.kinds) == 1 else ""
+        )
+        noun = (f"{kind} " if kind else "") + "issue"
+        if len(spec.kinds) > 1:
+            noun += f" of {len(spec.kinds)} kinds"
+        which = (
+            f"a {level + ' ' if level else ''}{noun}"
+            if level or kind
+            else f"any {noun}"
+        )
+    when = (
+        _join([EVENT_WORDS[e] for e in ALERT_EVENT_ORDER if e in spec.events], "or")
+        or "…"
+    )
+    words = f"When {which} is {when}"
+    if not spec.issue_ids:
         agents = (
             "any agent"
             if not spec.agent_ids
-            else " or ".join(agent_names.get(a, "an agent") for a in spec.agent_ids)
+            else f"{len(spec.agent_ids)} agents"
+            if len(spec.agent_ids) > 2
+            else _join([agent_names.get(a, "an agent") for a in spec.agent_ids], "or")
         )
-        article = "a" if level else "an"
-        subject = f"When {article} {level}issue{kinds} is {when} on {agents}"
-    where = ", ".join(f"#{c}" for c in channels) if channels else "nowhere yet"
-    extra = ""
+        words += f" on {agents}"
+    words += f", tell {_join([f'#{c}' for c in channels], 'and') or 'a channel'}"
     if "spiking" in spec.events:
-        share = (
-            f" and {spec.spike_share}% of the agent's calls"
-            if spec.spike_share is not None
-            else ""
-        )
-        extra = (
-            f" Spiking means at least {spec.spike_calls} calls{share} in "
-            f"{spec.spike_hours} hours, at most once per issue per "
-            f"{spec.spike_every.value}."
-        )
-    return f"{subject}, tell {where}.{extra}"
+        words += f", at most once per issue per {spec.spike_every.value}"
+    return words + "."
 
 
 ALERT_EVENT_ORDER = ("new", "reopened", "spiking")

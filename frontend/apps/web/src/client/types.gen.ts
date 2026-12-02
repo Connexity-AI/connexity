@@ -812,6 +812,10 @@ export type AlertCoverPublic = {
    * Sentence
    */
   sentence: string;
+  /**
+   * Last Sent At
+   */
+  last_sent_at?: string | null;
 };
 
 /**
@@ -978,6 +982,12 @@ export type AlertSentPublic = {
    * new, reopened, spiking, fixed or burst
    */
   event: string;
+  /**
+   * Label
+   *
+   * A burst, in words: '3 new issues on Car service booking'
+   */
+  label?: string | null;
   /**
    * Issue Id
    */
@@ -1176,6 +1186,10 @@ export type AlertsPagePublic = {
    */
   alerts: Array<AlertRowPublic>;
   slack: AlertSlackPublic;
+  /**
+   * Workspace Name
+   */
+  workspace_name: string;
 };
 
 /**
@@ -22545,6 +22559,55 @@ export type AlertsUpdateAlertResponses = {
 
 export type AlertsUpdateAlertResponse =
   AlertsUpdateAlertResponses[keyof AlertsUpdateAlertResponses];
+
+export type AlertsTestDraftData = {
+  body: AlertWrite;
+  path?: never;
+  query?: never;
+  url: '/api/v1/alerts/test';
+};
+
+export type AlertsTestDraftErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type AlertsTestDraftError = AlertsTestDraftErrors[keyof AlertsTestDraftErrors];
+
+export type AlertsTestDraftResponses = {
+  /**
+   * Successful Response
+   */
+  200: AlertTestPublic;
+};
+
+export type AlertsTestDraftResponse = AlertsTestDraftResponses[keyof AlertsTestDraftResponses];
 
 export type AlertsTestAlertData = {
   body?: never;

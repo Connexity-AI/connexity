@@ -359,7 +359,7 @@ const ConnectionRow: FC<RowProps> = ({
                 className={cn(
                   'relative h-5 w-9 flex-none cursor-pointer rounded-full border p-0 transition-colors',
                   workspace.allowed
-                    ? 'border-accent bg-accent'
+                    ? 'border-accent-ink bg-accent-ink'
                     : 'border-border-control bg-unchecked-bg'
                 )}
               >

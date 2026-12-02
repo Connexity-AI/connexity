@@ -1166,6 +1166,18 @@ export const AlertCoverPublicSchema = {
       type: 'string',
       title: 'Sentence',
     },
+    last_sent_at: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'date-time',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Last Sent At',
+    },
   },
   type: 'object',
   required: ['id', 'sentence'],
@@ -1430,6 +1442,18 @@ export const AlertSentPublicSchema = {
       type: 'string',
       title: 'Event',
       description: 'new, reopened, spiking, fixed or burst',
+    },
+    label: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Label',
+      description: "A burst, in words: '3 new issues on Car service booking'",
     },
     issue_id: {
       anyOf: [
@@ -1802,9 +1826,13 @@ export const AlertsPagePublicSchema = {
     slack: {
       $ref: '#/components/schemas/AlertSlackPublic',
     },
+    workspace_name: {
+      type: 'string',
+      title: 'Workspace Name',
+    },
   },
   type: 'object',
-  required: ['alerts', 'slack'],
+  required: ['alerts', 'slack', 'workspace_name'],
   title: 'AlertsPagePublic',
 } as const;
 

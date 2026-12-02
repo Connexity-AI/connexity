@@ -129,6 +129,20 @@ def _require_approver(session: Session, user: User, workspace: Company) -> None:
     )
 
 
+def _empty_spec() -> AlertSpec:
+    return AlertSpec(
+        events=[],
+        spike_calls=SPIKE_CALLS,
+        spike_share=SPIKE_SHARE,
+        spike_hours=SPIKE_HOURS,
+        spike_every=SpikeEvery.day,
+        severities=[],
+        agent_ids=[],
+        kinds=[],
+        issue_ids=[],
+    )
+
+
 def _spec_from(body: AlertWrite, base: AlertSpec) -> AlertSpec:
     new = replace(base)
     if body.when is not None:
@@ -308,17 +322,7 @@ async def write_alert(
             saved=body.save, deleted=body.save, preview=Preview(), change="deleted"
         )
 
-    base = old or AlertSpec(
-        events=[],
-        spike_calls=SPIKE_CALLS,
-        spike_share=SPIKE_SHARE,
-        spike_hours=SPIKE_HOURS,
-        spike_every=SpikeEvery.day,
-        severities=[],
-        agent_ids=[],
-        kinds=[],
-        issue_ids=[],
-    )
+    base = old or _empty_spec()
     new = _spec_from(body, base)
     problems = _problems(session, workspace, body)
     if problems:
@@ -352,6 +356,7 @@ async def write_alert(
             for i in issues.values()
         },
         channels=[name for _, _, name in places],
+        kind_names=crud_alert.kind_names(session=session),
     )
     if narrower and by_assistant and not body.approved:
         raise AlertRefused(
@@ -468,21 +473,68 @@ async def send_test(
     from app.services.alert_sending import test_card
 
     text = test_card(session, alert, sender, datetime.now(UTC))
+    places = [
+        (d.slack_connection_id, d.channel_id, d.channel_name)
+        for d in crud_alert.destinations_of(session=session, alert_ids=[alert.id])[
+            alert.id
+        ]
+    ]
+    return await _post_test(session, workspace, places, text)
+
+
+async def send_draft_test(
+    session: Session, *, workspace: Company, body: AlertWrite, sender: str
+) -> list[str]:
+    """A test of parts not saved yet, to their channels (the design's "Send a test" on
+    a draft)."""
+    from app.services.alert_sending import test_card_for
+
+    existing = (
+        crud_alert.get_alert(
+            session=session, company_id=workspace.id, alert_id=body.alert_id
+        )
+        if body.alert_id
+        else None
+    )
+    old = (
+        crud_alert.destinations_of(session=session, alert_ids=[existing.id])[
+            existing.id
+        ]
+        if existing
+        else []
+    )
+    base = AlertSpec.of(existing, len(old)) if existing else _empty_spec()
+    spec = _spec_from(body, base)
+    places = await _places(
+        session, workspace, body.model_copy(update={"save": False}), old
+    )
+    if not places:
+        raise AlertRefused(
+            "Choose at least one channel.", ["Pass `where` with at least one channel."]
+        )
+    text = test_card_for(session, workspace.id, spec, sender, datetime.now(UTC))
+    return await _post_test(session, workspace, places, text)
+
+
+async def _post_test(
+    session: Session,
+    workspace: Company,
+    places: list[tuple[uuid.UUID, str, str]],
+    text: str,
+) -> list[str]:
     channels: list[str] = []
-    for place in crud_alert.destinations_of(session=session, alert_ids=[alert.id])[
-        alert.id
-    ]:
-        connection = usable_connection(session, workspace, place.slack_connection_id)
+    for connection_id, channel_id, name in places:
+        connection = usable_connection(session, workspace, connection_id)
         token = crud_slack.token_of(connection)
         try:
             if token is None:
                 raise slack.SlackError(
                     slack.SlackProblem.access_removed, slack.ACCESS_REMOVED
                 )
-            await slack.post_message(token, channel_id=place.channel_id, text=text)
+            await slack.post_message(token, channel_id=channel_id, text=text)
         except slack.SlackError as error:
             raise slack_refusal(session, connection, error) from error
-        channels.append(place.channel_name)
+        channels.append(name)
     return channels
 
 
@@ -503,4 +555,5 @@ def describe(
             for i in issues.values()
         },
         channels=[d.channel_name for d in where],
+        kind_names=crud_alert.kind_names(session=session),
     )

@@ -11,6 +11,7 @@ from typing import Literal
 from sqlmodel import Session, col, select
 
 from app import crud
+from app.crud.alert import sent_counts
 from app.crud.check import CONNEXITY, IssueSummary
 from app.crud.clarification import clarifications_in_force
 from app.crud.false_positive import any_finding_fails, dismissed_count, marked_count
@@ -146,6 +147,19 @@ def _history_line(record: DecisionRecord, by: str) -> IssueHistoryPublic:
         reason=None if kind == "live" else record.reason,
         duration=_duration(record),
     )
+
+
+def _covered_by(session: Session, issue: Issue) -> list[AlertCoverPublic]:
+    covering = alerts_covering(session=session, issue=issue)
+    sent = sent_counts(
+        session=session,
+        alert_ids=[alert.id for alert, _ in covering],
+        since=datetime.now(UTC) - timedelta(days=30),
+    )
+    return [
+        AlertCoverPublic(id=alert.id, sentence=words, last_sent_at=sent[alert.id][1])
+        for alert, words in covering
+    ]
 
 
 def issue_page(
@@ -347,10 +361,7 @@ def issue_page(
         history=history,
         muted=muted(issue, now),
         muted_until=issue.muted_until if issue.muted_at is not None else None,
-        covered_by=[
-            AlertCoverPublic(id=alert.id, sentence=words)
-            for alert, words in alerts_covering(session=session, issue=issue)
-        ],
+        covered_by=_covered_by(session, issue),
         whole_call=whole_call,
         found_how=_found_how(newest) if whole_call else None,
         # Counts only: the rows load when the list is opened (Decided, Dmytro
