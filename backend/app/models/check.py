@@ -162,6 +162,16 @@ class Issue(SQLModel, table=True):
     # Its share of the agent's calls in the 30 days before the archive, fixed then: the
     # spike rule's baseline.
     archive_baseline_share: float | None = Field(default=None)
+    # Muted (plans/2026-12-02-alerts.md): no alert sends about it. It still counts in
+    # the score. `muted_until` empty with `muted_at` set means until unmuted.
+    muted_at: datetime | None = Field(
+        default=None,
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    )
+    muted_until: datetime | None = Field(
+        default=None,
+        sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
+    )
     created_at: datetime = Field(
         default_factory=_now,
         sa_type=DateTime(timezone=True),  # type: ignore[call-overload]
@@ -202,10 +212,12 @@ class DecisionRecord(SQLModel, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     company_id: uuid.UUID = Field(foreign_key="company.id", index=True)
-    agent_id: uuid.UUID = Field(
+    # Empty for a decision about the workspace rather than one agent (an alert).
+    agent_id: uuid.UUID | None = Field(
+        default=None,
         sa_column=Column(
-            ForeignKey("agent.id", ondelete="CASCADE"), nullable=False, index=True
-        )
+            ForeignKey("agent.id", ondelete="CASCADE"), nullable=True, index=True
+        ),
     )
     kind: DecisionKind = Field(sa_type=enum_type(DecisionKind))
     # What the decision applied to. For a check setting, the check's type.

@@ -243,6 +243,23 @@ async def list_channels(
     return sorted(channels, key=lambda c: c.name), next_cursor
 
 
+async def channel_info(token: str, *, channel_id: str) -> Channel:
+    """One channel, to name a destination. A private channel Connexity is not in is
+    not found."""
+    body = await _call(
+        "conversations.info", token=token, params={"channel": channel_id}
+    )
+    item = body.get("channel")
+    if not isinstance(item, dict):
+        raise SlackError(SlackProblem.unreachable, UNREACHABLE)
+    found_id, name = _text(item.get("id")), _text(item.get("name"))
+    if not found_id or not name:
+        raise SlackError(SlackProblem.unreachable, UNREACHABLE)
+    if item.get("is_archived") is True:
+        raise SlackError(SlackProblem.channel_archived, ARCHIVED)
+    return Channel(id=found_id, name=name, private=item.get("is_private") is True)
+
+
 def message_for_test(sent_by: str) -> str:
     return (
         f"Test from Connexity, sent by {sent_by}. This channel can now receive "

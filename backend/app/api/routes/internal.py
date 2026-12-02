@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from app.api.deps import SessionDep
 from app.core.config import settings
 from app.crud.test_run import fail_stale_runs
+from app.services.alerts import record_spikes
 from app.services.billing_notify import run_notifications
 from app.services.call_pull import PullRun, run_pull
 from app.services.feedback import post_unsent
@@ -84,6 +85,13 @@ async def pull_calls(session: SessionDep) -> PullRun:
     await read_provider_costs(session=session)
     # And looks after each agency's money: auto top-up, then the emails about it.
     # Trouble here never stops the pull.
+    # And records Spiking for each alert whose line an issue crossed. Trouble here never
+    # stops the pull.
+    try:
+        record_spikes(session)
+    except Exception:
+        session.rollback()
+        logger.exception("The alerts step of the scheduled run failed")
     try:
         await run_auto_top_ups(session=session)
         run_notifications(session=session)

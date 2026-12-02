@@ -148,6 +148,7 @@ async def retell_webhook(
             agent_id=agent.id,
             company_id=agent.company_id,
             integration_id=agent.integration_id or integration.id,
+            live=True,
             raw=payload,
         )
         check_call_safely(session=session, call=stored.call)

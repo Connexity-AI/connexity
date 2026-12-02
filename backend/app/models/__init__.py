@@ -39,6 +39,13 @@ from app.models.agent_contract import (  # noqa: F401
     ChatMessage,
     TokenUsage,
 )
+from app.models.alert import (  # noqa: F401
+    Alert,
+    AlertDestination,
+    AlertSpikeState,
+    Destination,
+    IssueEvent,
+)
 from app.models.assistant_task import AssistantTask  # noqa: F401
 from app.models.billing import (  # noqa: F401
     AgencyState,

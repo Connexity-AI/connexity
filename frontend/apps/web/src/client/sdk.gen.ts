@@ -279,6 +279,9 @@ import type {
   McpListAgentsData,
   McpListAgentsErrors,
   McpListAgentsResponses,
+  McpListAlertsData,
+  McpListAlertsErrors,
+  McpListAlertsResponses,
   McpListCallsData,
   McpListCallsErrors,
   McpListCallsResponses,
@@ -315,6 +318,9 @@ import type {
   McpMoveWorkspaceTaskData,
   McpMoveWorkspaceTaskErrors,
   McpMoveWorkspaceTaskResponses,
+  McpMuteIssueData,
+  McpMuteIssueErrors,
+  McpMuteIssueResponses,
   McpPrepareWorkspaceDeletionData,
   McpPrepareWorkspaceDeletionErrors,
   McpPrepareWorkspaceDeletionResponses,
@@ -354,6 +360,9 @@ import type {
   McpWriteAgentScenarioSetErrors,
   McpWriteAgentScenarioSetResponses,
   McpWriteAgentScenariosResponses,
+  McpWriteAlertData,
+  McpWriteAlertErrors,
+  McpWriteAlertResponses,
   McpWriteSpecData,
   McpWriteSpecErrors,
   McpWriteSpecResponses,
@@ -2961,6 +2970,63 @@ export class McpService {
       url: '/api/v1/mcp/workspaces/{workspace_id}/deletion',
       ...options,
     });
+  }
+
+  /**
+   * List Alerts
+   */
+  public static listAlerts<ThrowOnError extends boolean = false>(
+    options: Options<McpListAlertsData, ThrowOnError>
+  ) {
+    return (options.client ?? client).get<
+      McpListAlertsResponses,
+      McpListAlertsErrors,
+      ThrowOnError
+    >({
+      security: [{ scheme: 'bearer', type: 'http' }],
+      url: '/api/v1/mcp/workspaces/{workspace_id}/alerts',
+      ...options,
+    });
+  }
+
+  /**
+   * Write Alert
+   */
+  public static writeAlert<ThrowOnError extends boolean = false>(
+    options: Options<McpWriteAlertData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<
+      McpWriteAlertResponses,
+      McpWriteAlertErrors,
+      ThrowOnError
+    >({
+      security: [{ scheme: 'bearer', type: 'http' }],
+      url: '/api/v1/mcp/workspaces/{workspace_id}/alerts',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  }
+
+  /**
+   * Mute Issue
+   */
+  public static muteIssue<ThrowOnError extends boolean = false>(
+    options: Options<McpMuteIssueData, ThrowOnError>
+  ) {
+    return (options.client ?? client).post<McpMuteIssueResponses, McpMuteIssueErrors, ThrowOnError>(
+      {
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/api/v1/mcp/workspaces/{workspace_id}/issues/{issue_id}/mute',
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+      }
+    );
   }
 }
 

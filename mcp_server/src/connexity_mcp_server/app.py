@@ -33,7 +33,9 @@ from connexity_mcp_server.guides import (
 )
 from connexity_mcp_server.models import (
     InvitePeopleResult,
+    ListAlertsResult,
     ListDestinationsResult,
+    WriteAlertResult,
     SendTestMessageResult,
     ListPeopleResult,
     PrepareWorkspaceDeletionResult,
@@ -75,7 +77,10 @@ from connexity_mcp_server.models import (
 )
 from connexity_mcp_server.tools import (
     invite_people as _invite_people,
+    list_alerts as _list_alerts,
     list_destinations as _list_destinations,
+    mute_issue as _mute_issue,
+    write_alert as _write_alert,
     send_test_message as _send_test_message,
     list_people as _list_people,
     prepare_workspace_deletion as _prepare_workspace_deletion,
@@ -209,6 +214,10 @@ Period = Annotated[
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 CREATES = ToolAnnotations(
     readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+)
+# Creates or changes an alert; reads each channel's name from Slack.
+CREATES_READS_SLACK = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
 )
 # Reads the workspace's Slack connections and asks Slack for their channels.
 READS_SLACK = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
@@ -388,6 +397,86 @@ def build_application(settings: Settings | None = None) -> FastAPI:
             workspace_id=workspace_id,
             connection_id=connection_id,
             cursor=cursor,
+        )
+
+    @mcp_server.tool(annotations=READ_ONLY)
+    async def list_alerts(
+        workspace_id: WorkspaceId,
+        alert_id: Annotated[str | None, Field(description="One alert's `id`, for its 30-day preview; leave out for every alert.")] = None,
+    ) -> ListAlertsResult:
+        """The workspace's alerts: each as a sentence, its four parts (when, which
+        issues, where, how often), whether it is on, off or silent, and the live
+        events of the last 7 days it takes. Also the muted issues. Nothing is sent to
+        Slack yet."""
+        return await _list_alerts(
+            client=backend_client, workspace_id=workspace_id, alert_id=alert_id
+        )
+
+    @mcp_server.tool(annotations=CREATES_READS_SLACK)
+    async def write_alert(
+        workspace_id: WorkspaceId,
+        alert_id: Annotated[str | None, Field(description="The alert to change, from `list_alerts`; leave out to create one.")] = None,
+        when: Annotated[list[Literal["new", "reopened", "spiking"]] | None, Field(description="The issue events it takes: new, reopened, spiking.")] = None,
+        spike_calls: Annotated[int | None, Field(description="Spiking: at least this many of the issue's calls in the window (default 5).")] = None,
+        spike_share: Annotated[int | None, Field(description="Spiking: and at least this percent of the agent's calls (default 20).")] = None,
+        no_spike_share: Annotated[bool, Field(description="True: Spiking needs no share, only the calls.")] = False,
+        spike_hours: Annotated[int | None, Field(description="Spiking: the window in hours (default 24, at most 168).")] = None,
+        how_often: Annotated[Literal["hour", "day", "week"] | None, Field(description="Spiking at most once per issue per hour, day (default) or week. New and Reopened always send.")] = None,
+        severities: Annotated[list[Literal["critical", "warning"]] | None, Field(description="Only issues of these severities; an empty list removes the filter.")] = None,
+        agent_ids: Annotated[list[str] | None, Field(description="Only issues of these agents, from `list_agents`; an empty list means every agent, later ones too.")] = None,
+        kinds: Annotated[list[str] | None, Field(description="Only issues of these categories (keys from `list_categories`) or checks (check types); an empty list removes the filter.")] = None,
+        issue_ids: Annotated[list[str] | None, Field(description="Only these issues, from `list_issues`; they replace the other filters. An empty list removes them.")] = None,
+        where: Annotated[list[dict[str, str]] | None, Field(description="The channels it sends to: objects with `connection_id` and `channel_id` from `list_destinations`. Replaces the earlier ones.")] = None,
+        enabled: Annotated[bool | None, Field(description="False turns it off without losing it; true turns it on.")] = None,
+        delete: Annotated[bool, Field(description="True deletes the alert named by `alert_id`.")] = False,
+        save: Annotated[bool, Field(description="False only answers the preview and saves nothing.")] = True,
+        approved: Annotated[bool, Field(description="The person said yes in this conversation to this change. Needed to narrow, turn off or delete.")] = False,
+        reason: Annotated[str | None, Field(description="Why, in the person's words; kept with the change.")] = None,
+    ) -> WriteAlertResult:
+        """Create an alert, change one, turn it off or delete it. The answer carries
+        the 30-day preview; `save` false only previews. You may create and broaden on
+        your own; narrowing, turning off and deleting need the person's yes first.
+        Inputs left out keep the alert's value."""
+        return await _write_alert(
+            client=backend_client,
+            workspace_id=workspace_id,
+            alert_id=alert_id,
+            when=when,
+            spike_calls=spike_calls,
+            spike_share=spike_share,
+            no_spike_share=no_spike_share or None,
+            spike_hours=spike_hours,
+            how_often=how_often,
+            severities=severities,
+            agent_ids=agent_ids,
+            kinds=kinds,
+            issue_ids=issue_ids,
+            where=where,
+            enabled=enabled,
+            delete=delete or None,
+            save=save,
+            approved=approved or None,
+            reason=reason,
+        )
+
+    @mcp_server.tool(annotations=DECIDES)
+    async def mute_issue(
+        workspace_id: WorkspaceId,
+        issue_id: IssueId,
+        duration: Annotated[Literal["day", "week", "until_unmuted", "unmute"], Field(description="Mute for a day, a week or until unmuted; unmute ends a mute.")],
+        approved: Annotated[bool, Field(description="The person said yes in this conversation. Needed to mute, not to unmute.")] = False,
+        reason: Annotated[str | None, Field(description="Why, in the person's words.")] = None,
+    ) -> IssueResult:
+        """Mute an issue for alerts: no alert sends about it, it still counts in the
+        score, and one mute covers every alert. Muting needs the person's yes first;
+        unmuting does not."""
+        return await _mute_issue(
+            client=backend_client,
+            workspace_id=workspace_id,
+            issue_id=issue_id,
+            duration=duration,
+            approved=approved,
+            reason=reason,
         )
 
     @mcp_server.tool(annotations=SENDS)

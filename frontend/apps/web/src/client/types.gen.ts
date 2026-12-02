@@ -2559,6 +2559,8 @@ export const DecisionKind = {
   CLARIFICATION_REOPENED: 'clarification_reopened',
   PROMPT_GAP_CLOSED: 'prompt_gap_closed',
   FINDINGS_COUNTED: 'findings_counted',
+  ISSUE_MUTED: 'issue_muted',
+  ALERT: 'alert',
 } as const;
 
 /**
@@ -4444,6 +4446,195 @@ export type McpAgentToAdd = {
 };
 
 /**
+ * McpAlert
+ */
+export type McpAlert = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Sentence
+   *
+   * The alert in one sentence, for the person
+   */
+  sentence: string;
+  /**
+   * State
+   *
+   * silent: every named issue is archived
+   */
+  state: 'on' | 'off' | 'silent';
+  /**
+   * When
+   */
+  when: Array<string>;
+  spike?: McpAlertSpike | null;
+  /**
+   * Severities
+   */
+  severities: Array<string>;
+  /**
+   * Agent Ids
+   */
+  agent_ids: Array<string>;
+  /**
+   * Kinds
+   */
+  kinds: Array<string>;
+  /**
+   * Issue Ids
+   */
+  issue_ids: Array<string>;
+  /**
+   * Where
+   */
+  where: Array<McpAlertWhere>;
+  /**
+   * Would Send
+   *
+   * Live events of the last 7 days this alert takes, newest first. Nothing is sent yet
+   */
+  would_send: Array<McpWouldSend>;
+  /**
+   * With `alert_id`: the last 30 days replayed
+   */
+  preview?: McpAlertPreview | null;
+};
+
+/**
+ * McpAlertPreview
+ */
+export type McpAlertPreview = {
+  /**
+   * Sentence
+   */
+  sentence: string;
+  /**
+   * Messages
+   */
+  messages: number;
+  /**
+   * Issues
+   */
+  issues: number;
+  /**
+   * By Event
+   */
+  by_event: {
+    [key: string]: number;
+  };
+  /**
+   * Examples
+   *
+   * Up to five issues it would have sent about
+   */
+  examples: Array<string>;
+};
+
+/**
+ * McpAlertSpike
+ */
+export type McpAlertSpike = {
+  /**
+   * Calls
+   */
+  calls: number;
+  /**
+   * Share
+   *
+   * Percent of the agent's calls; empty: none needed
+   */
+  share: number | null;
+  /**
+   * Hours
+   */
+  hours: number;
+  /**
+   * How Often
+   *
+   * At most once per issue per hour, day or week
+   */
+  how_often: string;
+};
+
+/**
+ * McpAlertWhere
+ */
+export type McpAlertWhere = {
+  /**
+   * Connection Id
+   */
+  connection_id: string;
+  /**
+   * Connection Name
+   */
+  connection_name: string;
+  /**
+   * Channel Id
+   */
+  channel_id: string;
+  /**
+   * Channel Name
+   */
+  channel_name: string;
+  /**
+   * Connection State
+   *
+   * connected, needs_reconnecting or disconnected
+   */
+  connection_state: string;
+};
+
+/**
+ * McpAlertWhereIn
+ */
+export type McpAlertWhereIn = {
+  /**
+   * Connection Id
+   *
+   * A destination's `id` from `list_destinations`
+   */
+  connection_id: string;
+  /**
+   * Channel Id
+   *
+   * A channel's `id` from `list_destinations`
+   */
+  channel_id: string;
+};
+
+/**
+ * McpAlertWritten
+ */
+export type McpAlertWritten = {
+  /**
+   * Saved
+   */
+  saved: boolean;
+  /**
+   * Deleted
+   */
+  deleted?: boolean;
+  alert?: McpAlert | null;
+  preview?: McpAlertPreview | null;
+};
+
+/**
+ * McpAlerts
+ */
+export type McpAlerts = {
+  /**
+   * Alerts
+   */
+  alerts: Array<McpAlert>;
+  /**
+   * Muted Issues
+   */
+  muted_issues: Array<McpMutedIssue>;
+};
+
+/**
  * McpAnswerClarifications
  */
 export type McpAnswerClarifications = {
@@ -4631,6 +4822,74 @@ export type McpAnswerMcpAgentPage = {
    * The facts: the result of the call
    */
   data: McpAgentPage;
+  /**
+   * Rules
+   *
+   * The rules that apply to what was returned, one sentence each
+   */
+  rules?: Array<string>;
+  /**
+   * Next Steps
+   *
+   * Steps the assistant can take next, in order, naming the tool
+   */
+  next_steps?: Array<string>;
+  /**
+   * Guide
+   *
+   * The guide for this part of Connexity
+   */
+  guide: string;
+  /**
+   * Next Cursor
+   *
+   * On lists: pass as `cursor` for the next page; empty on the last
+   */
+  next_cursor?: string | null;
+};
+
+/**
+ * McpAnswer[McpAlertWritten]
+ */
+export type McpAnswerMcpAlertWritten = {
+  /**
+   * The facts: the result of the call
+   */
+  data: McpAlertWritten;
+  /**
+   * Rules
+   *
+   * The rules that apply to what was returned, one sentence each
+   */
+  rules?: Array<string>;
+  /**
+   * Next Steps
+   *
+   * Steps the assistant can take next, in order, naming the tool
+   */
+  next_steps?: Array<string>;
+  /**
+   * Guide
+   *
+   * The guide for this part of Connexity
+   */
+  guide: string;
+  /**
+   * Next Cursor
+   *
+   * On lists: pass as `cursor` for the next page; empty on the last
+   */
+  next_cursor?: string | null;
+};
+
+/**
+ * McpAnswer[McpAlerts]
+ */
+export type McpAnswerMcpAlerts = {
+  /**
+   * The facts: the result of the call
+   */
+  data: McpAlerts;
   /**
    * Rules
    *
@@ -6287,6 +6546,18 @@ export type McpIssue = {
    * With `not_counted`: one page of that group, newest first
    */
   not_counted?: NotCountedPublic | null;
+  /**
+   * Muted
+   *
+   * Muted: no alert sends about it; it still counts
+   */
+  muted?: boolean;
+  /**
+   * Muted Until
+   *
+   * When the mute ends; empty while muted means until unmuted
+   */
+  muted_until?: string | null;
 };
 
 /**
@@ -6550,6 +6821,44 @@ export type McpMarkFixed = {
    * What was changed, in a sentence
    */
   note?: string | null;
+};
+
+/**
+ * McpMuteIssue
+ */
+export type McpMuteIssue = {
+  /**
+   * Duration
+   */
+  duration: 'day' | 'week' | 'until_unmuted' | 'unmute';
+  /**
+   * Approved
+   */
+  approved?: boolean;
+  /**
+   * Reason
+   */
+  reason?: string | null;
+};
+
+/**
+ * McpMutedIssue
+ */
+export type McpMutedIssue = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Until
+   *
+   * Empty: until unmuted
+   */
+  until: string | null;
 };
 
 /**
@@ -7420,6 +7729,108 @@ export type McpWorkspaceDeletion = {
    * Where the person deletes it: Agency settings, Workspaces
    */
   where: string;
+};
+
+/**
+ * McpWouldSend
+ */
+export type McpWouldSend = {
+  /**
+   * Event
+   */
+  event: string;
+  /**
+   * Issue Id
+   */
+  issue_id: string;
+  /**
+   * Issue
+   *
+   * The issue's title
+   */
+  issue: string;
+  /**
+   * At
+   */
+  at: string;
+  /**
+   * Why
+   */
+  why?: string | null;
+};
+
+/**
+ * McpWriteAlert
+ */
+export type McpWriteAlert = {
+  /**
+   * Alert Id
+   */
+  alert_id?: string | null;
+  /**
+   * When
+   */
+  when?: Array<'new' | 'reopened' | 'spiking'> | null;
+  /**
+   * Spike Calls
+   */
+  spike_calls?: number | null;
+  /**
+   * Spike Share
+   */
+  spike_share?: number | null;
+  /**
+   * No Spike Share
+   */
+  no_spike_share?: boolean;
+  /**
+   * Spike Hours
+   */
+  spike_hours?: number | null;
+  /**
+   * How Often
+   */
+  how_often?: 'hour' | 'day' | 'week' | null;
+  /**
+   * Severities
+   */
+  severities?: Array<'critical' | 'warning'> | null;
+  /**
+   * Agent Ids
+   */
+  agent_ids?: Array<string> | null;
+  /**
+   * Kinds
+   */
+  kinds?: Array<string> | null;
+  /**
+   * Issue Ids
+   */
+  issue_ids?: Array<string> | null;
+  /**
+   * Where
+   */
+  where?: Array<McpAlertWhereIn> | null;
+  /**
+   * Enabled
+   */
+  enabled?: boolean | null;
+  /**
+   * Delete
+   */
+  delete?: boolean;
+  /**
+   * Save
+   */
+  save?: boolean;
+  /**
+   * Approved
+   */
+  approved?: boolean;
+  /**
+   * Reason
+   */
+  reason?: string | null;
 };
 
 /**
@@ -18276,6 +18687,177 @@ export type McpPrepareWorkspaceDeletionResponses = {
 
 export type McpPrepareWorkspaceDeletionResponse =
   McpPrepareWorkspaceDeletionResponses[keyof McpPrepareWorkspaceDeletionResponses];
+
+export type McpListAlertsData = {
+  body?: never;
+  path: {
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+  };
+  query?: {
+    /**
+     * Alert Id
+     */
+    alert_id?: string | null;
+  };
+  url: '/api/v1/mcp/workspaces/{workspace_id}/alerts';
+};
+
+export type McpListAlertsErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type McpListAlertsError = McpListAlertsErrors[keyof McpListAlertsErrors];
+
+export type McpListAlertsResponses = {
+  /**
+   * Successful Response
+   */
+  200: McpAnswerMcpAlerts;
+};
+
+export type McpListAlertsResponse = McpListAlertsResponses[keyof McpListAlertsResponses];
+
+export type McpWriteAlertData = {
+  body: McpWriteAlert;
+  path: {
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+  };
+  query?: never;
+  url: '/api/v1/mcp/workspaces/{workspace_id}/alerts';
+};
+
+export type McpWriteAlertErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type McpWriteAlertError = McpWriteAlertErrors[keyof McpWriteAlertErrors];
+
+export type McpWriteAlertResponses = {
+  /**
+   * Successful Response
+   */
+  200: McpAnswerMcpAlertWritten;
+};
+
+export type McpWriteAlertResponse = McpWriteAlertResponses[keyof McpWriteAlertResponses];
+
+export type McpMuteIssueData = {
+  body: McpMuteIssue;
+  path: {
+    /**
+     * Issue Id
+     */
+    issue_id: string;
+    /**
+     * Workspace Id
+     */
+    workspace_id: string;
+  };
+  query?: never;
+  url: '/api/v1/mcp/workspaces/{workspace_id}/issues/{issue_id}/mute';
+};
+
+export type McpMuteIssueErrors = {
+  /**
+   * Bad Request
+   */
+  400: ErrorResponse;
+  /**
+   * Unauthorized
+   */
+  401: ErrorResponse;
+  /**
+   * Forbidden
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+  /**
+   * Conflict
+   */
+  409: ErrorResponse;
+  /**
+   * Unprocessable Entity
+   */
+  422: ErrorResponse;
+  /**
+   * Internal Server Error
+   */
+  500: ErrorResponse;
+};
+
+export type McpMuteIssueError = McpMuteIssueErrors[keyof McpMuteIssueErrors];
+
+export type McpMuteIssueResponses = {
+  /**
+   * Successful Response
+   */
+  200: McpAnswerMcpIssue;
+};
+
+export type McpMuteIssueResponse = McpMuteIssueResponses[keyof McpMuteIssueResponses];
 
 export type AgentsListWorkspaceAgentsData = {
   body?: never;

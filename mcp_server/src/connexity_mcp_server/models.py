@@ -998,6 +998,12 @@ class IssuePage(BaseModel):
     not_counted: NotCounted | None = Field(
         default=None, description="With `not_counted`: one page of that group"
     )
+    muted: bool = Field(
+        default=False, description="Muted: no alert sends about it; it still counts"
+    )
+    muted_until: str | None = Field(
+        default=None, description="When the mute ends; empty while muted: until unmuted"
+    )
 
 
 ListIssuesResult = Answer[Issues]
@@ -2060,3 +2066,74 @@ class TestMessageSent(BaseModel):
 
 
 SendTestMessageResult = Answer[TestMessageSent]
+
+
+class AlertWhere(BaseModel):
+    connection_id: str
+    connection_name: str
+    channel_id: str
+    channel_name: str
+    connection_state: str = Field(description="connected, needs_reconnecting or disconnected")
+
+
+class AlertSpike(BaseModel):
+    calls: int
+    share: int | None = Field(default=None, description="Percent of the agent's calls")
+    hours: int
+    how_often: str
+
+
+class WouldSend(BaseModel):
+    event: str
+    issue_id: str
+    issue: str
+    at: datetime
+    why: str | None = None
+
+
+class AlertPreview(BaseModel):
+    sentence: str
+    messages: int
+    issues: int
+    by_event: dict[str, int] = Field(default_factory=dict)
+    examples: list[str] = Field(default_factory=list)
+
+
+class AlertOut(BaseModel):
+    id: str
+    sentence: str = Field(description="The alert in one sentence, for the person")
+    state: str = Field(description="on, off, or silent (every named issue archived)")
+    when: list[str]
+    spike: AlertSpike | None = None
+    severities: list[str] = Field(default_factory=list)
+    agent_ids: list[str] = Field(default_factory=list)
+    kinds: list[str] = Field(default_factory=list)
+    issue_ids: list[str] = Field(default_factory=list)
+    where: list[AlertWhere] = Field(default_factory=list)
+    would_send: list[WouldSend] = Field(
+        default_factory=list,
+        description="Live events of the last 7 days it takes; nothing is sent yet",
+    )
+    preview: AlertPreview | None = None
+
+
+class MutedIssue(BaseModel):
+    id: str
+    title: str
+    until: datetime | None = None
+
+
+class Alerts(BaseModel):
+    alerts: list[AlertOut]
+    muted_issues: list[MutedIssue] = Field(default_factory=list)
+
+
+class AlertWritten(BaseModel):
+    saved: bool
+    deleted: bool = False
+    alert: AlertOut | None = None
+    preview: AlertPreview | None = None
+
+
+ListAlertsResult = Answer[Alerts]
+WriteAlertResult = Answer[AlertWritten]

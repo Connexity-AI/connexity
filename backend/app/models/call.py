@@ -114,6 +114,11 @@ class Call(SQLModel, table=True):
         default=None, nullable=True, sa_type=enum_type(CallLabel)
     )
     deleted_at: datetime | None = Field(default=None, index=True)
+    # Arrived as it happened (the webhook, the ingest API, the scheduled pull), not
+    # read back later by a first scan or a sync. Only such calls can alert.
+    arrived_live: bool = Field(
+        default=False, sa_column_kwargs={"server_default": text("false")}
+    )
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(UTC),
         sa_column_kwargs={"server_default": text("now()")},
