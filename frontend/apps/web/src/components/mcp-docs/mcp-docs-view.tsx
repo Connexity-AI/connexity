@@ -8,8 +8,8 @@ import {
   Hand,
   Pencil,
   Phone,
-  Send,
   Plug,
+  Send,
   SquareTerminal,
   Terminal,
   User,
@@ -23,6 +23,11 @@ import { Brand } from '@/components/common/brand';
 import type { OnboardingStepPublic } from '@/client/types.gen';
 import type { McpManifest, McpManifestGuide, McpManifestTool } from '@/schemas/mcp-manifest';
 import type { FC, ReactNode } from 'react';
+
+// The setup page for assistants (docs/setup.md), served by the website.
+const SETUP_URL = 'https://connexity.ai/setup';
+// The page is for the hosted product: a self-hosted Connexity has its own address.
+const HOSTED_MCP_URL = 'https://mcp.connexity.ai/mcp';
 
 const EFFECT_ICON = {
   reads: Eye,
@@ -412,6 +417,17 @@ export const McpDocsView: FC<{
                   >
                     <Terminal className="size-4" aria-hidden />
                   </CopyButton>
+                  {url === HOSTED_MCP_URL && (
+                    <span className="text-label text-pretty text-ink-secondary">
+                      Steps for every assistant, written for it:{' '}
+                      <a
+                        href={SETUP_URL}
+                        className="text-ink underline decoration-border-control underline-offset-[3px]"
+                      >
+                        connexity.ai/setup
+                      </a>
+                    </span>
+                  )}
                 </div>
               )}
             </Card>
