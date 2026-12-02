@@ -63,6 +63,7 @@ A living document. One row per job in the agent's lifecycle. Update a row when a
 | Job | Connexity | Assistant | Person | Status |
 |---|---|---|---|---|
 | Open an incident, group issues across agents | Does it | — | — | Decided |
+| Connect Slack | Holds the connection; lists channels; sends a test | Lists destinations and channels; sends a test when asked; hands over the link | An Admin connects it and chooses the workspaces that use it | Decided 2026-12-01 |
 | Send alerts | Sends to channels, keeps them in the app and MCP | Sets up the channels; reads alerts | — | Decided |
 | Investigate and contain (for example roll back) | Hands over the data fast | Does it | Pre-approves containment per agent | Proposed |
 | Group failures into incidents | Does it | Corrects it (merge, split) | Corrects it | Decided 2026-11-12: grouping is the platform's job; a person or the assistant corrects it, and every correction is recorded |

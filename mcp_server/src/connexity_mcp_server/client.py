@@ -59,6 +59,33 @@ class ConnexityBackendClient:
     def _people_path(self, workspace_id: str) -> str:
         return f"/mcp/workspaces/{quote(workspace_id, safe='')}/people"
 
+    async def list_destinations(
+        self,
+        *,
+        workspace_id: str,
+        connection_id: str | None = None,
+        cursor: str | None = None,
+    ) -> dict[str, Any]:
+        params: dict[str, str] = {}
+        if connection_id:
+            params["connection_id"] = connection_id
+        if cursor:
+            params["cursor"] = cursor
+        return await self._request_json(
+            "GET",
+            f"/mcp/workspaces/{quote(workspace_id, safe='')}/destinations",
+            params=params,
+        )
+
+    async def send_test_message(
+        self, *, workspace_id: str, connection_id: str, channel_id: str
+    ) -> dict[str, Any]:
+        return await self._request_json(
+            "POST",
+            f"/mcp/workspaces/{quote(workspace_id, safe='')}/destinations/test",
+            json={"connection_id": connection_id, "channel_id": channel_id},
+        )
+
     async def list_people(self, *, workspace_id: str) -> dict[str, Any]:
         return await self._request_json("GET", self._people_path(workspace_id))
 

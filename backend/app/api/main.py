@@ -27,6 +27,7 @@ from app.api.routes import (
     password_reset,
     personal_access_tokens,
     readiness,
+    slack,
     spec,
     tests_tab,
     tool_backends,
@@ -48,6 +49,8 @@ api_router.include_router(login.router)
 api_router.include_router(agencies.router)
 api_router.include_router(invites.router)
 api_router.include_router(billing.router)
+api_router.include_router(slack.router)
+api_router.include_router(slack.callback_router)
 api_router.include_router(workspace_deletions.router)
 api_router.include_router(google_auth.router)
 api_router.include_router(password_reset.router)

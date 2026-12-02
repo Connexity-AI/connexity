@@ -226,6 +226,11 @@ from app.models.schemas import (  # noqa: F401
     ToolCallFunction,
     UserSimulatorConfig,
 )
+from app.models.slack import (  # noqa: F401
+    SlackConnection,
+    SlackConnectionWorkspace,
+    SlackConnectState,
+)
 from app.models.spec import Spec, SpecRule  # noqa: F401
 from app.models.task_order import TaskOrder  # noqa: F401
 

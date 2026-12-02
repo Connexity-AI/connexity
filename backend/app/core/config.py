@@ -94,6 +94,10 @@ class Settings(BaseSettings):
     # Where "Talk to us about volume pricing" on Billing leads. Without it the line
     # is not shown.
     SALES_CONTACT_URL: str | None = None
+    # Slack: an agency Admin connects Slack so alerts can go to its channels. Without
+    # both, Slack is shown nowhere. The app's redirect URL is `slack_redirect_uri`.
+    SLACK_CLIENT_ID: str | None = None
+    SLACK_CLIENT_SECRET: str | None = None
     OAUTH_ALLOWED_REDIRECT_URIS: str = (
         "https://claude.ai/api/mcp/auth_callback,"
         "https://claude.com/api/mcp/auth_callback"
@@ -290,6 +294,21 @@ class Settings(BaseSettings):
             and self.STRIPE_PRICE_ID
             and self.STRIPE_PRICE_ID.strip()
         )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def slack_enabled(self) -> bool:
+        return bool(
+            self.SLACK_CLIENT_ID
+            and self.SLACK_CLIENT_ID.strip()
+            and self.SLACK_CLIENT_SECRET
+            and self.SLACK_CLIENT_SECRET.strip()
+        )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def slack_redirect_uri(self) -> str:
+        return f"{self.oauth_issuer_url}{self.API_V1_STR}/slack/callback"
 
     @computed_field  # type: ignore[prop-decorator]
     @property

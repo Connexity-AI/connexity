@@ -60,7 +60,8 @@ async def test_the_tools_that_need_the_persons_yes() -> None:
         "update_person",
     ]
     assert [name for name, tool in tools.items() if tool.only_when_asked] == [
-        "move_task"
+        "move_task",
+        "send_test_message",
     ]
 
 
@@ -73,6 +74,19 @@ async def test_effects_come_from_the_annotations() -> None:
     assert tools["scan_calls"].effect == "reads_platform"
     assert tools["connect_voice_platform"].effect == "reads_platform"
     assert tools["run_scenarios"].effect == "talks_to_agent"
+    assert tools["list_destinations"].effect == "reads_platform"
+    assert tools["send_test_message"].effect == "sends"
+
+
+def test_only_a_tool_that_reaches_outside_names_its_effect() -> None:
+    from mcp.types import ToolAnnotations
+
+    from connexity_mcp_server.contract import ToolEntry, effect_of
+
+    named = ToolEntry("destinations", "line", "destinations", effect="sends")
+    inside = ToolAnnotations(readOnlyHint=False, openWorldHint=False)
+    with pytest.raises(ValueError):
+        effect_of(inside, named)
 
 
 @pytest.mark.asyncio
@@ -105,6 +119,7 @@ def test_the_manifest_is_public_and_has_no_workspace_data() -> None:
         "calls_and_issues",
         "agents_and_spec",
         "testing",
+        "destinations",
         "people",
         "usage",
         "feedback",

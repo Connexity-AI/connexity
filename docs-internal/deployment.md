@@ -123,6 +123,15 @@ environment variable) and `GOOGLE_CLIENT_SECRET` (a secret, for example
 does not appear. The Google OAuth client must list the redirect URI
 `<OAUTH_ISSUER_URL>/api/v1/auth/google/callback`, or set `GOOGLE_REDIRECT_URI` to match.
 
+**Slack** (agency Admins connect it for alerts) needs `SLACK_CLIENT_ID` (a plain
+environment variable) and `SLACK_CLIENT_SECRET` (a secret, for example
+`connexity-slack-client-secret`) on the backend; without both, Slack is shown nowhere.
+The Slack app lists one redirect URL, `https://api.connexity.ai/api/v1/slack/callback`
+(`<OAUTH_ISSUER_URL>/api/v1/slack/callback`), has the bot scopes `chat:write`,
+`chat:write.public`, `channels:read` and `groups:read`, public distribution on, and token
+rotation off. Slack accepts only https redirect URLs, so real Slack is tried on
+production; locally it stays mocked.
+
 ## Things to know
 
 - **The services deploy separately, in no fixed order.** A merge builds the backend again,

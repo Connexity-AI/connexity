@@ -35,6 +35,7 @@ from app.models.enums import (
 )
 from app.models.integration import Integration
 from app.models.oauth import OAuthClient, OAuthRefreshToken
+from app.models.slack import SlackConnection, SlackConnectionWorkspace
 from app.models.usage import UsageRecord
 from app.models.workspace_deletion import WorkspaceDeletion
 from app.models.workspace_member import WorkspaceMember
@@ -174,6 +175,14 @@ def _fill(db: Session, workspace: Company, person: User) -> Agent:
             call_id=call.id,
         )
     )
+    # A Slack connection of the agency this workspace may use: the permission goes
+    # with the workspace, the connection stays with the agency.
+    slack = SlackConnection(
+        agency_id=workspace.agency_id, team_id=f"T{uuid.uuid4().hex[:8]}", team_name="S"
+    )
+    db.add(slack)
+    db.flush()
+    db.add(SlackConnectionWorkspace(connection_id=slack.id, company_id=workspace.id))
     oauth_client = OAuthClient(
         client_id=f"client-{uuid.uuid4().hex}",
         client_name="Claude Code",
@@ -236,7 +245,12 @@ def test_deleting_removes_the_workspaces_data_and_nothing_else(
     kept_agent = _fill(db, kept, admin)
     gone_agent = _fill(db, gone, admin)
     kept_before = _rows(db, kept.id)
-    assert _rows(db, gone.id).keys() >= {"call", "issue", "decision_record"}
+    assert _rows(db, gone.id).keys() >= {
+        "call",
+        "issue",
+        "decision_record",
+        "slack_connection_workspace",
+    }
 
     preview = client.get(
         f"{API}/agencies/{agency.id}/workspaces/{gone.id}/deletion",

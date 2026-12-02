@@ -7,6 +7,7 @@ User- and operator-facing documentation. The content of this folder is the sourc
 ## Layout
 
 - [`connect-your-assistant.md`](./connect-your-assistant.md) — connecting Claude Code, Claude or ChatGPT through MCP
+- [`slack.md`](./slack.md) — connecting Slack to your agency for alerts
 - [`self-hosting/`](./self-hosting) — running Connexity on your own infrastructure
   - [`docker-compose.md`](./self-hosting/docker-compose.md) — local & VM deployment via Docker Compose
 - [`traces/`](./traces) — how a call is recorded

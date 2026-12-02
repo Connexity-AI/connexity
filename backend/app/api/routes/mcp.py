@@ -24,11 +24,13 @@ from app.api.deps import (
 )
 from app.api.routes import agencies as agencies_routes
 from app.api.routes import billing as billing_routes
+from app.api.routes import slack as slack_routes
 from app.core.config import settings
 from app.core.encryption import decrypt
 from app.crud import billing as crud_billing
 from app.crud import clarification as crud_clarification
 from app.crud import scenario as crud_scenario
+from app.crud import slack as crud_slack
 from app.crud import test_run as crud_test_run
 from app.crud.call_list import CallFilters
 from app.crud.check import version_reaches
@@ -94,6 +96,7 @@ from app.models.mcp import (
     GUIDE_CALLS,
     GUIDE_CATEGORIES,
     GUIDE_CONNECT,
+    GUIDE_DESTINATIONS,
     GUIDE_FEEDBACK,
     GUIDE_GETTING_STARTED,
     GUIDE_ISSUES,
@@ -116,6 +119,9 @@ from app.models.mcp import (
     McpCheckCounts,
     McpConnection,
     McpConnectVoicePlatform,
+    McpDestination,
+    McpDestinationChannel,
+    McpDestinations,
     McpEndedTask,
     McpErrorDetail,
     McpFeedbackSent,
@@ -143,11 +149,13 @@ from app.models.mcp import (
     McpRunScenarios,
     McpScanProgress,
     McpSendFeedback,
+    McpSendTestMessage,
     McpStartedRun,
     McpTask,
     McpTaskCounts,
     McpTaskList,
     McpTaskRef,
+    McpTestMessageSent,
     McpTestRuns,
     McpUnarchiveIssue,
     McpUndoFalsePositives,
@@ -160,6 +168,7 @@ from app.models.mcp import (
 )
 from app.models.scenario import ScenarioListPublic, ScenarioSetPublic
 from app.models.score import ScorePublic
+from app.models.slack import SlackConnection, SlackConnectionState
 from app.models.spec import SpecPublic, SpecWrittenPublic
 from app.models.test_run import (
     RunProgressPublic,
@@ -171,9 +180,11 @@ from app.models.test_run import (
 from app.models.usage import UsagePublic
 from app.models.user import User
 from app.models.work import WorkMoveIn
+from app.services import slack as slack_service
 from app.services import stripe
 from app.services.agent_list import agent_types, live_since
 from app.services.agent_page import agent_page
+from app.services.assistant_connection import site_url
 from app.services.billing_state import (
     PAUSED_NEXT_STEP,
     may_scan,
@@ -2738,6 +2749,219 @@ async def connect_voice_platform(
         ],
         next_steps=next_steps,
         guide=GUIDE_CONNECT,
+    )
+
+
+DESTINATION_RULES = [
+    "You cannot connect Slack or choose which workspaces use it: an Admin does, in "
+    "Agency settings › Slack (`connect_url`).",
+    "Private channels appear only after Connexity is invited to them in Slack; public "
+    "channels need no invite.",
+    "No call content is ever sent to Slack: no transcript, caller names or phone "
+    "numbers.",
+]
+
+
+def _slack_refused(error: str, step: str, status: int = 404) -> HTTPException:
+    return HTTPException(
+        status_code=status,
+        detail=McpErrorDetail(
+            error=error, next_steps=[step], guide=GUIDE_DESTINATIONS
+        ).model_dump(),
+    )
+
+
+def _slack_set_up() -> None:
+    if not settings.slack_enabled:
+        raise _slack_refused(
+            slack_routes.NOT_SET_UP,
+            "Tell the person alerts cannot be sent to Slack from this Connexity yet.",
+        )
+
+
+def _destination(
+    session: SessionDep, workspace: Company, connection_id: uuid.UUID
+) -> SlackConnection:
+    for connection in crud_slack.connections_for_workspace(
+        session=session, workspace=workspace
+    ):
+        if connection.id == connection_id:
+            return connection
+    raise _slack_refused(
+        "Destination not found for this workspace",
+        "Call `list_destinations` and pass one of its `destinations` ids as "
+        "`connection_id`.",
+    )
+
+
+def _mcp_slack_failure(
+    session: SessionDep,
+    connection: SlackConnection,
+    error: slack_service.SlackError,
+    connect_url: str,
+) -> HTTPException:
+    slack_routes.note_failure(session, connection, error)
+    if error.needs_reconnecting:
+        step = (
+            f"Tell the person {connection.team_name} needs reconnecting; an Admin "
+            f"reconnects it at {connect_url}."
+        )
+    elif error.problem == slack_service.SlackProblem.not_in_channel:
+        step = (
+            "Tell the person to invite Connexity to the channel in Slack "
+            "(/invite @Connexity), then try again."
+        )
+    elif error.problem == slack_service.SlackProblem.rate_limited:
+        step = f"Wait {error.retry_after or 60} seconds, then try again."
+    elif error.problem == slack_service.SlackProblem.channel_archived:
+        step = "Call `list_destinations` with this `connection_id` and pick another channel."
+    else:
+        step = (
+            "Try again in a minute; if it fails again, report it with `send_feedback`."
+        )
+    status = {
+        slack_service.SlackProblem.rate_limited: 429,
+        slack_service.SlackProblem.unreachable: 502,
+        slack_service.SlackProblem.refused: 502,
+    }.get(error.problem, 409)
+    return _slack_refused(error.message, step, status)
+
+
+@router.get(
+    "/workspaces/{workspace_id}/destinations",
+    response_model=McpAnswer[McpDestinations],
+)
+async def list_destinations(
+    session: SessionDep,
+    workspace: McpWorkspaceDep,
+    current_user: McpCurrentUser,
+    connection_id: uuid.UUID | None = None,
+    cursor: str | None = None,
+) -> McpAnswer[McpDestinations]:
+    _slack_set_up()
+    membership = crud.get_membership(
+        session=session, user_id=current_user.id, agency_id=workspace.agency_id
+    )
+    is_admin = membership is not None and membership.role == AgencyRole.admin
+    connect_url = f"{site_url()}/agency/?section=slack"
+    connections = crud_slack.connections_for_workspace(
+        session=session, workspace=workspace
+    )
+    channels: list[McpDestinationChannel] | None = None
+    next_cursor: str | None = None
+    if connection_id is not None:
+        connection = _destination(session, workspace, connection_id)
+        token = crud_slack.token_of(connection)
+        if token is None:
+            raise _mcp_slack_failure(
+                session,
+                connection,
+                slack_service.SlackError(
+                    slack_service.SlackProblem.access_removed,
+                    slack_service.ACCESS_REMOVED,
+                ),
+                connect_url,
+            )
+        try:
+            found, next_cursor = await slack_service.list_channels(
+                token, cursor=cursor, pages=1
+            )
+        except slack_service.SlackError as error:
+            raise _mcp_slack_failure(session, connection, error, connect_url) from error
+        channels = [
+            McpDestinationChannel(id=c.id, name=c.name, private=c.private)
+            for c in found
+        ]
+
+    next_steps: list[str] = []
+    if not connections:
+        next_steps.append(
+            f"Give the person this link to connect Slack and switch this workspace on "
+            f"for it: {connect_url}. You cannot do it yourself."
+            if is_admin
+            else "No Slack is connected for this workspace. Ask "
+            f"{crud.admin_names(session=session, agency_id=workspace.agency_id)} "
+            f"(an Admin) to connect it and let this workspace use it at {connect_url}."
+        )
+    for broken in (
+        c for c in connections if c.state == SlackConnectionState.needs_reconnecting
+    ):
+        next_steps.append(
+            f"Tell the person {broken.team_name} needs reconnecting "
+            f"({broken.state_reason}); an Admin reconnects it at {connect_url}."
+        )
+    if connections and channels is None:
+        next_steps.append(
+            "Call `list_destinations` with a `connection_id` to see its channels."
+        )
+    if channels is not None:
+        if next_cursor:
+            next_steps.append("Pass `next_cursor` as `cursor` for more channels.")
+        next_steps.append(
+            "When the person asks for a test, call `send_test_message` with this "
+            "`connection_id` and a channel's `id`."
+        )
+    return McpAnswer[McpDestinations](
+        data=McpDestinations(
+            destinations=[
+                McpDestination(
+                    id=c.id,
+                    kind="slack",
+                    name=c.team_name,
+                    state="needs_reconnecting"
+                    if c.state == SlackConnectionState.needs_reconnecting
+                    else "connected",
+                    state_reason=c.state_reason,
+                )
+                for c in connections
+            ],
+            channels=channels,
+            connect_url=connect_url,
+            you_are_admin=is_admin,
+        ),
+        rules=DESTINATION_RULES,
+        next_steps=next_steps,
+        guide=GUIDE_DESTINATIONS,
+        next_cursor=next_cursor,
+    )
+
+
+@router.post(
+    "/workspaces/{workspace_id}/destinations/test",
+    response_model=McpAnswer[McpTestMessageSent],
+)
+async def send_test_message(
+    session: SessionDep,
+    workspace: McpWorkspaceDep,
+    current_user: McpCurrentUser,
+    body: McpSendTestMessage,
+) -> McpAnswer[McpTestMessageSent]:
+    _slack_set_up()
+    connection = _destination(session, workspace, body.connection_id)
+    connect_url = f"{site_url()}/agency/?section=slack"
+    token = crud_slack.token_of(connection)
+    sender = current_user.full_name or current_user.email
+    try:
+        if token is None:
+            raise slack_service.SlackError(
+                slack_service.SlackProblem.access_removed, slack_service.ACCESS_REMOVED
+            )
+        await slack_service.post_test(token, channel_id=body.channel_id, sent_by=sender)
+    except slack_service.SlackError as error:
+        raise _mcp_slack_failure(session, connection, error, connect_url) from error
+    return McpAnswer[McpTestMessageSent](
+        data=McpTestMessageSent(
+            connection_id=connection.id,
+            channel_id=body.channel_id,
+            sent_by=sender,
+            sent_at=datetime.now(UTC),
+        ),
+        rules=[
+            "The message says it is a test from Connexity and names your person; it "
+            "carries no call content.",
+        ],
+        next_steps=["Tell the person the test was sent, naming the channel."],
+        guide=GUIDE_DESTINATIONS,
     )
 
 

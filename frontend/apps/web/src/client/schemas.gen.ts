@@ -52,6 +52,13 @@ export const AgencyDetailSchema = {
         'Whether paying is set up on this deployment; without it there is no Billing section',
       default: false,
     },
+    slack: {
+      type: 'boolean',
+      title: 'Slack',
+      description:
+        'Whether Slack is set up on this deployment; without it there is no Slack section',
+      default: false,
+    },
   },
   type: 'object',
   required: [
@@ -6816,6 +6823,51 @@ export const McpAnswer_McpConnection_Schema = {
   title: 'McpAnswer[McpConnection]',
 } as const;
 
+export const McpAnswer_McpDestinations_Schema = {
+  properties: {
+    data: {
+      $ref: '#/components/schemas/McpDestinations',
+      description: 'The facts: the result of the call',
+    },
+    rules: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Rules',
+      description: 'The rules that apply to what was returned, one sentence each',
+    },
+    next_steps: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Next Steps',
+      description: 'Steps the assistant can take next, in order, naming the tool',
+    },
+    guide: {
+      type: 'string',
+      title: 'Guide',
+      description: 'The guide for this part of Connexity',
+    },
+    next_cursor: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Next Cursor',
+      description: 'On lists: pass as `cursor` for the next page; empty on the last',
+    },
+  },
+  type: 'object',
+  required: ['data', 'guide'],
+  title: 'McpAnswer[McpDestinations]',
+} as const;
+
 export const McpAnswer_McpFeedbackSent_Schema = {
   properties: {
     data: {
@@ -7354,6 +7406,51 @@ export const McpAnswer_McpTaskList_Schema = {
   type: 'object',
   required: ['data', 'guide'],
   title: 'McpAnswer[McpTaskList]',
+} as const;
+
+export const McpAnswer_McpTestMessageSent_Schema = {
+  properties: {
+    data: {
+      $ref: '#/components/schemas/McpTestMessageSent',
+      description: 'The facts: the result of the call',
+    },
+    rules: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Rules',
+      description: 'The rules that apply to what was returned, one sentence each',
+    },
+    next_steps: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Next Steps',
+      description: 'Steps the assistant can take next, in order, naming the tool',
+    },
+    guide: {
+      type: 'string',
+      title: 'Guide',
+      description: 'The guide for this part of Connexity',
+    },
+    next_cursor: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Next Cursor',
+      description: 'On lists: pass as `cursor` for the next page; empty on the last',
+    },
+  },
+  type: 'object',
+  required: ['data', 'guide'],
+  title: 'McpAnswer[McpTestMessageSent]',
 } as const;
 
 export const McpAnswer_McpTestRuns_Schema = {
@@ -8378,6 +8475,113 @@ export const McpConnectionSchema = {
   type: 'object',
   required: ['platform', 'masked_api_key', 'replaced_earlier_key'],
   title: 'McpConnection',
+} as const;
+
+export const McpDestinationSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Id',
+      description: 'Pass as `connection_id`',
+    },
+    kind: {
+      type: 'string',
+      enum: ['slack'],
+      const: 'slack',
+      title: 'Kind',
+      description: 'Where it sends: only Slack for now',
+    },
+    name: {
+      type: 'string',
+      title: 'Name',
+      description: "The Slack workspace's name",
+    },
+    state: {
+      type: 'string',
+      enum: ['connected', 'needs_reconnecting'],
+      title: 'State',
+    },
+    state_reason: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'State Reason',
+      description: 'Why it needs reconnecting, for the person',
+    },
+  },
+  type: 'object',
+  required: ['id', 'kind', 'name', 'state'],
+  title: 'McpDestination',
+} as const;
+
+export const McpDestinationChannelSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      title: 'Id',
+      description: 'Pass as `channel_id`',
+    },
+    name: {
+      type: 'string',
+      title: 'Name',
+      description: "The channel's name, without #",
+    },
+    private: {
+      type: 'boolean',
+      title: 'Private',
+    },
+  },
+  type: 'object',
+  required: ['id', 'name', 'private'],
+  title: 'McpDestinationChannel',
+} as const;
+
+export const McpDestinationsSchema = {
+  properties: {
+    destinations: {
+      items: {
+        $ref: '#/components/schemas/McpDestination',
+      },
+      type: 'array',
+      title: 'Destinations',
+      description: 'The Slack connections this workspace may use',
+    },
+    channels: {
+      anyOf: [
+        {
+          items: {
+            $ref: '#/components/schemas/McpDestinationChannel',
+          },
+          type: 'array',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Channels',
+      description: 'With `connection_id`: a page of its channels, sorted by name',
+    },
+    connect_url: {
+      type: 'string',
+      title: 'Connect Url',
+      description:
+        'Agency settings › Slack, where an Admin connects Slack and chooses the workspaces that use it',
+    },
+    you_are_admin: {
+      type: 'boolean',
+      title: 'You Are Admin',
+      description: "Whether your person is an Admin of the workspace's agency",
+    },
+  },
+  type: 'object',
+  required: ['destinations', 'connect_url', 'you_are_admin'],
+  title: 'McpDestinations',
 } as const;
 
 export const McpEndedTaskSchema = {
@@ -9893,6 +10097,25 @@ export const McpSendFeedbackSchema = {
   description: 'A bug in Connexity, or something it cannot do that the work needs.',
 } as const;
 
+export const McpSendTestMessageSchema = {
+  properties: {
+    connection_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Connection Id',
+    },
+    channel_id: {
+      type: 'string',
+      maxLength: 32,
+      minLength: 1,
+      title: 'Channel Id',
+    },
+  },
+  type: 'object',
+  required: ['connection_id', 'channel_id'],
+  title: 'McpSendTestMessage',
+} as const;
+
 export const McpSpecRuleSchema = {
   properties: {
     text: {
@@ -10217,6 +10440,33 @@ export const McpTaskRefSchema = {
   type: 'object',
   required: ['key', 'title'],
   title: 'McpTaskRef',
+} as const;
+
+export const McpTestMessageSentSchema = {
+  properties: {
+    connection_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Connection Id',
+    },
+    channel_id: {
+      type: 'string',
+      title: 'Channel Id',
+    },
+    sent_by: {
+      type: 'string',
+      title: 'Sent By',
+      description: 'The person named in the message as its sender',
+    },
+    sent_at: {
+      type: 'string',
+      format: 'date-time',
+      title: 'Sent At',
+    },
+  },
+  type: 'object',
+  required: ['connection_id', 'channel_id', 'sent_by', 'sent_at'],
+  title: 'McpTestMessageSent',
 } as const;
 
 export const McpTestRunsSchema = {
@@ -12605,6 +12855,230 @@ export const SimulatedVerdictPublicSchema = {
   type: 'object',
   required: ['key', 'outcome'],
   title: 'SimulatedVerdictPublic',
+} as const;
+
+export const SlackChannelSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      title: 'Id',
+    },
+    name: {
+      type: 'string',
+      title: 'Name',
+      description: "The channel's name, without #",
+    },
+    private: {
+      type: 'boolean',
+      title: 'Private',
+    },
+  },
+  type: 'object',
+  required: ['id', 'name', 'private'],
+  title: 'SlackChannel',
+} as const;
+
+export const SlackChannelsSchema = {
+  properties: {
+    channels: {
+      items: {
+        $ref: '#/components/schemas/SlackChannel',
+      },
+      type: 'array',
+      title: 'Channels',
+      description: 'Sorted by name',
+    },
+    more: {
+      type: 'boolean',
+      title: 'More',
+      description: 'True when the Slack workspace has more channels than were read',
+    },
+    note: {
+      type: 'string',
+      title: 'Note',
+      description: 'What a person needs to know about the list',
+    },
+  },
+  type: 'object',
+  required: ['channels', 'more', 'note'],
+  title: 'SlackChannels',
+} as const;
+
+export const SlackConnectRequestSchema = {
+  properties: {
+    connection_id: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Connection Id',
+      description: 'When reconnecting: the connection, so Slack offers its workspace',
+    },
+  },
+  type: 'object',
+  title: 'SlackConnectRequest',
+} as const;
+
+export const SlackConnectStartSchema = {
+  properties: {
+    url: {
+      type: 'string',
+      title: 'Url',
+      description: "Slack's page where the Admin allows Connexity",
+    },
+  },
+  type: 'object',
+  required: ['url'],
+  title: 'SlackConnectStart',
+} as const;
+
+export const SlackConnectionPublicSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Id',
+    },
+    name: {
+      type: 'string',
+      title: 'Name',
+      description: "The Slack workspace's name",
+    },
+    state: {
+      $ref: '#/components/schemas/SlackConnectionState',
+    },
+    state_reason: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'State Reason',
+      description: 'Why it needs reconnecting, as a sentence for the person',
+    },
+    connected_by: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Connected By',
+      description: 'The name of who connected it',
+    },
+    connected_at: {
+      type: 'string',
+      format: 'date-time',
+      title: 'Connected At',
+    },
+    workspaces: {
+      items: {
+        $ref: '#/components/schemas/SlackWorkspaceUse',
+      },
+      type: 'array',
+      title: 'Workspaces',
+      description: 'Every workspace of the agency, with whether it may use this Slack',
+    },
+  },
+  type: 'object',
+  required: ['id', 'name', 'state', 'state_reason', 'connected_by', 'connected_at', 'workspaces'],
+  title: 'SlackConnectionPublic',
+} as const;
+
+export const SlackConnectionStateSchema = {
+  type: 'string',
+  enum: ['connected', 'needs_reconnecting', 'disconnected'],
+  title: 'SlackConnectionState',
+} as const;
+
+export const SlackSectionSchema = {
+  properties: {
+    connections: {
+      items: {
+        $ref: '#/components/schemas/SlackConnectionPublic',
+      },
+      type: 'array',
+      title: 'Connections',
+    },
+  },
+  type: 'object',
+  required: ['connections'],
+  title: 'SlackSection',
+} as const;
+
+export const SlackTestRequestSchema = {
+  properties: {
+    channel_id: {
+      type: 'string',
+      maxLength: 32,
+      minLength: 1,
+      title: 'Channel Id',
+    },
+  },
+  type: 'object',
+  required: ['channel_id'],
+  title: 'SlackTestRequest',
+} as const;
+
+export const SlackTestSentSchema = {
+  properties: {
+    channel_id: {
+      type: 'string',
+      title: 'Channel Id',
+    },
+    sent_at: {
+      type: 'string',
+      format: 'date-time',
+      title: 'Sent At',
+    },
+  },
+  type: 'object',
+  required: ['channel_id', 'sent_at'],
+  title: 'SlackTestSent',
+} as const;
+
+export const SlackWorkspaceAllowSchema = {
+  properties: {
+    allowed: {
+      type: 'boolean',
+      title: 'Allowed',
+    },
+  },
+  type: 'object',
+  required: ['allowed'],
+  title: 'SlackWorkspaceAllow',
+} as const;
+
+export const SlackWorkspaceUseSchema = {
+  properties: {
+    id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Id',
+    },
+    name: {
+      type: 'string',
+      title: 'Name',
+    },
+    allowed: {
+      type: 'boolean',
+      title: 'Allowed',
+      description: 'Whether this workspace may use the connection',
+    },
+  },
+  type: 'object',
+  required: ['id', 'name', 'allowed'],
+  title: 'SlackWorkspaceUse',
 } as const;
 
 export const SlowResponsePublicSchema = {

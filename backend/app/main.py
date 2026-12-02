@@ -99,6 +99,8 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail, "code": code, "status": exc.status_code},
+        # Kept as given, such as Retry-After on a 429.
+        headers=exc.headers,
     )
 
 

@@ -191,6 +191,57 @@ An agency a person is not in answers 404, the same as one that does not exist.
 after the person says yes. They call the same rules as the screen. Guide:
 `connexity://guides/people`.
 
+## Slack
+
+An agency Admin connects Slack so that Connexity can send alerts to its channels. Plan:
+[`plans/2026-12-02-slack-connection.md`](../plans/2026-12-02-slack-connection.md). The
+alerts themselves come with roadmap 105.185.
+
+- **Per agency, more than one** (Decided by Dmytro, 2026-12-01). A `slack_connection`
+  belongs to the agency: the Slack workspace's id and name, the bot token encrypted like
+  provider keys, who connected it and when, and its state: `connected`,
+  `needs_reconnecting` (with the reason) or `disconnected`.
+- **Which workspaces may use it:** `slack_connection_workspace`, chosen by an Admin, one
+  switch per workspace. A workspace created later is off. A workspace sees only the
+  connections it was given, so one client never sees another's channel names. Deleting a
+  workspace's data removes its rows.
+- **Connecting** goes through Slack's OAuth. The state is a row in `slack_connect_state`
+  (only its hash), tied to the Admin and the agency, used once, good for 10 minutes. Slack
+  sends the browser to `GET /api/v1/slack/callback`, which lands on Agency settings ›
+  Slack with `slack=connected`, `cancelled` or `failed`. The same Slack workspace
+  connected again updates its connection and keeps its workspaces.
+- **Disconnecting** revokes the token at Slack (it succeeds even when Slack does not
+  answer), erases it, clears the workspaces and keeps the row, so what points at it stays.
+  Alerts that use a disconnected Slack stay in place, shown as unable to deliver (Decided
+  by Dmytro, 2026-12-02; built with 105.185).
+- **Scopes:** `chat:write`, `chat:write.public` (public channels need no invite; Decided
+  by Dmytro, 2026-12-02), `channels:read`, `groups:read`. Private channels appear only
+  once Connexity is invited. No events, buttons or commands come from Slack, so an
+  uninstalled app is noticed on its next use.
+- **Slack's errors** become sentences (`app/services/slack.py`): a removed access or a
+  missing permission marks the connection as needing reconnecting; an archived channel,
+  a channel Connexity is not in, a rate limit (with Slack's wait) and no answer leave it
+  as it is. Nothing calls Slack when Agency settings opens.
+- **Nothing from a call** goes to Slack (Decided by Dmytro, 2026-12-01). The test message
+  names who sent it and says it is a test.
+- **Without `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET`** Slack is shown nowhere: no
+  section, the routes answer 404, the assistant tools say it is not set up.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /api/v1/agencies/{id}/slack` | Admin | The connections, each with every agency workspace on or off |
+| `POST /api/v1/agencies/{id}/slack/connect` | Admin | Slack's page, with a new state; `connection_id` to reconnect |
+| `GET /api/v1/slack/callback` | Slack, with the state | Stores the connection, back to Agency settings |
+| `PUT /api/v1/agencies/{id}/slack/{connection}/workspaces/{workspace}` | Admin | Allow a workspace, or stop it |
+| `GET /api/v1/agencies/{id}/slack/{connection}/channels` | Admin | Up to 1,000 channels, sorted, for the test |
+| `POST /api/v1/agencies/{id}/slack/{connection}/test` | Admin | A test message to one channel |
+| `DELETE /api/v1/agencies/{id}/slack/{connection}` | Admin | Revoke and disconnect |
+
+Assistant tools: `list_destinations` (the connections the workspace may use, their
+channels a page at a time, and the link for an Admin) and `send_test_message`, for
+anyone in the workspace. The assistant cannot connect Slack or choose workspaces. Guide:
+`connexity://guides/destinations`.
+
 ## The migration (0048)
 
 Workspaces that shared a person became one agency, named from its oldest member's
