@@ -48,6 +48,7 @@ screen looks, the exported page wins over the prompts that produced it.
 | `Connexity Agency.dc.html`, Slack section | Agency settings › Slack in every state: not connected, two Slacks, the workspaces list, needs reconnecting, cancelled and failed, and the test and disconnect dialogs ([`32-slack-connection.md`](./32-slack-connection.md); export of 2026-12-02). The same export's alerts screens (`Connexity Alerts.dc.html`, the Alerts parts of Settings and Issue) arrive with 105.19 | Built with 105.18 |
 | `Connexity Home.dc.html` | Dashboard (was Home) | Milestone 10 |
 | `Connexity Roadmap.dc.html` | Replaced by Work; the zoomed-out roadmap is parked until after the demo | Superseded |
+| `Connexity MCP Docs.dc.html` | The public MCP page, `/mcp-docs`. The setup link under the connect command was built before the design ([`34-setup-link.md`](./34-setup-link.md), to run) | 102.5748 |
 | `Connexity.dc.html` | The whole project on one canvas | Reference |
 
 The export is a snapshot (2026-11-16). When Dmytro changes a screen in Claude Design, he

@@ -6,6 +6,7 @@ User- and operator-facing documentation. The content of this folder is the sourc
 
 ## Layout
 
+- [`setup.md`](./setup.md) — the setup page for assistants, the source of connexity.ai/setup
 - [`connect-your-assistant.md`](./connect-your-assistant.md) — connecting Claude Code, Claude or ChatGPT through MCP
 - [`slack.md`](./slack.md) — connecting Slack to your agency for alerts
 - [`alerts.md`](./alerts.md) — which issue events reach which Slack channels

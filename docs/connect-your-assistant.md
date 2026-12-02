@@ -1,5 +1,7 @@
 # Connect your assistant
 
+> An assistant setting Connexity up for someone follows [connexity.ai/setup](https://connexity.ai/setup) ([`setup.md`](./setup.md)), written for it. This page is for a person.
+
 Connexity is worked through an AI assistant: it reads calls, issues and specs and does
 the operational work through Connexity's MCP tools. Each person connects their own
 assistants. An assistant reaches the workspaces that person can reach and acts on their

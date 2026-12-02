@@ -47,6 +47,8 @@
    </a>
 </p>
 
+> **Assistants:** to set Connexity up for someone, follow [connexity.ai/setup](https://connexity.ai/setup).
+
 Connexity is where **an AI assistant runs operations for your voice AI agents, with people approving where it matters**. Your assistant (Claude Code, Claude or ChatGPT) watches, investigates and fixes. Connexity gives it what that job needs: every call recorded and checked, the issues found, the rules the agent should follow, tests it can run before a change ships, and the next task to work on. You step in when a decision is yours.
 
 Connexity never edits, deploys or calls an agent. The assistant does the work through MCP; the web app is a dashboard for a quick look at how things stand.
@@ -64,7 +66,7 @@ It is open source and early. Retell is the voice platform connected today.
 
 ## Connect your assistant
 
-Sign up, then connect the assistant you already use. It reaches the workspaces you can reach and acts on your behalf.
+Sign up, then connect the assistant you already use. It reaches the workspaces you can reach and acts on your behalf. The quickest way: ask your assistant to follow [connexity.ai/setup](https://connexity.ai/setup), the setup page written for it.
 
 - **Claude Code:** copy the setup prompt from Connexity and paste it into Claude Code.
 - **Claude and ChatGPT:** add a custom connector with the MCP address and sign in.
@@ -72,6 +74,12 @@ Sign up, then connect the assistant you already use. It reaches the workspaces y
 Steps for each are in [`docs/connect-your-assistant.md`](./docs/connect-your-assistant.md). Every tool the assistant gets is listed on the public MCP page: [app.connexity.ai/mcp-docs](https://app.connexity.ai/mcp-docs).
 
 Once connected, ask the assistant to set Connexity up: it connects Retell, adds the agents you choose, brings in their last 30 days of calls and writes their specs.
+
+## Docs
+
+- [`docs/`](./docs): connecting an assistant, the trace format calls are stored in, and self-hosting.
+- [`docs-internal/`](./docs-internal): how each part is designed and how the project is built, for contributors.
+- [`CONTRIBUTING.md`](./CONTRIBUTING.md): development setup and what a pull request needs.
 
 ## Run it locally
 
@@ -99,12 +107,6 @@ make mcp        # MCP server on http://localhost:8001
 The MCP server needs two addresses in `.env` before it starts: `MCP_PUBLIC_BASE_URL=http://localhost:8001` and `MCP_OAUTH_ISSUER_URL=http://localhost:8000`.
 
 Open the web app, sign in, and connect your assistant to `http://localhost:8001/mcp`. On a local run nothing pulls new calls on its own: the assistant brings calls in with the first scan, and the scheduled pull runs only where a Google Cloud Scheduler job is set up for it (see [`docs-internal/call-ingestion.md`](./docs-internal/call-ingestion.md)). To run the whole stack in Docker instead, see [`docs/self-hosting/docker-compose.md`](./docs/self-hosting/docker-compose.md).
-
-## Docs
-
-- [`docs/`](./docs): connecting an assistant, the trace format calls are stored in, and self-hosting.
-- [`docs-internal/`](./docs-internal): how each part is designed and how the project is built, for contributors.
-- [`CONTRIBUTING.md`](./CONTRIBUTING.md): development setup and what a pull request needs.
 
 ## 🌟 Star Us
 
