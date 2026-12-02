@@ -78,12 +78,26 @@ class ConnexityBackendClient:
         )
 
     async def send_test_message(
-        self, *, workspace_id: str, connection_id: str, channel_id: str
+        self,
+        *,
+        workspace_id: str,
+        connection_id: str | None = None,
+        channel_id: str | None = None,
+        alert_id: str | None = None,
     ) -> dict[str, Any]:
+        body = {
+            k: v
+            for k, v in {
+                "connection_id": connection_id,
+                "channel_id": channel_id,
+                "alert_id": alert_id,
+            }.items()
+            if v
+        }
         return await self._request_json(
             "POST",
             f"/mcp/workspaces/{quote(workspace_id, safe='')}/destinations/test",
-            json={"connection_id": connection_id, "channel_id": channel_id},
+            json=body,
         )
 
     async def list_people(self, *, workspace_id: str) -> dict[str, Any]:

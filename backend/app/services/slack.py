@@ -137,11 +137,12 @@ async def _call(
     form: dict[str, str] | None = None,
     params: dict[str, str] | None = None,
     json: dict[str, Any] | None = None,
+    timeout: float = TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
     """One Web API call; the answer when Slack says `ok`, else a `SlackError`."""
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             if json is not None:
                 response = await client.post(
                     f"{API_URL}/{method}", headers=headers, json=json
@@ -272,6 +273,49 @@ async def post_test(token: str, *, channel_id: str, sent_by: str) -> None:
         "chat.postMessage",
         token=token,
         json={"channel": channel_id, "text": message_for_test(sent_by)},
+    )
+
+
+# The scheduled run's calls: a slow Slack must not hold up the minute.
+SEND_TIMEOUT_SECONDS = 5.0
+
+
+async def post_message(
+    token: str,
+    *,
+    channel_id: str,
+    text: str,
+    thread_ts: str | None = None,
+    broadcast: bool = False,
+) -> str:
+    """Post ``text`` (Slack mrkdwn) to a channel, or as a reply in a thread, also
+    shown in the channel when ``broadcast``. Answers the message's id (``ts``)."""
+    body: dict[str, Any] = {
+        "channel": channel_id,
+        "text": text,
+        "unfurl_links": False,
+        "unfurl_media": False,
+    }
+    if thread_ts:
+        body["thread_ts"] = thread_ts
+        if broadcast:
+            body["reply_broadcast"] = True
+    answer = await _call(
+        "chat.postMessage", token=token, json=body, timeout=SEND_TIMEOUT_SECONDS
+    )
+    ts = _text(answer.get("ts"))
+    if ts is None:
+        raise SlackError(SlackProblem.unreachable, UNREACHABLE)
+    return ts
+
+
+async def update_message(token: str, *, channel_id: str, ts: str, text: str) -> None:
+    """Edit a message Connexity posted."""
+    await _call(
+        "chat.update",
+        token=token,
+        json={"channel": channel_id, "ts": ts, "text": text},
+        timeout=SEND_TIMEOUT_SECONDS,
     )
 
 

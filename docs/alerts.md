@@ -3,9 +3,6 @@
 Connexity records what happens to each issue and lets you say which of those events
 reach which Slack channels. Connect Slack first ([`slack.md`](./slack.md)).
 
-> Alerts can be defined, previewed and read today. Sending them to Slack arrives in the
-> next update.
-
 ## Events
 
 - **New:** an issue shows up for the first time.
@@ -29,6 +26,17 @@ check is added, and test calls never do.
 
 Before saving, an alert says what it would have sent: "In the last 30 days this alert
 would have sent 14 messages about 6 issues." It is an estimate.
+
+## In Slack
+
+Each issue gets one thread per channel. The first message is the issue's card: its
+severity, what happened, its title with a link, the agent and version, the workspace,
+and how many of the agent's calls it hit in the last 24 hours. Later events reply in the
+thread and the card is updated; Reopened also shows in the channel. When many events
+come at once (more than 5 from one alert in 10 minutes), the rest arrive as one message.
+
+If an alert cannot deliver (Slack access removed, a channel archived, Connexity not in a
+private channel), your assistant tells you first.
 
 ## Muting
 

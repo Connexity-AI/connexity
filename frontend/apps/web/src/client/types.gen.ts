@@ -4493,9 +4493,21 @@ export type McpAlert = {
   /**
    * Would Send
    *
-   * Live events of the last 7 days this alert takes, newest first. Nothing is sent yet
+   * Live events of the last 7 days this alert takes that are not sent yet, newest first
    */
   would_send: Array<McpWouldSend>;
+  /**
+   * Cannot Deliver
+   *
+   * Why it cannot deliver now; empty when it can
+   */
+  cannot_deliver?: string | null;
+  /**
+   * Sent
+   *
+   * Its last 20 messages, newest first
+   */
+  sent?: Array<McpSentNotification>;
   /**
    * With `alert_id`: the last 30 days replayed
    */
@@ -7317,11 +7329,53 @@ export type McpSendTestMessage = {
   /**
    * Connection Id
    */
-  connection_id: string;
+  connection_id?: string | null;
   /**
    * Channel Id
    */
-  channel_id: string;
+  channel_id?: string | null;
+  /**
+   * Alert Id
+   */
+  alert_id?: string | null;
+};
+
+/**
+ * McpSentNotification
+ */
+export type McpSentNotification = {
+  /**
+   * Event
+   *
+   * new, reopened, spiking, fixed, or burst
+   */
+  event: string;
+  /**
+   * Issue
+   *
+   * The issue's title; empty for a burst
+   */
+  issue?: string | null;
+  /**
+   * Channel
+   */
+  channel: string;
+  /**
+   * State
+   *
+   * waiting, held, sent, failed or dropped
+   */
+  state: string;
+  /**
+   * Reason
+   *
+   * Why it failed or was dropped
+   */
+  reason?: string | null;
+  /**
+   * At
+   */
+  at: string;
 };
 
 /**
@@ -7554,11 +7608,17 @@ export type McpTestMessageSent = {
   /**
    * Connection Id
    */
-  connection_id: string;
+  connection_id?: string | null;
   /**
    * Channel Id
    */
-  channel_id: string;
+  channel_id?: string | null;
+  /**
+   * Channels
+   *
+   * With an alert: the channels the test went to
+   */
+  channels?: Array<string>;
   /**
    * Sent By
    *

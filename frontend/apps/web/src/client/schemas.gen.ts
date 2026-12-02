@@ -6528,7 +6528,27 @@ export const McpAlertSchema = {
       type: 'array',
       title: 'Would Send',
       description:
-        'Live events of the last 7 days this alert takes, newest first. Nothing is sent yet',
+        'Live events of the last 7 days this alert takes that are not sent yet, newest first',
+    },
+    cannot_deliver: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Cannot Deliver',
+      description: 'Why it cannot deliver now; empty when it can',
+    },
+    sent: {
+      items: {
+        $ref: '#/components/schemas/McpSentNotification',
+      },
+      type: 'array',
+      title: 'Sent',
+      description: 'Its last 20 messages, newest first',
     },
     preview: {
       anyOf: [
@@ -10558,20 +10578,96 @@ export const McpSendFeedbackSchema = {
 export const McpSendTestMessageSchema = {
   properties: {
     connection_id: {
-      type: 'string',
-      format: 'uuid',
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
       title: 'Connection Id',
     },
     channel_id: {
-      type: 'string',
-      maxLength: 32,
-      minLength: 1,
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 32,
+          minLength: 1,
+        },
+        {
+          type: 'null',
+        },
+      ],
       title: 'Channel Id',
+    },
+    alert_id: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Alert Id',
     },
   },
   type: 'object',
-  required: ['connection_id', 'channel_id'],
   title: 'McpSendTestMessage',
+} as const;
+
+export const McpSentNotificationSchema = {
+  properties: {
+    event: {
+      type: 'string',
+      title: 'Event',
+      description: 'new, reopened, spiking, fixed, or burst',
+    },
+    issue: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Issue',
+      description: "The issue's title; empty for a burst",
+    },
+    channel: {
+      type: 'string',
+      title: 'Channel',
+    },
+    state: {
+      type: 'string',
+      title: 'State',
+      description: 'waiting, held, sent, failed or dropped',
+    },
+    reason: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Reason',
+      description: 'Why it failed or was dropped',
+    },
+    at: {
+      type: 'string',
+      format: 'date-time',
+      title: 'At',
+    },
+  },
+  type: 'object',
+  required: ['event', 'channel', 'state', 'at'],
+  title: 'McpSentNotification',
 } as const;
 
 export const McpSpecRuleSchema = {
@@ -10903,13 +10999,35 @@ export const McpTaskRefSchema = {
 export const McpTestMessageSentSchema = {
   properties: {
     connection_id: {
-      type: 'string',
-      format: 'uuid',
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
       title: 'Connection Id',
     },
     channel_id: {
-      type: 'string',
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
       title: 'Channel Id',
+    },
+    channels: {
+      items: {
+        type: 'string',
+      },
+      type: 'array',
+      title: 'Channels',
+      description: 'With an alert: the channels the test went to',
     },
     sent_by: {
       type: 'string',
@@ -10923,7 +11041,7 @@ export const McpTestMessageSentSchema = {
     },
   },
   type: 'object',
-  required: ['connection_id', 'channel_id', 'sent_by', 'sent_at'],
+  required: ['sent_by', 'sent_at'],
   title: 'McpTestMessageSent',
 } as const;
 

@@ -405,9 +405,9 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         alert_id: Annotated[str | None, Field(description="One alert's `id`, for its 30-day preview; leave out for every alert.")] = None,
     ) -> ListAlertsResult:
         """The workspace's alerts: each as a sentence, its four parts (when, which
-        issues, where, how often), whether it is on, off or silent, and the live
-        events of the last 7 days it takes. Also the muted issues. Nothing is sent to
-        Slack yet."""
+        issues, where, how often), whether it is on, off or silent, why it cannot
+        deliver if it cannot, its last messages, and the events it takes that are not
+        sent yet. Also the muted issues."""
         return await _list_alerts(
             client=backend_client, workspace_id=workspace_id, alert_id=alert_id
         )
@@ -482,17 +482,20 @@ def build_application(settings: Settings | None = None) -> FastAPI:
     @mcp_server.tool(annotations=SENDS)
     async def send_test_message(
         workspace_id: WorkspaceId,
-        connection_id: Annotated[str, Field(description="The destination's `id` from `list_destinations`.")],
-        channel_id: Annotated[str, Field(description="The channel's `id` from `list_destinations` with this `connection_id`.")],
+        connection_id: Annotated[str | None, Field(description="The destination's `id` from `list_destinations`; with `channel_id`.")] = None,
+        channel_id: Annotated[str | None, Field(description="The channel's `id` from `list_destinations` with this `connection_id`.")] = None,
+        alert_id: Annotated[str | None, Field(description="An alert's `id` from `list_alerts`: a test of its message to each of its channels, in place of a channel.")] = None,
     ) -> SendTestMessageResult:
-        """Post a short message marked as a test from Connexity, naming your person,
-        to one Slack channel. It carries no call content. Only when the person asks
-        for a test."""
+        """Post a message marked as a test from Connexity, naming your person: to one
+        Slack channel, or with `alert_id` the alert's own message to each of its
+        channels. It carries no call content and starts no thread. Only when the
+        person asks for a test."""
         return await _send_test_message(
             client=backend_client,
             workspace_id=workspace_id,
             connection_id=connection_id,
             channel_id=channel_id,
+            alert_id=alert_id,
         )
 
     @mcp_server.tool(annotations=REMOVES)

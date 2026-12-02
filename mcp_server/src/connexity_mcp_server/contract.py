@@ -298,8 +298,8 @@ TOOLS: dict[str, ToolEntry] = {
     # Alerts
     "list_alerts": ToolEntry(
         "alerts",
-        "Lists your alerts in plain sentences, what each would send, and the muted "
-        "issues.",
+        "Lists your alerts in plain sentences, what each sent and why one cannot "
+        "deliver, and the muted issues.",
         "alerts",
     ),
     "write_alert": ToolEntry(
@@ -326,8 +326,8 @@ TOOLS: dict[str, ToolEntry] = {
     ),
     "send_test_message": ToolEntry(
         "destinations",
-        "Sends a message marked as a test to one Slack channel, naming you. No call "
-        "content.",
+        "Sends a message marked as a test to one Slack channel, or an alert's own "
+        "message to its channels, naming you. No call content.",
         "destinations",
         only_when_asked=True,
         effect="sends",

@@ -1,8 +1,7 @@
 # Alerts: which issue events reach which channels
 
 Connexity records **issue events** and an **alert** says which of them reach which Slack
-channels. Nothing is sent to Slack yet: sending arrives in the next update. Until then,
-`list_alerts` shows what each alert would send (`would_send`).
+channels.
 
 ## Issue events
 
@@ -33,6 +32,26 @@ not retroactive. First scans, syncs and re-checks never alert.
 Muted issues (`mute_issue`), archived issues, findings marked false positive and deleted
 agents send nothing. An alert whose named issues are all archived stays and says it is
 silent.
+
+## Sending
+
+Each minute Connexity matches new live events to the alerts and sends them:
+
+- **One message per event per channel,** naming every alert that took it. Two Spiking
+  alerts on one channel send about an issue once a day.
+- **One thread per issue per channel.** The first message is the issue's card (severity,
+  event, title with a link, agent, version, workspace, calls affected in the last 24
+  hours, its state now). Later events reply in the thread and the card is edited.
+  Reopened also shows in the channel. Fixed adds a line to the threads that exist.
+- **Bursts:** an alert's first five events in 10 minutes send at once; the rest become
+  one message when the 10 minutes end. When they come from a check added that day, it
+  says so.
+- **Failures** retry after 1, 5, 15 and 60 minutes. Removed Slack access, an archived
+  channel or a channel Connexity is not in fail at once.
+
+`list_alerts` shows each alert's last messages (`sent`) and, when it cannot deliver,
+why (`cannot_deliver`). `get_next_task` names such an alert first: tell the person
+before anything else. A test of an alert: `send_test_message` with `alert_id`.
 
 ## What you may do
 
