@@ -305,6 +305,7 @@ from app.services.spec import (
     SpecRefused,
     agents_needing_specs,
     mark_critical_rules,
+    newest_draft_behind,
     spec_answer,
     spec_state,
     write_agent_spec,
@@ -1749,24 +1750,20 @@ def _waiting_text(
 
 def _spec_steps(answer: SpecPublic, agent: Agent) -> list[str]:
     steps = []
-    if answer.current_agent_version is None and agent.platform != Platform.RETELL:
+    if agent.platform != Platform.RETELL:
         steps.append(
-            "The agent has no calls yet, so its version is not known; write its spec "
-            "after its first call."
-        )
-    elif answer.current_agent_version is None:
-        # Before its first call (102.5747): `write_spec` reads the version from Retell.
-        steps.append(
-            "Write the spec: the agent has no calls yet, so read its prompt and config "
-            "from the voice platform with your own access, for its published version, "
-            "or its newest draft if it was never published, then `write_spec`. "
-            "Connexity reads which version that is from the platform when you write."
+            "Connexity cannot read this agent's prompt from "
+            f"{agent.platform.value.capitalize()} yet, so it cannot check a spec; "
+            "specs are written for Retell agents only so far."
         )
     elif answer.state == "none":
+        # The prompt is read from Retell when the spec is written (102.57475).
         steps.append(
-            "Write the spec: read the agent's prompt and config from the voice "
-            "platform with your own access, for the version its calls run on (the "
-            "published one, not a draft), then `write_spec`."
+            "Write the spec: read the agent's newest draft (its prompt and config) on "
+            "the voice platform with your own access, then `write_spec`. Connexity "
+            "reads the same draft from the platform when you write and checks every "
+            "quote against it; name a published version in `agent_version` to spec "
+            "that one instead."
         )
     elif answer.state == "needs_review":
         steps.append(
@@ -1816,6 +1813,18 @@ def get_spec(
         steps.append(checks)
     if answer.open_clarifications:
         steps.append(_waiting_text(answer.open_clarifications, agent.id))
+    if version is None and answer.spec is not None:
+        latest = crud.latest_spec(session=session, agent_id=agent.id)
+        if (draft := newest_draft_behind(session, agent, latest)) is not None:
+            # Information only: the operator rewrites the spec when an editing session
+            # ends, never after each draft edit (Decided, Dmytro 2026-12-07).
+            steps.append(
+                f"For information, no task: the newest version on the platform, "
+                f"{draft}, has a different prompt from the one this spec was written "
+                f"for (version {answer.spec.agent_version}). When the editing "
+                "session ends, write the spec again; `write_spec` reads the newest "
+                "draft."
+            )
     return McpAnswer[SpecPublic](
         data=answer, rules=_SPEC_RULES, next_steps=steps, guide=GUIDE_SPEC
     )
@@ -1854,6 +1863,7 @@ def write_spec(
             ],
             author=current_user,
             assistant_name=assistant or "your assistant",
+            agent_version=body.agent_version,
         )
     except SpecRefused as refused:
         raise _spec_refused(

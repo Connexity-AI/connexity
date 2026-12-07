@@ -29,6 +29,7 @@ from app.crud.spec import (
     mark_critical,
     normalise,
     prompt_text,
+    version_number,
     write_spec,
 )
 from app.models.agent import Agent
@@ -62,7 +63,9 @@ from app.models.user import User
 from app.services.checks.model.spec_rule import FIRST_SPEC_DAYS, SPEC_CHECK_TYPE
 from app.services.component_versions import (
     RetellVersionContent,
+    RetellVersionMissing,
     fetch_retell_version_to_spec,
+    prompt_content,
     record_retell_version,
 )
 from app.services.fingerprint import SECRET_NAME, fingerprint
@@ -101,7 +104,8 @@ def rule_data(inputs: Sequence[str], long: set[str]) -> RuleData:
 
 
 def spec_state(spec: Spec | None, current: str | None) -> SpecState:
-    """Current while its prompt rules were written for the agent's current version.
+    """Current while its prompt rules were written for the agent's current version,
+    or for a later one (a draft not live yet).
 
     An adopted version, or an answered one built on it, keeps the agent version its
     rules were last written for, so it needs review until the assistant writes the spec
@@ -109,9 +113,14 @@ def spec_state(spec: Spec | None, current: str | None) -> SpecState:
     """
     if spec is None:
         return "none"
-    if spec.written_for is None or spec.written_for != (current or spec.agent_version):
+    if spec.written_for is None:
         return "needs_review"
-    return "current"
+    if spec.written_for == (current or spec.agent_version):
+        return "current"
+    # Written for a draft ahead of the version calls run on: current until calls move
+    # past it (102.57475).
+    written, live = version_number(spec.written_for)[0], version_number(current)[0]
+    return "current" if live >= 0 and written > live else "needs_review"
 
 
 def _author(session: Session, spec: Spec) -> str | None:
@@ -203,14 +212,17 @@ def spec_in_force(*, session: Session, agent: Agent, agent_version: str) -> int 
 
 
 def _known_inputs(
-    session: Session, agent: Agent, current: str | None
+    session: Session, agent: Agent, agent_version: str
 ) -> tuple[dict[str, KnownInput], set[str]]:
-    """The inputs a rule may name: those the agent's calls carried; before its first
-    call, those the prompt of its current version names (102.5747)."""
-    if current is None or crud.called_agent_version(session=session, agent_id=agent.id):
-        return long_inputs(session=session, agent_id=agent.id)
-    prompt = crud.agent_prompt(session=session, agent=agent, agent_version=current)
-    return prompt_inputs(prompt.content if prompt is not None else None)
+    """The inputs a rule may name: those the agent's calls carried, and those the
+    prompt of ``agent_version`` names (102.57475). A call's count stands over the
+    prompt's."""
+    prompt = crud.agent_prompt(
+        session=session, agent=agent, agent_version=agent_version
+    )
+    named, named_long = prompt_inputs(prompt.content if prompt is not None else None)
+    carried, carried_long = long_inputs(session=session, agent_id=agent.id)
+    return named | carried, named_long | carried_long
 
 
 def spec_answer(
@@ -288,7 +300,7 @@ def spec_answer(
             if latest is not None and spec.id == latest.id
             else set()
         )
-        known, long = _known_inputs(session, agent, current)
+        known, long = _known_inputs(session, agent, spec.agent_version)
         notes = rule_clarifications_public(
             session, clarifications_in_force(session=session, agent_id=agent.id)
         )
@@ -467,42 +479,105 @@ def _input_problems(
     return problems
 
 
-def _version_to_spec(session: Session, agent: Agent) -> RetellVersionContent:
-    """The version an agent with no calls is specced against, read from Retell now:
-    its latest published version, else its newest, a draft (Decided, Dmytro
-    2026-12-07: "Spec the newest draft").
+def _retell_access(session: Session, agent: Agent) -> tuple[str, str]:
+    """The API key and Retell agent id a spec reads the agent's prompt with.
+
+    Raises:
+        SpecRefused: The agent is on a platform Connexity reads no prompt from, or is
+            not linked to a Retell agent.
+    """
+    if agent.platform != Platform.RETELL:
+        raise SpecRefused(
+            "Connexity cannot read this agent's prompt from "
+            f"{agent.platform.value.capitalize()} yet, so it cannot check a spec",
+            [
+                "A spec is checked against the prompt the platform holds now; "
+                "Connexity reads prompts from Retell only so far."
+            ],
+        )
+    integration = (
+        session.get(Integration, agent.integration_id) if agent.integration_id else None
+    )
+    if not agent.platform_agent_id or integration is None:
+        raise SpecRefused(
+            "The agent is not linked to a Retell agent, so its prompt cannot be read",
+            ["Link it to its Retell agent with `add_agents`, then write the spec."],
+        )
+    return decrypt(integration.encrypted_api_key), agent.platform_agent_id
+
+
+def read_platform_version(
+    session: Session, agent: Agent, agent_version: str | None
+) -> RetellVersionContent:
+    """The version a spec is written against and its prompt, read from the platform
+    now (102.57475): the newest draft, or ``agent_version`` when named.
 
     Called from a route's worker thread: the read runs on the event loop, and the
     database work around it stays on this thread.
 
     Raises:
-        SpecRefused: The agent is not on Retell, or Retell cannot be read.
+        SpecRefused: The prompt cannot be read, or the version is not one the agent has.
     """
-    integration = (
-        session.get(Integration, agent.integration_id) if agent.integration_id else None
-    )
-    if (
-        agent.platform != Platform.RETELL
-        or not agent.platform_agent_id
-        or integration is None
-    ):
-        raise SpecRefused(
-            "The agent has no calls yet, so its version is not known",
-            ["Write its spec after its first call is stored."],
-        )
+    api_key, provider_agent_id = _retell_access(session, agent)
     try:
         return anyio.from_thread.run(
             partial(
                 fetch_retell_version_to_spec,
-                api_key=decrypt(integration.encrypted_api_key),
-                provider_agent_id=agent.platform_agent_id,
+                api_key=api_key,
+                provider_agent_id=provider_agent_id,
+                version=agent_version,
             )
         )
+    except RetellVersionMissing as missing:
+        newest = missing.known[-20:]
+        listed = (
+            f"Its {'20 newest ' if len(missing.known) > 20 else ''}versions: "
+            f"{', '.join(str(v) for v in newest)}. Name one of them"
+            if newest
+            else "Name a version Retell holds"
+        )
+        raise SpecRefused(
+            f"Retell holds no version {agent_version} of the agent",
+            [
+                f"{listed} in `agent_version`, or leave it empty for the newest "
+                "draft."
+            ],
+        ) from missing
     except RetellReadError as error:
         raise SpecRefused(
-            "Retell could not be read, so the agent's version is not known",
+            "Retell could not be read, so the agent's prompt is not known",
             [f"Retell: {error}. Nothing was stored; try again in a moment."],
         ) from error
+
+
+def newest_draft_behind(
+    session: Session, agent: Agent, spec: Spec | None
+) -> str | None:
+    """The newest version on the platform when its prompt differs from the one
+    ``spec`` was written for; information, never a task (Decided, Dmytro 2026-12-07).
+    None when they match, when there is no spec, or when the platform cannot be read.
+    """
+    if spec is None or spec.prompt_fingerprint is None:
+        return None
+    try:
+        read = read_platform_version(session, agent, None)
+    except SpecRefused:
+        return None
+    content = read.prompt_content
+    if content is None:
+        return None
+    live = fingerprint(content)
+    if live == spec.prompt_fingerprint:
+        return None
+    # A spec stored before the fingerprint left out the model (105.6) has an older
+    # fingerprint: its recorded prompt, taken under today's rules, settles it.
+    recorded = crud.agent_prompt(
+        session=session, agent=agent, agent_version=spec.agent_version
+    )
+    old = recorded.content if recorded is not None else None
+    if isinstance(old, dict) and fingerprint(prompt_content(old)) == live:
+        return None
+    return read.version
 
 
 def write_agent_spec(
@@ -512,11 +587,13 @@ def write_agent_spec(
     drafts: Sequence[RuleDraft],
     author: User,
     assistant_name: str | None,
+    agent_version: str | None = None,
 ) -> SpecWrittenPublic:
     """Check ``drafts`` and store them as the agent's new spec version.
 
-    With no call yet, the spec is written against the version Retell holds now
-    (``_version_to_spec``), and its quotes and inputs are checked against that prompt.
+    The spec is written against the version the platform holds now, the newest draft
+    or ``agent_version`` (``read_platform_version``), and its quotes and inputs are
+    checked against that prompt.
 
     Raises:
         SpecRefused: The agent's version cannot be known, or a rule is not right;
@@ -526,13 +603,10 @@ def write_agent_spec(
         raise SpecRefused("A spec needs at least one rule", [])
     if len(drafts) > MAX_RULES:
         raise SpecRefused(f"A spec has at most {MAX_RULES} rules", [])
-    current = crud.called_agent_version(session=session, agent_id=agent.id)
-    # No call yet: the version, its prompt and its inputs come from the platform, as
-    # it holds them now (102.5747).
-    unseen = _version_to_spec(session, agent) if current is None else None
-    if unseen is not None:
-        current = unseen.version
-    assert current is not None
+    # The version, its prompt and the inputs it names come from the platform as it
+    # holds them now, not from Connexity's copy of an earlier read (102.57475).
+    read = read_platform_version(session, agent, agent_version)
+    current = read.version
 
     categories = {c.key: c.id for c in crud.list_categories(session=session)}
     previous = crud.latest_spec(session=session, agent_id=agent.id)
@@ -555,31 +629,27 @@ def write_agent_spec(
         )
     }
     closing: dict[uuid.UUID, int] = {}
-    prompt: AgentPrompt | None
-    if unseen is not None:
-        content = unseen.prompt_content
-        prompt = (
-            AgentPrompt(
-                kind=unseen.prompt_kind,
-                version=unseen.version,
-                fingerprint=fingerprint(content),
-                content=content,
-            )
-            if content is not None
-            else None
+    content = read.prompt_content
+    prompt = (
+        AgentPrompt(
+            kind=read.prompt_kind,
+            version=current,
+            fingerprint=fingerprint(content),
+            content=content,
         )
-        known, long = prompt_inputs(content)
-        unknown = (
-            f"the agent's prompt on the voice platform (version {current}) names no "
-            "input"
-        )
-    else:
-        prompt = crud.agent_prompt(session=session, agent=agent, agent_version=current)
-        known, long = long_inputs(session=session, agent_id=agent.id)
-        unknown = (
-            f"no call of this agent in the last {INPUT_DAYS} days carries an input "
-            "named"
-        )
+        if content is not None
+        else None
+    )
+    # An input calls carried, or one the prompt names (Decided, Dmytro 2026-12-07:
+    # "Calls' inputs or the prompt's"). A call's count stands over the prompt's.
+    named, named_long = prompt_inputs(content)
+    carried, carried_long = long_inputs(session=session, agent_id=agent.id)
+    known = named | carried
+    long = named_long | carried_long
+    unknown = (
+        f"neither the agent's calls of the last {INPUT_DAYS} days nor its prompt "
+        f"(version {current} on Retell) carry an input named"
+    )
     text = prompt_text(prompt.content) if prompt is not None else None
 
     before = {r.key: r for r in previous_rules}
@@ -693,16 +763,15 @@ def write_agent_spec(
         assistant_name=assistant_name,
         closes=closes,
     )
-    if unseen is not None:
-        # In the catalogue once the spec is stored, so the agent's current version is
-        # this one until its first call (``crud.current_agent_version``).
-        assert agent.platform_agent_id is not None
-        record_retell_version(
-            session=session,
-            agent=agent,
-            provider_agent_id=agent.platform_agent_id,
-            read=unseen,
-        )
+    # In the catalogue once the spec is stored, if it is not there yet: before its first
+    # call, the agent's current version is this one (``crud.current_agent_version``).
+    assert agent.platform_agent_id is not None
+    record_retell_version(
+        session=session,
+        agent=agent,
+        provider_agent_id=agent.platform_agent_id,
+        read=read,
+    )
     if before is None:
         # The agent's first spec judges its last 30 days once (Decided, Dmytro
         # 2026-11-26: "First spec, 30 days"): the spec check skipped those calls for
@@ -797,8 +866,9 @@ def mark_critical_rules(
 def agents_needing_specs(
     *, session: Session, company_id: uuid.UUID
 ) -> list[tuple[Agent, SpecState]]:
-    """Linked agents whose spec is missing or needs review, by name: those with calls,
-    and Retell agents before their first call (102.5747)."""
+    """Linked Retell agents whose spec is missing or needs review, by name, with calls
+    or before their first call. Connexity reads prompts from Retell only, so no other
+    platform's agent can be specced yet (102.57475)."""
     agents = list(
         session.exec(
             select(Agent)
@@ -815,9 +885,8 @@ def agents_needing_specs(
     currents = crud.current_agent_versions(session=session, agent_ids=ids)
     out = []
     for agent in agents:
-        if agent.id not in currents and agent.platform != Platform.RETELL:
-            continue  # no calls yet: its version, and so its spec, waits
-        # A Retell agent with no calls is specced against its version on Retell.
+        if agent.platform != Platform.RETELL:
+            continue
         state = spec_state(specs.get(agent.id), currents.get(agent.id))
         if state != "current":
             out.append((agent, state))

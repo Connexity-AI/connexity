@@ -12438,6 +12438,20 @@ export const McpWriteSpecSchema = {
       maxItems: 1000,
       title: 'Rules',
     },
+    agent_version: {
+      anyOf: [
+        {
+          type: 'string',
+          maxLength: 64,
+          minLength: 1,
+          pattern: '^\\d+$',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Agent Version',
+    },
   },
   type: 'object',
   required: ['rules'],

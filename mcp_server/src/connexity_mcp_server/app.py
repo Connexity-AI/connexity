@@ -842,9 +842,10 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         person's clarifications, its check type and the call inputs it needs (data:
         the call alone, short inputs or long text), and whether an open question
         replaces a clarification (in_conflict). known_inputs lists the input names the
-        agent's calls carry, never values; before its first call, the names its prompt
-        uses, once a spec is written. state says none, current, or needs_review
-        (the agent moved to a new version). versions lists every version; compare marks each rule kept,
+        agent's calls carry and those the spec's prompt names, never values. state
+        says none, current (also while the spec is ahead of the calls, written for a
+        draft), or needs_review (calls moved to a later version). A next step says,
+        as information only, when the newest draft's prompt differs from the spec's. versions lists every version; compare marks each rule kept,
         added or dropped against an earlier one. Read the agent's prompt from the
         voice platform, not from Connexity. Read connexity://guides/spec first."""
         return await _get_spec(
@@ -860,11 +861,12 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         workspace_id: WorkspaceId,
         agent_id: AgentId,
         rules: Annotated[list[SpecRuleToWrite], Field(description="The agent's whole spec, every rule the prompt settles.")],
+        agent_version: Annotated[str | None, Field(description="The voice platform's agent version to spec, such as a published one. Leave empty for the newest draft.")] = None,
     ) -> SpecResult:
-        """Write the agent's whole spec for its current version, as a new version.
-        Before the agent's first call, Connexity reads that version from the voice
-        platform: the published one, or the newest draft if it was never published.
-        Each rule: one plain sentence, a category key, the prompt's exact words it
+        """Write the agent's whole spec as a new version, when an editing session
+        ends. Connexity reads the agent's prompt from the voice platform as it is now,
+        the newest draft unless agent_version names another, and checks every quote
+        and input against it. Each rule: one plain sentence, a category key, the prompt's exact words it
         rests on, touches (money, safety, compliance) when it protects one, the key
         of a rule kept from the previous version, and critical when a failure of the
         rule must stop a release, check (classifier, classifier_then_llm or llm) and
@@ -879,6 +881,7 @@ def build_application(settings: Settings | None = None) -> FastAPI:
             workspace_id=workspace_id,
             agent_id=agent_id,
             rules=rules,
+            agent_version=agent_version,
         )
 
     @mcp_server.tool(annotations=CREATES)
