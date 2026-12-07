@@ -6,7 +6,9 @@ You write it from the agent's prompt; Connexity stores it, one version at a time
 
 ## When to write one
 
-- **After the first scan,** for every added agent that has no spec yet.
+- **After the first scan,** for every added agent that has no spec yet, including an
+  agent with no calls yet: a new agent can be specced, and so tested, before it goes
+  live.
 - **When Connexity says the agent moved to a new version.** Connexity has copied the
   previous spec to the new version; review it (see "A new agent version" below).
 
@@ -16,6 +18,13 @@ from Connexity: Connexity is not a go-between for you and the platform. Read the
 the agent's calls run on (`current_agent_version` in `get_spec`), the published one and
 not a draft, because Connexity checks every quote against the prompt it recorded for
 that version.
+
+**Before the agent's first call,** `current_agent_version` is empty until a spec is
+written. Read the agent's published version on the platform, or its newest draft if it
+was never published: when you call `write_spec`, Connexity reads which version that is
+from the platform and checks your quotes against that prompt as it is now. A draft
+keeps its number while it is edited, so after editing it, write the spec again. Once
+calls arrive, the spec follows the version they run on, as for any agent.
 
 ## How to write a rule
 
@@ -67,7 +76,11 @@ in Connexity's first review came from a rule that left one of these out:
    - A strange call on a `classifier` rule is not verified. That is accepted for now,
      so when a rule's flags may be unusual, prefer `classifier_then_llm`.
 7. **Name the inputs the rule needs** (`inputs`), and only those. `get_spec` lists the
-   agent's `known_inputs`: the names its calls carry, never their values.
+   agent's `known_inputs`: the names its calls carry, never their values. Before the
+   agent's first call, the inputs are the names its prompt uses (its `{{placeholders}}`
+   and default dynamic variables), without the platform's own call variables such as
+   `current_time`; read them in the prompt, and `write_spec` lists them when it refuses
+   an unknown one.
    - A rule about "a first call" names the input that says which attempt it is.
    - A rule about a number the agent quotes names the input it comes from.
    - A check is given only the inputs its rule names; naming more makes it worse, not

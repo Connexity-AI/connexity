@@ -1747,12 +1747,20 @@ def _waiting_text(
     )
 
 
-def _spec_steps(answer: SpecPublic) -> list[str]:
+def _spec_steps(answer: SpecPublic, agent: Agent) -> list[str]:
     steps = []
-    if answer.current_agent_version is None:
+    if answer.current_agent_version is None and agent.platform != Platform.RETELL:
         steps.append(
             "The agent has no calls yet, so its version is not known; write its spec "
             "after its first call."
+        )
+    elif answer.current_agent_version is None:
+        # Before its first call (102.5747): `write_spec` reads the version from Retell.
+        steps.append(
+            "Write the spec: the agent has no calls yet, so read its prompt and config "
+            "from the voice platform with your own access, for its published version, "
+            "or its newest draft if it was never published, then `write_spec`. "
+            "Connexity reads which version that is from the platform when you write."
         )
     elif answer.state == "none":
         steps.append(
@@ -1803,7 +1811,7 @@ def get_spec(
                 guide=GUIDE_SPEC,
             ).model_dump(),
         )
-    steps = _spec_steps(answer)
+    steps = _spec_steps(answer, agent)
     if answer.state == "current" and (checks := _check_step(answer, agent.id)):
         steps.append(checks)
     if answer.open_clarifications:

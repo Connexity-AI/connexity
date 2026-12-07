@@ -42,6 +42,7 @@ from app.services.retell_versions import (
     get_retell_agent_at_version,
     get_retell_conversation_flow_at_version,
     get_retell_llm_at_version,
+    list_retell_agent_versions,
 )
 
 logger = logging.getLogger(__name__)
@@ -124,22 +125,39 @@ def _model_name(model: dict[str, Any]) -> str | None:
     return str(name) if name else None
 
 
-async def _read_retell_version(
-    *,
-    session: Session,
-    agent: Agent,
-    api_key: str,
-    provider_agent_id: str,
-    version: str,
-) -> ComponentVersion:
-    """Read one agent version from Retell and record its components."""
+@dataclass(frozen=True)
+class RetellVersionContent:
+    """One agent version as Retell holds it: its settings, and its prompt or flow."""
+
+    version: str
+    settings: dict[str, Any]
+    prompt_kind: str  # prompt or flow
+    prompt_ref: str | None
+    engine_version: Any
+    prompt: dict[str, Any] | None
+
+    @property
+    def prompt_content(self) -> dict[str, Any] | None:
+        """The prompt or flow as the catalogue keeps it: secrets masked, without the
+        fields that change while the content does not, and without the model."""
+        if self.prompt is None:
+            return None
+        return mask_secrets(without(self.prompt, _PROMPT_NOT_CONTENT))
+
+
+async def fetch_retell_version(
+    *, api_key: str, provider_agent_id: str, version: str | int | None
+) -> RetellVersionContent:
+    """Read one agent version from Retell (the latest when ``version`` is none).
+
+    Raises:
+        RetellReadError: Retell cannot be read.
+    """
     settings = await get_retell_agent_at_version(api_key, provider_agent_id, version)
     engine = settings.get("response_engine")
     engine = engine if isinstance(engine, dict) else {}
     engine_type = engine.get("type")
     engine_version = engine.get("version")
-    links: list[dict[str, str]] = []
-
     prompt: dict[str, Any] | None = None
     prompt_kind, prompt_ref = "prompt", None
     if engine_type == "retell-llm" and engine.get("llm_id"):
@@ -150,30 +168,76 @@ async def _read_retell_version(
         prompt = await get_retell_conversation_flow_at_version(
             api_key, prompt_ref, engine_version
         )
+    number = settings.get("version")
+    return RetellVersionContent(
+        version=str(version)
+        if version is not None
+        else str(number)
+        if isinstance(number, int)
+        else "",
+        settings=settings,
+        prompt_kind=prompt_kind,
+        prompt_ref=prompt_ref,
+        engine_version=engine_version,
+        prompt=prompt,
+    )
 
-    if prompt is not None and prompt_ref is not None:
-        content = mask_secrets(without(prompt, _PROMPT_NOT_CONTENT))
+
+async def fetch_retell_version_to_spec(
+    *, api_key: str, provider_agent_id: str
+) -> RetellVersionContent:
+    """The version an agent with no calls is specced against: its latest published
+    version, else its newest (a draft), as Retell holds it now.
+
+    Raises:
+        RetellReadError: Retell cannot be read, or names no version.
+    """
+    versions = await list_retell_agent_versions(api_key, provider_agent_id)
+    published = [v["version"] for v in versions if v.get("is_published") is True]
+    every = [v["version"] for v in versions]
+    chosen = max(published) if published else max(every) if every else None
+    read = await fetch_retell_version(
+        api_key=api_key, provider_agent_id=provider_agent_id, version=chosen
+    )
+    if not read.version:
+        msg = "Retell named no version of the agent"
+        raise RetellReadError(msg)
+    return read
+
+
+def record_retell_version(
+    *,
+    session: Session,
+    agent: Agent,
+    provider_agent_id: str,
+    read: RetellVersionContent,
+) -> ComponentVersion:
+    """Record a version read from Retell in the catalogue: its settings, its prompt or
+    flow, and its model. A version already recorded is left as it is."""
+    links: list[dict[str, str]] = []
+    content = read.prompt_content
+    if read.prompt is not None and content is not None and read.prompt_ref is not None:
         # No version named: the content's own hash stands in, so that two different
         # prompts are never filed as one.
         prompt_version = (
-            str(engine_version)
-            if engine_version is not None
+            str(read.engine_version)
+            if read.engine_version is not None
             else fingerprint(content)[:12]
         )
         crud.record_component_version(
             session=session,
             agent_id=agent.id,
             company_id=agent.company_id,
-            kind=prompt_kind,
-            name="Conversation flow" if prompt_kind == "flow" else "Prompt",
-            ref=prompt_ref,
+            kind=read.prompt_kind,
+            name="Conversation flow" if read.prompt_kind == "flow" else "Prompt",
+            ref=read.prompt_ref,
             version=prompt_version,
             fingerprint=fingerprint(content),
             content=content,
         )
-        links.append(_link(prompt_kind, prompt_ref, prompt_version))
+        links.append(_link(read.prompt_kind, read.prompt_ref, prompt_version))
 
-        model = _model_of(prompt)
+        model = _model_of(read.prompt)
         model_name = _model_name(model)
         if model_name:
             crud.record_component_version(
@@ -190,20 +254,37 @@ async def _read_retell_version(
             )
             links.append(_link("model", model_name, fingerprint(model)[:12]))
 
-    content = mask_secrets(without(settings, _AGENT_NOT_SETTINGS))
+    settings = mask_secrets(without(read.settings, _AGENT_NOT_SETTINGS))
     row, _created = crud.record_component_version(
         session=session,
         agent_id=agent.id,
         company_id=agent.company_id,
         kind="agent",
-        name=str(settings.get("agent_name") or provider_agent_id),
+        name=str(read.settings.get("agent_name") or provider_agent_id),
         ref=provider_agent_id,
-        version=version,
-        fingerprint=fingerprint(content),
-        content=content,
+        version=read.version,
+        fingerprint=fingerprint(settings),
+        content=settings,
         links=links,
     )
     return row
+
+
+async def _read_retell_version(
+    *,
+    session: Session,
+    agent: Agent,
+    api_key: str,
+    provider_agent_id: str,
+    version: str,
+) -> ComponentVersion:
+    """Read one agent version from Retell and record its components."""
+    read = await fetch_retell_version(
+        api_key=api_key, provider_agent_id=provider_agent_id, version=version
+    )
+    return record_retell_version(
+        session=session, agent=agent, provider_agent_id=provider_agent_id, read=read
+    )
 
 
 # Retell tools that end the conversation: a test lets them run as on a real call.
