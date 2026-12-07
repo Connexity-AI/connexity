@@ -17,6 +17,7 @@ from app.services.n8n import N8nError
 from app.services.retell import PLAYGROUND_PACER
 from app.services.retell_versions import RetellReadError
 from app.tests.utils.client import WorkspaceClient
+from app.tests.utils.platform_reads import recorded_version
 from app.tests.utils.user import (
     authentication_token_from_email,
     authentication_token_with_password,
@@ -111,6 +112,26 @@ def _no_provider_version_reads(
     with patch(
         "app.services.component_versions.get_retell_agent_at_version",
         AsyncMock(side_effect=RetellReadError("not reachable in tests")),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _spec_reads_what_is_recorded(
+    request: pytest.FixtureRequest,
+) -> Generator[None, None, None]:
+    """Writing a spec reads the agent's version and prompt from Retell (102.57475).
+
+    By default that read answers with what Connexity recorded (``recorded_version``)
+    and records nothing new. A test about the read marks itself ``platform_reads`` and
+    answers Retell itself.
+    """
+    if request.node.get_closest_marker("platform_reads"):
+        yield
+        return
+    with (
+        patch("app.services.spec.read_platform_version", recorded_version),
+        patch("app.services.spec.record_retell_version"),
     ):
         yield
 

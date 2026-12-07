@@ -8457,6 +8457,10 @@ export type McpWriteSpec = {
    * Rules
    */
   rules: Array<McpSpecRule>;
+  /**
+   * Agent Version
+   */
+  agent_version?: string | null;
 };
 
 /**

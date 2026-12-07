@@ -111,9 +111,9 @@ def test_inputs_must_be_known_short_enough_and_never_personal(db: Session) -> No
 
     joined = " | ".join(refused.value.problems)
     for expected in (
-        "Rule 1: no call of this agent in the last 30 days carries an input named "
-        "'no_such_input'. Known inputs: attempt_number, customer_email, lead_id, "
-        "previous_conversations.",
+        "Rule 1: neither the agent's calls of the last 30 days nor its prompt "
+        "(version 7 on Retell) carry an input named 'no_such_input'. Known inputs: "
+        "attempt_number, customer_email, lead_id, previous_conversations.",
         "Rule 2: input 'customer_email' is refused: it is a contact detail or an id",
         "Rule 2: input 'lead_id' is refused",
         "Rule 3: it needs long text (previous_conversations), which goes only to the "

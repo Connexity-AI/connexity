@@ -49,6 +49,7 @@ build-backend = "hatchling.build"
 asyncio_mode = "auto"
 markers = [
     "provider_versions: the test supplies its own answers for provider version reads",
+    "platform_reads: the test answers the platform read a spec is written against",
 ]
 
 [tool.coverage.run]

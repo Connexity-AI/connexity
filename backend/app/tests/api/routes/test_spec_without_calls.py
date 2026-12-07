@@ -28,7 +28,7 @@ from app.tests.api.routes.test_spec_api import PROMPT, RULES, _catalogue, _read,
 
 # Every test here answers Retell itself (respx), so the default "unreachable" stand-in
 # for version reads is off.
-pytestmark = pytest.mark.provider_versions
+pytestmark = [pytest.mark.provider_versions, pytest.mark.platform_reads]
 
 API = settings.API_V1_STR
 RETELL = "https://api.retellai.com"
@@ -107,7 +107,7 @@ def _specs(db: Session, agent: Agent) -> list[Spec]:
 
 
 @respx.mock
-def test_a_spec_is_written_against_the_published_version_before_any_call(
+def test_a_draft_identical_to_the_published_version_is_specced_as_it_before_any_call(
     client: TestClient, db: Session
 ) -> None:
     user, agent = _new_agent(db)
@@ -118,7 +118,7 @@ def test_a_spec_is_written_against_the_published_version_before_any_call(
     assert before["data"]["current_agent_version"] is None
     steps = " ".join(before["next_steps"])
     assert "first call" not in steps and "write_spec" in steps
-    assert "voice platform" in steps
+    assert "newest draft" in steps
 
     r = _write(client, user, agent, RULES)
 
@@ -127,7 +127,8 @@ def test_a_spec_is_written_against_the_published_version_before_any_call(
     assert data["spec"]["agent_version"] == "3"
     assert (data["state"], data["current_agent_version"]) == ("current", "3")
     assert data["changes"]["quotes_checked"] is True
-    assert retell.read_versions == ["3"]
+    # The newest draft, 4, holds what 3 published: it is specced as 3 (102.57475).
+    assert retell.read_versions == ["4", "3"]
 
     after = _read(client, user, agent).json()["data"]
     assert (after["state"], after["current_agent_version"]) == ("current", "3")
@@ -194,7 +195,7 @@ def test_rule_inputs_are_checked_against_the_prompt_on_retell(
     else:
         assert r.status_code == 422, r.text
         problems = " ".join(r.json()["detail"]["next_steps"])
-        assert f"names no input '{inputs[0]}'" in problems
+        assert f"carry an input named '{inputs[0]}'" in problems
         assert "clinic_city, customer_name" in problems
         assert _specs(db, agent) == []
 
@@ -267,13 +268,13 @@ def test_when_retell_cannot_be_read_nothing_is_stored(
 
     assert r.status_code == 422, r.text
     assert r.json()["detail"]["error"] == (
-        "Retell could not be read, so the agent's version is not known"
+        "Retell could not be read, so the agent's prompt is not known"
     )
     assert _specs(db, agent) == []
     assert _read(client, user, agent).json()["data"]["current_agent_version"] is None
 
 
-def test_an_agent_on_another_platform_still_waits_for_its_first_call(
+def test_an_agent_on_another_platform_cannot_be_specced_yet(
     client: TestClient, db: Session
 ) -> None:
     user, agent = _new_agent(db)
@@ -284,9 +285,12 @@ def test_an_agent_on_another_platform_still_waits_for_its_first_call(
     r = _write(client, user, agent, RULES)
 
     assert r.status_code == 422
-    assert "no calls yet" in r.json()["detail"]["error"]
+    assert r.json()["detail"]["error"] == (
+        "Connexity cannot read this agent's prompt from Vapi yet, so it cannot check "
+        "a spec"
+    )
     steps = _read(client, user, agent).json()["next_steps"]
-    assert any("after its first call" in s for s in steps)
+    assert any("cannot read this agent's prompt from Vapi" in s for s in steps)
 
 
 def test_an_agent_with_no_calls_is_asked_for_its_spec(

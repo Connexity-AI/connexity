@@ -479,17 +479,27 @@ def mark_critical(
     return spec
 
 
+def _moved_past(current: str, spec: Spec) -> bool:
+    """Whether calls run on a version after the one ``spec`` was stored for. A spec
+    written for a draft is ahead of the calls until the draft is published, and is
+    never copied back onto an earlier version (102.57475)."""
+    if current == spec.agent_version:
+        return False
+    now, stored = version_number(current)[0], version_number(spec.agent_version)[0]
+    return now < 0 or stored < 0 or now > stored
+
+
 def _adopt(session: Session, agent_id: uuid.UUID) -> Spec | None:
     previous = latest_spec(session=session, agent_id=agent_id)
     if previous is None:
         return None
     current = current_agent_version(session=session, agent_id=agent_id)
-    if current is None or current == previous.agent_version:
+    if current is None or not _moved_past(current, previous):
         return None
     # Made in turn with spec writes; read the latest again under the lock.
     lock_agent(session=session, agent_id=agent_id)
     previous = latest_spec(session=session, agent_id=agent_id)
-    if previous is None or current == previous.agent_version:
+    if previous is None or not _moved_past(current, previous):
         session.rollback()
         return None
     agent = session.get(Agent, agent_id)

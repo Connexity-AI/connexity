@@ -404,12 +404,14 @@ async def write_spec(
     workspace_id: str,
     agent_id: str,
     rules: list[SpecRuleToWrite],
+    agent_version: str | None = None,
 ) -> SpecResult:
     return SpecResult.model_validate(
         await client.write_spec(
             workspace_id=workspace_id,
             agent_id=agent_id,
             rules=[rule.model_dump(exclude_none=True) for rule in rules],
+            agent_version=agent_version,
         )
     )
 

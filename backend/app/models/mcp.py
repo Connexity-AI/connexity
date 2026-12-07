@@ -336,6 +336,10 @@ class McpSpecRule(BaseModel):
 
 class McpWriteSpec(BaseModel):
     rules: list[McpSpecRule] = Field(max_length=1000)
+    # The platform version to spec; empty for the newest draft (102.57475).
+    agent_version: str | None = Field(
+        default=None, min_length=1, max_length=64, pattern=r"^\d+$"
+    )
 
 
 type RuleKey = Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]

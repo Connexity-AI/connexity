@@ -159,7 +159,13 @@ class RetellVersionContent:
         fields that change while the content does not, and without the model."""
         if self.prompt is None:
             return None
-        return mask_secrets(without(self.prompt, _PROMPT_NOT_CONTENT))
+        return prompt_content(self.prompt)
+
+
+def prompt_content(prompt: dict[str, Any]) -> dict[str, Any]:
+    """A prompt or flow without its volatile and model fields, secrets masked: what a
+    prompt fingerprint covers today."""
+    return mask_secrets(without(prompt, _PROMPT_NOT_CONTENT))
 
 
 async def fetch_retell_version(
@@ -200,25 +206,67 @@ async def fetch_retell_version(
     )
 
 
+class RetellVersionMissing(RetellReadError):
+    """The version asked for is not one Retell holds for the agent."""
+
+    def __init__(self, version: str, known: list[int]) -> None:
+        self.known = known
+        super().__init__(f"Retell holds no version {version} of the agent")
+
+
+def same_version_content(a: RetellVersionContent, b: RetellVersionContent) -> bool:
+    """Whether two versions hold the same settings, prompt and model: on Retell,
+    publishing leaves a new draft identical to what was published."""
+
+    def settings(read: RetellVersionContent) -> str:
+        return fingerprint(without(read.settings, _AGENT_NOT_SETTINGS))
+
+    def prompt(read: RetellVersionContent) -> str | None:
+        return fingerprint(without(read.prompt, _VOLATILE)) if read.prompt else None
+
+    return settings(a) == settings(b) and prompt(a) == prompt(b)
+
+
 async def fetch_retell_version_to_spec(
-    *, api_key: str, provider_agent_id: str
+    *, api_key: str, provider_agent_id: str, version: str | None = None
 ) -> RetellVersionContent:
-    """The version an agent with no calls is specced against: its latest published
-    version, else its newest (a draft), as Retell holds it now.
+    """The version a spec is written against, as Retell holds it now (102.57475).
+
+    By default the newest version, the latest draft (Decided, Dmytro 2026-12-07,
+    "the spec follows the latest draft"). A draft identical to the newest published
+    version is that published version under a new number, so the published number is
+    used. With ``version``, that version.
 
     Raises:
+        RetellVersionMissing: Retell lists versions, and ``version`` is not one.
         RetellReadError: Retell cannot be read, or names no version.
     """
     versions = await list_retell_agent_versions(api_key, provider_agent_id)
+    every = sorted({v["version"] for v in versions})
     published = [v["version"] for v in versions if v.get("is_published") is True]
-    every = [v["version"] for v in versions]
-    chosen = max(published) if published else max(every) if every else None
-    read = await fetch_retell_version(
-        api_key=api_key, provider_agent_id=provider_agent_id, version=chosen
-    )
+    if version is not None:
+        if every and (not version.isdigit() or int(version) not in every):
+            raise RetellVersionMissing(version, every)
+        chosen: int | str | None = version
+    else:
+        chosen = every[-1] if every else None
+    try:
+        read = await fetch_retell_version(
+            api_key=api_key, provider_agent_id=provider_agent_id, version=chosen
+        )
+    except RetellReadError as error:
+        if version is not None and str(error) == "Retell answered 404":
+            raise RetellVersionMissing(version, every) from error
+        raise
     if not read.version:
         msg = "Retell named no version of the agent"
         raise RetellReadError(msg)
+    if version is None and published and max(published) != chosen:
+        live = await fetch_retell_version(
+            api_key=api_key, provider_agent_id=provider_agent_id, version=max(published)
+        )
+        if same_version_content(read, live):
+            return live
     return read
 
 

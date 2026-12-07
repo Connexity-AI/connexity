@@ -429,10 +429,18 @@ class ConnexityBackendClient:
         )
 
     async def write_spec(
-        self, *, workspace_id: str, agent_id: str, rules: list[dict[str, Any]]
+        self,
+        *,
+        workspace_id: str,
+        agent_id: str,
+        rules: list[dict[str, Any]],
+        agent_version: str | None = None,
     ) -> dict[str, Any]:
+        body: dict[str, Any] = {"rules": rules}
+        if agent_version is not None:
+            body["agent_version"] = agent_version
         return await self._request_json(
-            "POST", self._spec_path(workspace_id, agent_id), json={"rules": rules}
+            "POST", self._spec_path(workspace_id, agent_id), json=body
         )
 
     async def mark_critical_rules(

@@ -9,22 +9,37 @@ You write it from the agent's prompt; Connexity stores it, one version at a time
 - **After the first scan,** for every added agent that has no spec yet, including an
   agent with no calls yet: a new agent can be specced, and so tested, before it goes
   live.
+- **When an editing session on the agent's prompt ends,** before testing or deploying
+  it. Connexity never asks for this after each edit of a draft: the spec is yours to
+  bring up to date once the editing is done.
 - **When Connexity says the agent moved to a new version.** Connexity has copied the
   previous spec to the new version; review it (see "A new agent version" below).
 
 Read the agent's spec with `get_spec` before you write, and write it with `write_spec`.
 Read the agent's prompt and config from the voice platform, with your own access, never
-from Connexity: Connexity is not a go-between for you and the platform. Read the version
-the agent's calls run on (`current_agent_version` in `get_spec`), the published one and
-not a draft, because Connexity checks every quote against the prompt it recorded for
-that version.
+from Connexity: Connexity is not a go-between for you and the platform.
 
-**Before the agent's first call,** `current_agent_version` is empty until a spec is
-written. Read the agent's published version on the platform, or its newest draft if it
-was never published: when you call `write_spec`, Connexity reads which version that is
-from the platform and checks your quotes against that prompt as it is now. A draft
-keeps its number while it is edited, so after editing it, write the spec again. Once
-calls arrive, the spec follows the version they run on, as for any agent.
+**Which version.** When you call `write_spec`, Connexity reads the agent's prompt from
+the platform as it is at that moment and checks every quote and input against it:
+
+- **By default, the newest draft.** Read that same draft. A draft keeps its number while
+  it is edited, which is why Connexity reads it again on every write rather than trusting
+  an earlier copy.
+- **A draft identical to the published version** is specced as the published version,
+  which is what calls run on.
+- **To spec a published version instead,** pass its number in `agent_version`.
+
+A spec written for a draft stays `current` while calls still run on the published
+version. Until that draft is published, live calls are judged by the spec written for
+their own version, or by none if this is the agent's first spec; pass the published
+`agent_version` if live calls should be judged now.
+
+When the newest draft's prompt has moved on from the spec's, `get_spec` says so in a
+next step marked as information. It is not a task. Write the spec again when the
+editing session ends.
+
+Connexity reads prompts from Retell only so far. On another platform, `write_spec`
+refuses.
 
 ## How to write a rule
 
@@ -76,11 +91,15 @@ in Connexity's first review came from a rule that left one of these out:
    - A strange call on a `classifier` rule is not verified. That is accepted for now,
      so when a rule's flags may be unusual, prefer `classifier_then_llm`.
 7. **Name the inputs the rule needs** (`inputs`), and only those. `get_spec` lists the
-   agent's `known_inputs`: the names its calls carry, never their values. Before the
-   agent's first call, the inputs are the names its prompt uses (its `{{placeholders}}`
-   and default dynamic variables), without the platform's own call variables such as
-   `current_time`; read them in the prompt, and `write_spec` lists them when it refuses
-   an unknown one.
+   agent's `known_inputs`, never their values. Allowed are:
+   - the names its calls carried in the last 30 days;
+   - the names the prompt being specced uses: its `{{placeholders}}` and default
+     dynamic variables, without the platform's own call variables such as
+     `current_time`.
+
+   So a draft that adds a variable can be specced before any call sends it. Read the
+   names in the prompt; `write_spec` lists the known ones when it refuses an unknown
+   one.
    - A rule about "a first call" names the input that says which attempt it is.
    - A rule about a number the agent quotes names the input it comes from.
    - A check is given only the inputs its rule names; naming more makes it worse, not
