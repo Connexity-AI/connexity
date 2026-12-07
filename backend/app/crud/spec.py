@@ -1,7 +1,8 @@
 """Reading, writing and adopting specs (plans `plans/2026-11-14-spec.md` and
 `plans/2026-11-14-spec-api.md`).
 
-An agent's current version is the agent version of its most recent call. Spec versions
+An agent's current version is the agent version of its most recent call; before its
+first call, the version its spec was written against (102.5747). Spec versions
 are numbered per agent; the highest is the agent's spec. Rules are never edited: every
 write is a new version.
 """
@@ -38,7 +39,7 @@ PROMPT_KINDS = ("prompt", "flow")
 _NOT_WORDS = re.compile(r"[\W_]+", re.UNICODE)
 
 
-def current_agent_version(*, session: Session, agent_id: uuid.UUID) -> str | None:
+def called_agent_version(*, session: Session, agent_id: uuid.UUID) -> str | None:
     """The agent version of the agent's most recent call that records one."""
     return session.exec(
         select(Call.agent_version)
@@ -50,6 +51,40 @@ def current_agent_version(*, session: Session, agent_id: uuid.UUID) -> str | Non
         .order_by(col(Call.started_at).desc(), col(Call.id).desc())
         .limit(1)
     ).first()
+
+
+def current_agent_version(*, session: Session, agent_id: uuid.UUID) -> str | None:
+    """The agent's current version: its most recent call's. With no call that records
+    one, the newest version of the agent recorded in the catalogue, which is the one
+    its spec was written against before its first call (102.5747)."""
+    called = called_agent_version(session=session, agent_id=agent_id)
+    if called is not None:
+        return called
+    return _catalogued_versions(session=session, agent_ids=[agent_id]).get(agent_id)
+
+
+def _catalogued_versions(
+    *, session: Session, agent_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Each agent's newest version recorded in the catalogue, for those with one."""
+    if not agent_ids:
+        return {}
+    rows = session.exec(
+        select(ComponentVersion.agent_id, ComponentVersion.version)
+        .join(Agent, col(Agent.id) == col(ComponentVersion.agent_id))
+        .where(
+            col(ComponentVersion.agent_id).in_(agent_ids),
+            ComponentVersion.kind == "agent",
+            col(ComponentVersion.ref) == col(Agent.platform_agent_id),
+        )
+    ).all()
+    newest: dict[uuid.UUID, str] = {}
+    for agent_id, version in rows:
+        if agent_id not in newest or version_number(version) > version_number(
+            newest[agent_id]
+        ):
+            newest[agent_id] = version
+    return newest
 
 
 def version_number(text: str | None) -> tuple[int, str]:
@@ -119,7 +154,8 @@ def latest_specs(
 def current_agent_versions(
     *, session: Session, agent_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, str]:
-    """Each agent's current version, for those whose calls record one."""
+    """Each agent's current version (``current_agent_version``), for those that have
+    one."""
     if not agent_ids:
         return {}
     ranked = (
@@ -143,7 +179,9 @@ def current_agent_versions(
     rows = session.exec(
         select(ranked.c.agent_id, ranked.c.agent_version).where(ranked.c.rank == 1)
     ).all()
-    return {agent_id: version for agent_id, version in rows if version}
+    called = {agent_id: version for agent_id, version in rows if version}
+    missing = [agent_id for agent_id in agent_ids if agent_id not in called]
+    return called | _catalogued_versions(session=session, agent_ids=missing)
 
 
 def get_spec_version(

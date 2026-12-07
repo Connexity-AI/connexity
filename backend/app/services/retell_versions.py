@@ -65,3 +65,42 @@ async def get_retell_conversation_flow_at_version(
 ) -> dict[str, Any]:
     """A conversation flow's nodes, prompts, tools and model at ``version``."""
     return await _get(api_key, f"/get-conversation-flow/{flow_id}", version)
+
+
+# Versions listed at once: an agent with more has a published one among its newest.
+_VERSIONS_LISTED = 1000
+
+
+async def list_retell_agent_versions(
+    api_key: str, agent_id: str
+) -> list[dict[str, Any]]:
+    """The agent's versions, newest first: each with its ``version`` number and
+    ``is_published``. Only the first page: the newest ``_VERSIONS_LISTED``."""
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{_BASE_URL}/list-agent-versions/{agent_id}",
+                headers={"Authorization": f"Bearer {api_key}"},
+                params={"limit": _VERSIONS_LISTED, "sort_order": "descending"},
+                timeout=_TIMEOUT_SECONDS,
+            )
+    except httpx.HTTPError as exc:
+        msg = "Could not reach Retell"
+        raise RetellReadError(msg) from exc
+    if response.status_code != 200:
+        msg = f"Retell answered {response.status_code}"
+        raise RetellReadError(msg)
+    try:
+        body = response.json()
+    except ValueError as exc:
+        msg = "Retell did not answer with JSON"
+        raise RetellReadError(msg) from exc
+    items = body.get("items") if isinstance(body, dict) else body
+    if not isinstance(items, list):
+        msg = "Retell answered in an unexpected shape"
+        raise RetellReadError(msg)
+    return [
+        item
+        for item in items
+        if isinstance(item, dict) and isinstance(item.get("version"), int)
+    ]

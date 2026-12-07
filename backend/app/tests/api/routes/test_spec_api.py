@@ -240,18 +240,6 @@ def test_short_quotes_are_refused_and_long_lists_of_problems_say_how_many_more(
     assert any("and 5 more problems" in s for s in steps)
 
 
-def test_an_agent_with_no_calls_cannot_have_a_spec_yet(
-    client: TestClient, db: Session
-) -> None:
-    user = _person(db)
-    agent = _agent(db, user, "Quiet line")
-
-    r = _write(client, user, agent, RULES)
-
-    assert r.status_code == 422
-    assert "no calls yet" in r.json()["detail"]["error"]
-
-
 def test_quotes_are_stored_unchecked_when_connexity_has_no_prompt(
     client: TestClient, db: Session
 ) -> None:

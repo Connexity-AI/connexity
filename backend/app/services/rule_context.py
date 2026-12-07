@@ -11,6 +11,7 @@ all of them.
 
 import hashlib
 import json
+import re
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -42,6 +43,82 @@ def long_inputs(
             agent_id=agent_id,
             since=datetime.now(UTC) - timedelta(days=INPUT_DAYS),
         )
+    }
+    return known, {k.name for k in known.values() if k.longest > LONG_INPUT_CHARS}
+
+
+# Retell's own call variables: Retell fills them in on every call, and calls do not carry
+# them as inputs (https://docs.retellai.com/build/dynamic-variables, read 2026-12-07).
+# Contact fields (first_name and the like) are left out of this list: a caller may pass
+# them itself.
+RETELL_CALL_VARIABLES = frozenset(
+    {
+        "current_agent_state",
+        "previous_agent_state",
+        "current_node",
+        "previous_node",
+        "system_timezone",
+        "current_time",
+        "current_time_ms",
+        "current_hour",
+        "current_calendar",
+        "session_type",
+        "session_duration",
+        "session_duration_ms",
+        "call_id",
+        "call_type",
+        "direction",
+        "user_number",
+        "agent_number",
+        "chat_id",
+        "call_summary",
+        "call_successful",
+        "user_sentiment",
+        "disconnection_reason",
+        "call_status",
+        "chat_summary",
+        "chat_successful",
+        "chat_status",
+    }
+)
+# The same variables in another time zone, such as current_time_Australia/Sydney.
+_RETELL_ZONED = ("current_time_", "current_hour_", "current_calendar_")
+_PLACEHOLDER = re.compile(r"\{\{\s*([^{}\s]+)\s*\}\}")
+
+
+def _is_retell_variable(name: str) -> bool:
+    return name in RETELL_CALL_VARIABLES or name.startswith(_RETELL_ZONED)
+
+
+def prompt_inputs(prompt: object) -> tuple[dict[str, KnownInput], set[str]]:
+    """The inputs a Retell prompt or flow names, by name, and the names of the long
+    ones: its ``{{placeholders}}`` and its default dynamic variables, without Retell's
+    own call variables. For an agent with no calls (102.5747). Long means a default
+    value over ``LONG_INPUT_CHARS``; ``calls`` is 0."""
+    longest: dict[str, int] = {}
+
+    def walk(node: object) -> None:
+        if isinstance(node, str):
+            for name in _PLACEHOLDER.findall(node):
+                longest.setdefault(name, 0)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            for key, value in node.items():
+                if key == "default_dynamic_variables" and isinstance(value, dict):
+                    for name, default in value.items():
+                        if isinstance(name, str) and name:
+                            size = len(default) if isinstance(default, str) else 0
+                            longest[name] = max(longest.get(name, 0), size)
+                else:
+                    walk(value)
+
+    walk(prompt)
+    known = {
+        name: KnownInput(name, 0, size)
+        for name, size in sorted(longest.items())
+        if not _is_retell_variable(name)
     }
     return known, {k.name for k in known.values() if k.longest > LONG_INPUT_CHARS}
 

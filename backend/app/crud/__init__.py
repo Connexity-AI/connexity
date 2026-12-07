@@ -157,6 +157,7 @@ from app.crud.readiness import (  # noqa: F401
 )
 from app.crud.spec import (  # noqa: F401
     agent_prompt,
+    called_agent_version,
     current_agent_version,
     current_agent_versions,
     first_spec_at,

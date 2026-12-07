@@ -240,13 +240,16 @@ TOOLS: dict[str, ToolEntry] = {
         "agents_and_spec",
         "The agent's spec: what it must do, as plain rules from its prompt, each with "
         "your clarifications, how it is checked on real calls (by the classifier, "
-        "confirmed by an LLM, or by an LLM) and the call inputs it needs.",
+        "confirmed by an LLM, or by an LLM) and the call inputs it needs (before the "
+        "agent's first call, the inputs its prompt names, once a spec is written).",
         "spec",
     ),
     "write_spec": ToolEntry(
         "agents_and_spec",
         "Writes the agent's spec from its prompt as a new version, with how each rule "
-        "is checked; earlier versions and your clarifications are kept.",
+        "is checked; earlier versions and your clarifications are kept. Works before "
+        "the agent's first call too, against its published version on the voice "
+        "platform, or its newest draft if it was never published.",
         "spec",
     ),
     "mark_critical_rules": ToolEntry(
