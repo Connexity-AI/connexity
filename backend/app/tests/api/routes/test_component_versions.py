@@ -385,6 +385,82 @@ def test_a_conversation_flow_agent(
     assert retell.llm_reads.await_count == 0
 
 
+def test_a_realtime_agent_records_its_speech_to_speech_model(
+    client: TestClient, auth_cookies: dict[str, str], db: Session
+) -> None:
+    """Roadmap 105.6: a Retell LLM on a speech-to-speech model sends ``model_config``
+    and ``s2s_model``, and no flat ``model``."""
+    agent = _agent(client, auth_cookies, db)
+    retell = Retell()
+    realtime = {"type": "s2s", "primary": {"model": "gpt-realtime-invented"}}
+    retell.version(1, model=None, s2s_model="gpt-realtime-invented")
+    retell.llms["1"]["model_config"] = realtime
+    (call_id,) = _pull(client, auth_cookies, agent, retell, [1])
+
+    served = _served_by(client, auth_cookies, call_id)
+    assert set(served) == {"agent", "prompt", "model"}
+    assert served["model"]["name"] == "gpt-realtime-invented"
+    model = db.get(ComponentVersion, served["model"]["component_version_id"])
+    prompt = db.get(ComponentVersion, served["prompt"]["component_version_id"])
+    assert model is not None and prompt is not None
+    assert model.content["model_config"] == realtime
+    assert "model_config" not in prompt.content
+    assert "s2s_model" not in prompt.content
+
+
+def test_switching_models_in_model_config_is_a_model_change_not_a_prompt_change(
+    client: TestClient, auth_cookies: dict[str, str], db: Session
+) -> None:
+    agent = _agent(client, auth_cookies, db)
+    retell = Retell()
+    for number, config in (
+        (1, {"type": "cascading", "primary": {"model": "gpt-invented"}}),
+        (2, {"type": "s2s", "primary": {"model": "gpt-realtime-invented"}}),
+    ):
+        retell.version(number)
+        retell.llms[str(number)]["model_config"] = config
+    first, second = (
+        _served_by(client, auth_cookies, call_id)
+        for call_id in _pull(client, auth_cookies, agent, retell, [1, 2])
+    )
+
+    assert first["prompt"]["fingerprint"] == second["prompt"]["fingerprint"]
+    assert first["model"]["fingerprint"] != second["model"]["fingerprint"]
+    # model_config names the model before the older flat field.
+    assert (first["model"]["name"], second["model"]["name"]) == (
+        "gpt-invented",
+        "gpt-realtime-invented",
+    )
+
+
+def test_a_realtime_conversation_flow_records_its_model(
+    client: TestClient, auth_cookies: dict[str, str], db: Session
+) -> None:
+    agent = _agent(client, auth_cookies, db)
+    retell = Retell()
+    retell.agents["3"] = _agent_settings(
+        3,
+        response_engine={
+            "type": "conversation-flow",
+            "conversation_flow_id": "flow_invented_1",
+            "version": 2,
+        },
+    )
+    retell.flows["2"] = {
+        "conversation_flow_id": "flow_invented_1",
+        "version": 2,
+        "global_prompt": "Invented realtime flow",
+        "nodes": [{"id": "n1", "type": "conversation"}],
+        "model_config": {"type": "s2s", "primary": {"model": "gpt-realtime-mini-x"}},
+    }
+    (call_id,) = _pull(client, auth_cookies, agent, retell, [3])
+
+    served = _served_by(client, auth_cookies, call_id)
+    assert served["model"]["name"] == "gpt-realtime-mini-x"
+    flow = db.get(ComponentVersion, served["flow"]["component_version_id"])
+    assert flow is not None and "model_config" not in flow.content
+
+
 @pytest.mark.parametrize(
     "failure",
     [

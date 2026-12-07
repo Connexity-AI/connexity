@@ -6,7 +6,7 @@ Every call lists what served it, each with a version and a fingerprint of its co
 |---|---|---|
 | `agent` | The voice agent's settings: voice, language, timeouts and the like. | Retell, at the agent version the call carries. |
 | `prompt` or `flow` | The prompt text, the opening message and the tool definitions; or a conversation flow's nodes. | Retell, at the prompt version that agent version points to. |
-| `model` | The model and its settings. | The same read. |
+| `model` | The model and its settings: Retell's `model_config` (a text, speech-to-speech or duplex model) and the older flat fields. Its name is `model_config.primary.model` when set. | The same read. |
 | `skill` | A backend workflow that ran on the call. | The n8n execution, which carries the workflow as it ran. See [n8n executions](./n8n.md). |
 
 Connexity keeps each version it has seen once, with its content, in a catalogue per

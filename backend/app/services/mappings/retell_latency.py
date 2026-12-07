@@ -5,7 +5,13 @@ Retell writes one line per answer it timed, for example::
 
     Latency for response_id: 5 - e2e: 2118 asr: 170 llm: 711 tts: 177
 
-in milliseconds. Each agent item of the call's timeline carries the same response
+in milliseconds. An agent on a speech-to-speech model (Retell's realtime agents,
+roadmap 105.6) has no separate model and voice; its line reads::
+
+    Latency for response_id: 5 - e2e: 1500 asr: 200 s2s: 1250
+
+and its ``s2s`` time, from asking the model to its first sound, is the model part,
+with no voice part. Each agent item of the call's timeline carries the same response
 number (``metadata.response_id``), so a line ties to its answer exactly. About half
 the answers have a line; the others (the greeting, and answers right after a tool call)
 get their parts from tool timestamps and word timings only, and the rest is
@@ -25,6 +31,9 @@ from app.models.trace import LatencyPart, ToolCallEvent, TraceEvent, UtteranceEv
 
 _LINE = re.compile(
     r"Latency for response_id: (\d+) - e2e: (\d+) asr: (\d+) llm: (\d+) tts: (\d+)"
+)
+_SPEECH_TO_SPEECH_LINE = re.compile(
+    r"Latency for response_id: (\d+) - e2e: (\d+) asr: (\d+) s2s: (\d+)"
 )
 _MENTION = re.compile(r"Latency for response_id", re.IGNORECASE)
 
@@ -55,12 +64,19 @@ def parse_log(text: str) -> tuple[dict[int, LatencyLine], LogRead]:
         if _MENTION.search(line):
             mentions += 1
         match = _LINE.search(line)
-        if match is None:
+        if match is not None:
+            number, e2e, asr, llm, tts = (int(g) for g in match.groups())
+            lines[number] = LatencyLine(
+                end_to_end_ms=e2e, speech_to_text_ms=asr, model_ms=llm, voice_ms=tts
+            )
             continue
-        number, e2e, asr, llm, tts = (int(g) for g in match.groups())
-        lines[number] = LatencyLine(
-            end_to_end_ms=e2e, speech_to_text_ms=asr, model_ms=llm, voice_ms=tts
-        )
+        match = _SPEECH_TO_SPEECH_LINE.search(line)
+        if match is not None:
+            # The speech model makes the sound itself: no voice part.
+            number, e2e, asr, s2s = (int(g) for g in match.groups())
+            lines[number] = LatencyLine(
+                end_to_end_ms=e2e, speech_to_text_ms=asr, model_ms=s2s, voice_ms=0
+            )
     if lines:
         return lines, LogRead.READ
     return lines, LogRead.UNPARSED if mentions else LogRead.EMPTY

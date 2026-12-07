@@ -20,6 +20,8 @@ from app.models.trace import Trace, UtteranceEvent
 from app.services import call_latency
 from app.services.call_latency import fetch_log as real_fetch_log
 from app.services.call_latency import read_latency
+from app.services.checks.base import CheckInput
+from app.services.checks.code.slow_response import SLOW_RESPONSE_CHECK
 from app.services.mappings.retell import retell_call_to_trace, with_latency
 from app.services.mappings.retell_latency import LogRead, parse_log
 from app.tests.api.routes.test_ingest import (
@@ -352,4 +354,74 @@ def test_overlapping_tools_never_add_up_to_more_than_the_wait() -> None:
         K.TOOL,
         K.TOOL,
         K.UNEXPLAINED,
+    ]
+
+
+# ── Speech-to-speech (realtime) agents, roadmap 105.6 ─────────────
+
+# The shape Retell logs for an agent on a speech-to-speech model: no model and voice
+# of their own, one ``s2s`` time from asking the model to its first sound. The caller
+# stops at 4.5 s and 8.3 s; the agent answers at 5.2 s and 12.0 s.
+REALTIME_TIMELINE = [
+    _said("agent", "Hello", 0.5, 0),
+    _said("user", "I want to book", 3.0),
+    _said("agent", "Sure Thursday works", 5.2, 1),
+    _said("user", "Thanks", 8.0),
+    _said("agent", "Bye now", 12.0, 3),
+]
+REALTIME_LOG = "\n".join(
+    [
+        "2026-12-07 10:00:05.000 call_invented info: Latency for response_id: 1 - "
+        "e2e: 700 asr: 150 s2s: 520",
+        "2026-12-07 10:00:12.000 call_invented info: Latency for response_id: 3 - "
+        "e2e: 3700 asr: 300 s2s: 3350",
+    ]
+)
+
+
+def test_a_realtime_answer_is_speech_to_text_then_the_model_with_no_voice() -> None:
+    lines, read = parse_log(REALTIME_LOG)
+    assert read is LogRead.READ and set(lines) == {1, 3}
+    assert (lines[3].speech_to_text_ms, lines[3].model_ms, lines[3].voice_ms) == (
+        300,
+        3350,
+        0,
+    )
+
+    payload = retell_call(
+        timeline=REALTIME_TIMELINE,
+        latency={"e2e": {"p50": 2200}, "asr": {"p50": 225}, "s2s": {"p50": 1935}},
+    )
+    trace, read = with_latency(retell_call_to_trace(payload), payload, REALTIME_LOG)
+    assert read is LogRead.READ
+    assert _parts(trace, "Sure Thursday works") == [
+        (K.SPEECH_TO_TEXT, 150, None),
+        (K.MODEL, 520, None),
+        (K.UNEXPLAINED, 30, None),
+    ]
+    assert _parts(trace, "Bye now") == [
+        (K.SPEECH_TO_TEXT, 300, None),
+        (K.MODEL, 3350, None),
+        (K.UNEXPLAINED, 50, None),
+    ]
+    # Realtime calls carry no token usage; the call's own latency is kept as sent.
+    assert trace.extensions is not None
+    assert "llm_token_usage" not in trace.extensions
+    assert trace.extensions["latency"] == payload["latency"]
+
+    # A slow realtime answer names the model as its cause.
+    (raised,) = SLOW_RESPONSE_CHECK.run(CheckInput(trace=trace, executions=[]))
+    assert (raised.key, raised.subject) == ("model", "Slow response: model")
+    assert raised.detail is not None and raised.detail["parts_from"] == "platform"
+
+
+def test_realtime_times_that_overlap_are_capped_at_the_wait() -> None:
+    # Speech to text may run alongside the model: 340 + 590 is more than the 700 ms
+    # wait, so the model gets what is left and nothing adds up past the wait.
+    log = "Latency for response_id: 1 - e2e: 700 asr: 340 s2s: 590"
+    payload = retell_call(timeline=REALTIME_TIMELINE[:3])
+    trace, _ = with_latency(retell_call_to_trace(payload), payload, log)
+    assert _parts(trace, "Sure Thursday works") == [
+        (K.SPEECH_TO_TEXT, 340, None),
+        (K.MODEL, 360, None),
     ]
