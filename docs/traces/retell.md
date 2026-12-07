@@ -81,3 +81,25 @@ Events:
 
 A call that never connected has no start time; it is placed at the moment it ended and
 has no events.
+
+## Realtime agents
+
+An agent whose Retell LLM or conversation flow runs on a speech-to-speech model
+(`model_config.type` "s2s", such as `gpt-realtime`) is observed like any other, with
+these differences:
+
+- **Latency parts.** Retell logs its answers as `Latency for response_id: 5 - e2e: 1500
+  asr: 200 s2s: 1250`. The wait is speech to text (`asr`), then the model (`s2s`, from
+  asking the model to its first sound), then tools and agent speech as above. There is
+  no voice part: the model makes the sound itself. When `asr` and `s2s` together are
+  longer than the wait, the model gets what is left.
+- **The model** is `model_config.primary.model`. Switching models, or between a text
+  and a realtime model, is a model change, not a prompt change.
+- **No token usage.** Retell does not report `llm_token_usage` for realtime calls, and
+  Connexity shows none.
+- **Timing checks.** Word timings on realtime calls matched Retell's own `e2e` on the
+  calls checked (5 of 6 answers exactly), so slow responses are measured as for any
+  other call.
+- **Text tests** run the agent's prompt, tools and flow through Retell's text
+  playground. They do not exercise the realtime model's audio, turn-taking or voice,
+  and Retell does not say which model its playground uses for a realtime agent.

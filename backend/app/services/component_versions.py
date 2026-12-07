@@ -57,7 +57,17 @@ _VOLATILE = (
 )
 # The agent's link to its prompt is its own component, not part of its settings.
 _AGENT_NOT_SETTINGS = (*_VOLATILE, "response_engine")
-_MODEL_FIELDS = ("model", "model_temperature", "model_high_priority", "model_choice")
+# The model an LLM or flow runs on. ``model_config`` is Retell's current field (a
+# cascading, speech-to-speech or duplex model); the flat ones are older and still sent
+# alongside it, except ``model`` on a speech-to-speech LLM, which sends ``s2s_model``.
+_MODEL_FIELDS = (
+    "model_config",
+    "model",
+    "s2s_model",
+    "model_temperature",
+    "model_high_priority",
+    "model_choice",
+)
 _PROMPT_NOT_CONTENT = (*_VOLATILE, *_MODEL_FIELDS)
 # Where a node sits on the canvas is not what the workflow does.
 _NODE_NOT_CONTENT = ("position",)
@@ -118,11 +128,18 @@ def _model_of(prompt: dict[str, Any]) -> dict[str, Any]:
 
 
 def _model_name(model: dict[str, Any]) -> str | None:
-    name = model.get("model")
+    config = model.get("model_config")
+    primary = config.get("primary") if isinstance(config, dict) else None
     choice = model.get("model_choice")
-    if not name and isinstance(choice, dict):
-        name = choice.get("model")
-    return str(name) if name else None
+    for name in (
+        primary.get("model") if isinstance(primary, dict) else None,
+        model.get("model"),
+        model.get("s2s_model"),
+        choice.get("model") if isinstance(choice, dict) else None,
+    ):
+        if isinstance(name, str) and name:
+            return name
+    return None
 
 
 @dataclass(frozen=True)
