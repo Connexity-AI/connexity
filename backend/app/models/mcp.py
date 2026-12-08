@@ -435,7 +435,7 @@ class McpWrittenScenarios(BaseModel):
 
 
 class McpRunScenarios(BaseModel):
-    """Exactly one of ``set``, ``scenario_ids`` or ``all``."""
+    """Exactly one of ``set``, ``scenario_ids`` or ``all``; or ``stop`` alone."""
 
     set: Annotated[str, StringConstraints(max_length=255)] | None = Field(
         default=None, description="Run this named set"
@@ -444,8 +444,11 @@ class McpRunScenarios(BaseModel):
         default=None, max_length=200, description="Run this pick of scenarios"
     )
     all: bool = Field(default=False, description="Run every active scenario")
-    repeats: int = Field(
-        default=3, ge=1, le=5, description="How many times each scenario runs"
+    repeats: int | None = Field(
+        default=None,
+        ge=1,
+        le=5,
+        description="How many times each scenario runs; none for 3",
     )
     version: int | None = Field(
         default=None,
@@ -457,6 +460,30 @@ class McpRunScenarios(BaseModel):
         description="This session's name, the same on every call in it; shown with the "
         "run",
     )
+    stop: uuid.UUID | None = Field(
+        default=None,
+        description="Stop this pending or running run instead of starting one; given "
+        "alone",
+    )
+
+
+class McpRunStop(BaseModel):
+    """Where a run stood when it was stopped."""
+
+    finished: int = Field(
+        description="Calls that had finished with verdicts; they keep them"
+    )
+    errors: int = Field(
+        default=0, description="Calls that had finished with an error, without verdicts"
+    )
+    ending: int = Field(
+        description="Calls in progress: they end at their next turn, without verdicts"
+    )
+    dropped: int = Field(description="Calls not started; they never will")
+    caller_messages: int = Field(
+        description="Messages the simulated caller had sent; the ending calls add theirs"
+    )
+    cost_usd: float = Field(description="caller_messages at list price")
 
 
 class McpRunCost(BaseModel):
@@ -468,6 +495,8 @@ class McpRunCost(BaseModel):
 
 
 class McpStartedRun(BaseModel):
+    """The run started; with ``stop``, the run stopped."""
+
     run_id: uuid.UUID
     calls: int = Field(description="Simulated calls the run makes")
     price_per_caller_message_usd: float = Field(
@@ -476,6 +505,9 @@ class McpStartedRun(BaseModel):
     last_run: McpRunCost | None = Field(
         default=None,
         description="The last completed run of the same set, or of every scenario",
+    )
+    stopped: McpRunStop | None = Field(
+        default=None, description="With `stop`: where the run stood when it stopped"
     )
 
 

@@ -7650,7 +7650,7 @@ export type McpRunCost = {
 /**
  * McpRunScenarios
  *
- * Exactly one of ``set``, ``scenario_ids`` or ``all``.
+ * Exactly one of ``set``, ``scenario_ids`` or ``all``; or ``stop`` alone.
  */
 export type McpRunScenarios = {
   /**
@@ -7674,9 +7674,9 @@ export type McpRunScenarios = {
   /**
    * Repeats
    *
-   * How many times each scenario runs
+   * How many times each scenario runs; none for 3
    */
-  repeats?: number;
+  repeats?: number | null;
   /**
    * Version
    *
@@ -7689,6 +7689,56 @@ export type McpRunScenarios = {
    * This session's name, the same on every call in it; shown with the run
    */
   session?: string | null;
+  /**
+   * Stop
+   *
+   * Stop this pending or running run instead of starting one; given alone
+   */
+  stop?: string | null;
+};
+
+/**
+ * McpRunStop
+ *
+ * Where a run stood when it was stopped.
+ */
+export type McpRunStop = {
+  /**
+   * Finished
+   *
+   * Calls that had finished with verdicts; they keep them
+   */
+  finished: number;
+  /**
+   * Errors
+   *
+   * Calls that had finished with an error, without verdicts
+   */
+  errors?: number;
+  /**
+   * Ending
+   *
+   * Calls in progress: they end at their next turn, without verdicts
+   */
+  ending: number;
+  /**
+   * Dropped
+   *
+   * Calls not started; they never will
+   */
+  dropped: number;
+  /**
+   * Caller Messages
+   *
+   * Messages the simulated caller had sent; the ending calls add theirs
+   */
+  caller_messages: number;
+  /**
+   * Cost Usd
+   *
+   * caller_messages at list price
+   */
+  cost_usd: number;
 };
 
 /**
@@ -7961,6 +8011,8 @@ export type McpSpecRule = {
 
 /**
  * McpStartedRun
+ *
+ * The run started; with ``stop``, the run stopped.
  */
 export type McpStartedRun = {
   /**
@@ -7983,6 +8035,10 @@ export type McpStartedRun = {
    * The last completed run of the same set, or of every scenario
    */
   last_run?: McpRunCost | null;
+  /**
+   * With `stop`: where the run stood when it stopped
+   */
+  stopped?: McpRunStop | null;
 };
 
 /**

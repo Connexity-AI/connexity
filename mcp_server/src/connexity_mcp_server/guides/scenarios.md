@@ -85,6 +85,14 @@ do not approve them: a person who disagrees asks you to change one.
     most often a deploy. It is marked failed after 15; start it again then. Calls that
     finished keep their verdicts.
   - Read the run without `status_only` once it is completed.
+- **Stop a run that is going wrong** (the wrong version, the platform refusing calls, a
+  set larger than meant): `run_scenarios` with `stop` set to its `run_id`, alone.
+  - No call starts after the stop. Calls in progress end at their next turn and get no
+    verdicts. Calls that finished keep theirs.
+  - The answer counts the calls finished, ending and dropped, and the caller messages
+    and cost so far. Poll with `status_only` until none is `running`.
+  - The run's status is `cancelled`, with who stopped it. A stopped run gives no
+    result and counts in no version's results. Run again with `run_scenarios`.
 - **A run makes up to 25 simulated calls at once.** `throttled` counts the platform's
   "too many requests" answers; the calls wait and go on.
 - **No real tool runs:**

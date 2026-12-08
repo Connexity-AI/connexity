@@ -115,7 +115,9 @@ TOOLS: dict[str, ToolEntry] = {
         "workspaces",
     ),
     "get_readiness": ToolEntry(
-        "start", "Shows each setup step, whether it is done, and what is next.", "readiness"
+        "start",
+        "Shows each setup step, whether it is done, and what is next.",
+        "readiness",
     ),
     "get_next_task": ToolEntry(
         "start",
@@ -290,7 +292,8 @@ TOOLS: dict[str, ToolEntry] = {
     ),
     "run_scenarios": ToolEntry(
         "testing",
-        "Runs scenarios as text calls against your agent, every tool faked.",
+        "Runs scenarios as text calls against your agent, every tool faked, or "
+        "stops a run.",
         "scenarios",
     ),
     "get_test_runs": ToolEntry(

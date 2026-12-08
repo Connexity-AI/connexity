@@ -163,6 +163,7 @@ from app.models.mcp import (
     McpRemoved,
     McpRunCost,
     McpRunScenarios,
+    McpRunStop,
     McpScanProgress,
     McpSendFeedback,
     McpSendTestMessage,
@@ -312,9 +313,11 @@ from app.services.spec import (
 )
 from app.services.test_run import (
     CONVERSATION_CAP_MS,
+    DEFAULT_REPEATS,
     MAX_AGENT_REPLIES,
     RunRefused,
     RunRequest,
+    StopRefused,
     launch,
     list_runs,
     read_content_now,
@@ -322,6 +325,7 @@ from app.services.test_run import (
     run_detail,
     run_status,
     start_run,
+    stop_run,
     version_results,
     version_to_test,
 )
@@ -3567,6 +3571,8 @@ async def run_agent_scenarios(
     body: McpRunScenarios,
 ) -> McpAnswer[McpStartedRun]:
     agent = _mcp_agent_in(session, workspace, agent_id)
+    if body.stop is not None:
+        return _stop_run(session, agent, current_user, assistant, body)
     # Before anything is asked of the voice platform.
     _refuse_when_paused(session, workspace, "tests cannot run", needs_running=True)
     try:
@@ -3579,7 +3585,7 @@ async def run_agent_scenarios(
                 set_name=body.set,
                 scenario_ids=body.scenario_ids,
                 all=body.all,
-                repeats=body.repeats,
+                repeats=body.repeats or DEFAULT_REPEATS,
                 version=tested.number,
                 fingerprint=tested.fingerprint,
                 assistant_name=assistant,
@@ -3635,6 +3641,113 @@ async def run_agent_scenarios(
     )
 
 
+def _stop_run(
+    session: SessionDep,
+    agent: Agent,
+    user: User,
+    assistant: str | None,
+    body: McpRunScenarios,
+) -> McpAnswer[McpStartedRun]:
+    """``run_scenarios`` with ``stop``: stop the run, start nothing."""
+    assert body.stop is not None
+    others = [
+        name
+        for name, given in (
+            ("set", body.set is not None),
+            ("scenario_ids", body.scenario_ids is not None),
+            ("all", body.all),
+            ("repeats", body.repeats is not None),
+            ("version", body.version is not None),
+        )
+        if given
+    ]
+    if others:
+        raise HTTPException(
+            status_code=422,
+            detail=McpErrorDetail(
+                error=f"`stop` goes alone; {', '.join(f'`{o}`' for o in others)} "
+                "also given",
+                next_steps=[
+                    "Call `run_scenarios` with `stop` alone to stop the run, then "
+                    "again without it to start another. Nothing was stopped or started."
+                ],
+                guide=GUIDE_SCENARIOS,
+            ).model_dump(),
+        )
+    run = crud_test_run.run_of_agent(
+        session=session, agent_id=agent.id, run_id=body.stop
+    )
+    if run is None:
+        raise HTTPException(
+            status_code=404,
+            detail=McpErrorDetail(
+                error="The agent has no run with this id",
+                next_steps=[
+                    "Call `get_test_runs` without `run_id`; it lists the runs."
+                ],
+                guide=GUIDE_SCENARIOS,
+            ).model_dump(),
+        )
+    try:
+        stopped = stop_run(
+            session=session,
+            run=run,
+            stopped_by=user.full_name or user.email,
+            assistant=assistant,
+        )
+    except StopRefused as refused:
+        raise HTTPException(
+            status_code=409,
+            detail=McpErrorDetail(
+                error=f"The run has already ended: it is {refused.status.value}",
+                next_steps=[
+                    f"Read what it came to with `get_test_runs` and run_id {run.id}."
+                ],
+                guide=GUIDE_SCENARIOS,
+            ).model_dump(),
+        ) from None
+    cost = messages_price(stopped.caller_messages)
+    steps = [
+        f"Stopped. {stopped.finished} of {stopped.calls} calls had finished with "
+        "verdicts and keep them"
+        + (f", {stopped.errors} ended without verdicts" if stopped.errors else "")
+        + f"; {stopped.dropped} not started are dropped. So far the "
+        f"simulated caller sent {stopped.caller_messages} messages, ${cost:.2f} at "
+        "list price.",
+    ]
+    if stopped.ending:
+        steps.append(
+            f"{stopped.ending} {'call is' if stopped.ending == 1 else 'calls are'} in "
+            "progress and end at their next turn, without verdicts; their messages so "
+            f"far count too. Call `get_test_runs` with run_id {run.id} and "
+            "`status_only` until none is running."
+        )
+    steps.append(
+        "A stopped run gives no result and counts in no version's results. Read the "
+        "finished "
+        f"calls with `get_test_runs` and run_id {run.id}; start a new run with "
+        "`run_scenarios`."
+    )
+    return McpAnswer[McpStartedRun](
+        data=McpStartedRun(
+            run_id=run.id,
+            calls=stopped.calls,
+            price_per_caller_message_usd=messages_price(1),
+            stopped=McpRunStop(
+                finished=stopped.finished,
+                errors=stopped.errors,
+                ending=stopped.ending,
+                dropped=stopped.dropped,
+                caller_messages=stopped.caller_messages,
+                cost_usd=cost,
+            ),
+        ),
+        rules=_TEST_RUN_RULES,
+        next_steps=steps,
+        guide=GUIDE_SCENARIOS,
+    )
+
+
 def _run_steps(
     run: TestRunDetailPublic, more: bool, offset: int, limit: int
 ) -> list[str]:
@@ -3658,6 +3771,8 @@ def _run_steps(
             f"The run stopped: {run.status_detail or 'unknown reason'}. Fix that and "
             "start it again with `run_scenarios`."
         ]
+    if run.status is RunStatus.CANCELLED:
+        return [_stopped_step(run.status_detail, counts)]
     steps: list[str] = [*limits]
     if counts.critical_failed:
         steps.append(
@@ -3869,6 +3984,23 @@ def _spec_behind_steps(run: TestRunPublic) -> list[str]:
     ]
 
 
+def _stopped_step(detail: str | None, progress: RunProgressPublic) -> str:
+    """What a run stopped by a person came to."""
+    judged = progress.finished - progress.errors
+    without = f" {progress.errors} ended without verdicts." if progress.errors else ""
+    ending = (
+        f" {progress.running} still ending at their next turn, without verdicts."
+        if progress.running
+        else ""
+    )
+    return (
+        f"{detail or 'Stopped'}: {judged} of {progress.calls} calls had finished with "
+        f"verdicts, readable in this run.{without}{ending} A stopped run gives no "
+        "result and counts in no version's results; start a new one with "
+        "`run_scenarios`."
+    )
+
+
 def _status_steps(status: RunStatusPublic) -> list[str]:
     if status.status in (RunStatus.PENDING, RunStatus.RUNNING):
         return _progress_steps(
@@ -3881,6 +4013,8 @@ def _status_steps(status: RunStatusPublic) -> list[str]:
             "calls judged. Read its results with `get_test_runs` and run_id "
             f"{status.id}, without `status_only`."
         ]
+    if status.status is RunStatus.CANCELLED:
+        return [_stopped_step(status.status_detail, progress)]
     return [
         f"The run stopped: {status.status_detail or 'unknown reason'} "
         f"{progress.finished} of {progress.calls} calls had finished. Start it again "

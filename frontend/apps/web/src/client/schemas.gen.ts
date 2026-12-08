@@ -11134,12 +11134,18 @@ export const McpRunScenariosSchema = {
       default: false,
     },
     repeats: {
-      type: 'integer',
-      maximum: 5,
-      minimum: 1,
+      anyOf: [
+        {
+          type: 'integer',
+          maximum: 5,
+          minimum: 1,
+        },
+        {
+          type: 'null',
+        },
+      ],
       title: 'Repeats',
-      description: 'How many times each scenario runs',
-      default: 3,
+      description: 'How many times each scenario runs; none for 3',
     },
     version: {
       anyOf: [
@@ -11167,10 +11173,63 @@ export const McpRunScenariosSchema = {
       title: 'Session',
       description: "This session's name, the same on every call in it; shown with the run",
     },
+    stop: {
+      anyOf: [
+        {
+          type: 'string',
+          format: 'uuid',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Stop',
+      description: 'Stop this pending or running run instead of starting one; given alone',
+    },
   },
   type: 'object',
   title: 'McpRunScenarios',
-  description: 'Exactly one of ``set``, ``scenario_ids`` or ``all``.',
+  description: 'Exactly one of ``set``, ``scenario_ids`` or ``all``; or ``stop`` alone.',
+} as const;
+
+export const McpRunStopSchema = {
+  properties: {
+    finished: {
+      type: 'integer',
+      title: 'Finished',
+      description: 'Calls that had finished with verdicts; they keep them',
+    },
+    errors: {
+      type: 'integer',
+      title: 'Errors',
+      description: 'Calls that had finished with an error, without verdicts',
+      default: 0,
+    },
+    ending: {
+      type: 'integer',
+      title: 'Ending',
+      description: 'Calls in progress: they end at their next turn, without verdicts',
+    },
+    dropped: {
+      type: 'integer',
+      title: 'Dropped',
+      description: 'Calls not started; they never will',
+    },
+    caller_messages: {
+      type: 'integer',
+      title: 'Caller Messages',
+      description: 'Messages the simulated caller had sent; the ending calls add theirs',
+    },
+    cost_usd: {
+      type: 'number',
+      title: 'Cost Usd',
+      description: 'caller_messages at list price',
+    },
+  },
+  type: 'object',
+  required: ['finished', 'ending', 'dropped', 'caller_messages', 'cost_usd'],
+  title: 'McpRunStop',
+  description: 'Where a run stood when it was stopped.',
 } as const;
 
 export const McpScanProgressSchema = {
@@ -11675,10 +11734,22 @@ export const McpStartedRunSchema = {
       ],
       description: 'The last completed run of the same set, or of every scenario',
     },
+    stopped: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/McpRunStop',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: 'With `stop`: where the run stood when it stopped',
+    },
   },
   type: 'object',
   required: ['run_id', 'calls', 'price_per_caller_message_usd'],
   title: 'McpStartedRun',
+  description: 'The run started; with ``stop``, the run stopped.',
 } as const;
 
 export const McpTaskSchema = {

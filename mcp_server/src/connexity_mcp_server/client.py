@@ -134,7 +134,9 @@ class ConnexityBackendClient:
             json=changes,
         )
 
-    async def remove_person(self, *, workspace_id: str, person_id: str) -> dict[str, Any]:
+    async def remove_person(
+        self, *, workspace_id: str, person_id: str
+    ) -> dict[str, Any]:
         return await self._request_json(
             "DELETE", f"{self._people_path(workspace_id)}/{quote(person_id, safe='')}"
         )
@@ -524,8 +526,11 @@ class ConnexityBackendClient:
         repeats: int | None = None,
         version: int | None = None,
         session: str | None = None,
+        stop: str | None = None,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {"all": all_scenarios}
+        if stop is not None:
+            body["stop"] = stop
         if session is not None:
             body["session"] = session
         if set_name is not None:

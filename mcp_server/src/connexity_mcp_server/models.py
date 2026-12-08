@@ -1524,7 +1524,28 @@ class RunCost(BaseModel):
     cost_usd: float
 
 
+class RunStop(BaseModel):
+    """Where a run stood when it was stopped."""
+
+    finished: int = Field(
+        description="Calls that had finished with verdicts; they keep them"
+    )
+    errors: int = Field(
+        default=0, description="Calls that had finished with an error, without verdicts"
+    )
+    ending: int = Field(
+        description="Calls in progress: they end at their next turn, without verdicts"
+    )
+    dropped: int = Field(description="Calls not started; they never will")
+    caller_messages: int = Field(
+        description="Messages the simulated caller had sent; the ending calls add theirs"
+    )
+    cost_usd: float = Field(description="caller_messages at list price")
+
+
 class StartedRun(BaseModel):
+    """The run started; with `stop`, the run stopped."""
+
     run_id: str
     calls: int = Field(description="Simulated calls the run makes")
     price_per_caller_message_usd: float | None = Field(
@@ -1534,6 +1555,9 @@ class StartedRun(BaseModel):
     last_run: RunCost | None = Field(
         default=None,
         description="The last completed run of the same set, or of every scenario",
+    )
+    stopped: RunStop | None = Field(
+        default=None, description="With `stop`: where the run stood when it stopped"
     )
 
 

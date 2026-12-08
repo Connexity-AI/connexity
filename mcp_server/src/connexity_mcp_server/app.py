@@ -982,6 +982,7 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         repeats: Annotated[int | None, Field(description="Times each scenario runs, 1 to 5. Leave empty for 3.")] = None,
         version: Annotated[int | None, Field(description="The agent's version on its platform. Leave empty for the latest.")] = None,
         session: Annotated[str | None, Field(description="A few words naming this session's work, the same as on `get_next_task`; shown with the run.")] = None,
+        stop: Annotated[str | None, Field(description="Or stop this pending or running run, from `get_test_runs`, instead of starting one. Give it alone.")] = None,
     ) -> RunScenariosResult:
         """Run the agent's scenarios in text: a named `set`, a pick of
         `scenario_ids`, or `all` (give exactly one). A simulated caller talks to the
@@ -990,7 +991,10 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         times (1 to 5, default 3), at most 200 simulated calls. `version` is the
         agent's version on its platform (default: the latest). Only `all` is a full
         run that decides the version's verdict; a set or a pick is on demand. Starts in
-        the background; read the results with `get_test_runs`."""
+        the background; read the results with `get_test_runs`. With `stop` alone, stops
+        a run instead: no call starts after it, calls in progress end at their next
+        turn without verdicts, finished calls keep theirs, and the answer says what the
+        run cost so far."""
         return await _run_scenarios(
             client=backend_client,
             workspace_id=workspace_id,
@@ -1001,6 +1005,7 @@ def build_application(settings: Settings | None = None) -> FastAPI:
             repeats=repeats,
             version=version,
             session=session,
+            stop=stop,
         )
 
     @mcp_server.tool(annotations=CREATES)

@@ -345,12 +345,12 @@ class TextRuntimeBase(EvalRuntime):
 
         while True:
             if cancel_event is not None and cancel_event.is_set():
-                logger.warning("TestCase %s stopped: run cancelled", test_case.id)
+                logger.warning("TestCase %s ended: the run was stopped", test_case.id)
                 transcript.append(
                     self.build_conversation_turn(
                         index=len(transcript),
                         role=TurnRole.ASSISTANT,
-                        content="[platform: run cancelled]",
+                        content="[platform: the run was stopped]",
                         latency_ms=None,
                     )
                 )
