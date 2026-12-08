@@ -172,7 +172,9 @@ async def list_agents(
     return ListAgentsResult.model_validate(payload)
 
 
-async def scan_calls(client: ConnexityBackendClient, workspace_id: str) -> ScanCallsResult:
+async def scan_calls(
+    client: ConnexityBackendClient, workspace_id: str
+) -> ScanCallsResult:
     return ScanCallsResult.model_validate(
         await client.scan_calls(workspace_id=workspace_id)
     )
@@ -563,6 +565,7 @@ async def run_scenarios(
     repeats: int | None = None,
     version: int | None = None,
     session: str | None = None,
+    stop: str | None = None,
 ) -> RunScenariosResult:
     return RunScenariosResult.model_validate(
         await client.run_scenarios(
@@ -574,6 +577,7 @@ async def run_scenarios(
             repeats=repeats,
             version=version,
             session=session,
+            stop=stop,
         )
     )
 

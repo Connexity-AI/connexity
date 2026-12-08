@@ -136,6 +136,9 @@ MAX_CALLS = 200
 # before the run reads stalled (Dmytro, 2026-11-20). ``DEAD_AFTER`` marks it failed.
 HEARTBEAT_SECONDS = 30
 STALLED_AFTER = timedelta(minutes=2)
+# How often the process running a run reads whether it was stopped: a stop may come
+# through another process, so it is told through the run's row.
+STOP_CHECK_SECONDS = 5.0
 # A conversation ends when the agent hangs up or has answered this many times; it is
 # then judged on what was said (Dmytro, 2026-11-19).
 MAX_AGENT_REPLIES = 40
@@ -144,6 +147,74 @@ CONVERSATION_CAP_MS = 10 * 60 * 1000
 
 # Runs started in this process, kept so they are not collected while they run.
 _RUNNING: set[asyncio.Task[None]] = set()
+
+
+class StopRefused(Exception):
+    """The run has already ended: there is nothing to stop."""
+
+    def __init__(self, status: RunStatus) -> None:
+        super().__init__(status.value)
+        self.status = status
+
+
+@dataclass(frozen=True)
+class RunStopped:
+    """Where a run stood when it was stopped."""
+
+    calls: int
+    finished: int
+    errors: int
+    ending: int
+    dropped: int
+    caller_messages: int
+
+
+def stop_run(
+    *, session: Session, run: Run, stopped_by: str, assistant: str | None
+) -> RunStopped:
+    """Stop a pending or running run: no call starts after this, calls in progress end
+    at their next turn, finished ones keep their verdicts. The process running it
+    notices through the row (``STOP_CHECK_SECONDS``), whichever process this is.
+
+    Raises:
+        StopRefused: the run has already ended.
+    """
+    # Read again under the lock: the session may hold the run as it was a moment ago.
+    locked = session.exec(
+        select(Run)
+        .where(Run.id == run.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one()
+    if locked.status not in (RunStatus.PENDING, RunStatus.RUNNING):
+        session.rollback()
+        raise StopRefused(locked.status)
+    locked.status = RunStatus.CANCELLED
+    locked.status_detail = f"Stopped by {stopped_by}" + (
+        f" through {assistant}" if assistant else ""
+    )
+    locked.completed_at = datetime.now(UTC)
+    session.add(locked)
+    session.commit()
+    rows = progress_rows(session=session, run_id=run.id)
+    finished = sum(1 for _, done, error, _ in rows if done is not None and not error)
+    errors = sum(1 for _, done, error, _ in rows if done is not None and error)
+    started = sum(1 for start, done, _, _ in rows if start is not None or done)
+    calls = calls_of_runs(session=session, run_ids=[run.id])[run.id]
+    return RunStopped(
+        calls=len(rows),
+        finished=finished,
+        errors=errors,
+        ending=started - finished - errors,
+        dropped=len(rows) - started,
+        caller_messages=_messages(calls),
+    )
+
+
+def _was_stopped(run_id: uuid.UUID) -> bool:
+    with Session(engine) as session:
+        status = session.exec(select(Run.status).where(Run.id == run_id)).first()
+        return status is RunStatus.CANCELLED
 
 
 class RunRefused(Exception):
@@ -591,6 +662,13 @@ async def _simulate(
     semaphore: asyncio.Semaphore,
 ) -> None:
     async with semaphore:
+        stop = ctx.run_snapshot.cancel_event
+        # Read once more as the call gets its slot: no call starts after a stop, even
+        # before the run's own check has seen it.
+        if (stop is not None and stop.is_set()) or _was_stopped(ctx.run_id):
+            if stop is not None:
+                stop.set()
+            return
         started = datetime.now(UTC)
         # Written now, not when the call ends: a run in progress then tells a queued
         # call from one in flight.
@@ -793,12 +871,26 @@ def _store_call(
             logger.exception("Recording usage failed for simulated call %s", call_id)
 
 
-async def _heartbeat(run_id: uuid.UUID, done: asyncio.Event) -> None:
-    """Say the run's process is alive every ``HEARTBEAT_SECONDS``, until ``done``."""
+async def _heartbeat(
+    run_id: uuid.UUID, done: asyncio.Event, stopped: asyncio.Event
+) -> None:
+    """Until ``done``: every ``STOP_CHECK_SECONDS`` read whether the run was stopped,
+    and set ``stopped`` when it was; every ``HEARTBEAT_SECONDS`` say the run's process
+    is alive."""
+    beaten = time.monotonic()
     while not done.is_set():
         try:
-            await asyncio.wait_for(done.wait(), timeout=HEARTBEAT_SECONDS)
+            await asyncio.wait_for(done.wait(), timeout=STOP_CHECK_SECONDS)
         except TimeoutError:
+            if not stopped.is_set():
+                try:
+                    if _was_stopped(run_id):
+                        stopped.set()
+                except Exception:  # noqa: BLE001 - the next check reads it again
+                    logger.warning("Run %s missed a stop check", run_id, exc_info=True)
+            if time.monotonic() - beaten < HEARTBEAT_SECONDS:
+                continue
+            beaten = time.monotonic()
             try:
                 _beat(run_id)
             except Exception:  # noqa: BLE001 - a missed beat must not stop the run
@@ -818,18 +910,22 @@ def _beat(run_id: uuid.UUID) -> None:
 async def execute_run(run_id: uuid.UUID) -> None:
     """Make every simulated call of a stored run, then mark it completed."""
     done = asyncio.Event()
-    beating = asyncio.get_running_loop().create_task(_heartbeat(run_id, done))
+    stopped = asyncio.Event()
+    beating = asyncio.get_running_loop().create_task(_heartbeat(run_id, done, stopped))
     try:
-        await _execute(run_id)
+        await _execute(run_id, stopped)
     finally:
         done.set()
         await beating
 
 
-async def _execute(run_id: uuid.UUID) -> None:
+async def _execute(run_id: uuid.UUID, stopped: asyncio.Event) -> None:
     try:
         with Session(engine) as session:
-            run = session.get(Run, run_id)
+            # Locked: a stop that comes now is not overwritten with "running".
+            run = session.exec(
+                select(Run).where(Run.id == run_id).with_for_update()
+            ).first()
             if run is None or run.status != RunStatus.PENDING or run.spec_id is None:
                 return
             agent = session.get(Agent, run.agent_id)
@@ -888,7 +984,7 @@ async def _execute(run_id: uuid.UUID) -> None:
                 run_snapshot=RunSnapshot(
                     run_id=run.id,
                     run_config=config,
-                    cancel_event=None,
+                    cancel_event=stopped,
                     company_id=run.company_id,
                 ),
                 rules=rules,
@@ -978,9 +1074,12 @@ def _store_fingerprint(run_id: uuid.UUID, content: str) -> None:
 
 
 def _finish(run_id: uuid.UUID, status: RunStatus, detail: str | None) -> None:
+    """Mark a running run ended; a run stopped meanwhile stays stopped."""
     with Session(engine) as session:
-        run = session.get(Run, run_id)
-        if run is None:
+        run = session.exec(
+            select(Run).where(Run.id == run_id).with_for_update()
+        ).first()
+        if run is None or run.status not in (RunStatus.PENDING, RunStatus.RUNNING):
             return
         run.status = status
         run.status_detail = detail
@@ -1030,13 +1129,27 @@ def _rule_totals(
     )
 
 
+def _ending(run: Run) -> bool:
+    """A stopped run whose calls in progress may still be ending: for a short while
+    after the stop. After that, a call still unfinished was lost with its process."""
+    at = run.completed_at
+    if run.status is not RunStatus.CANCELLED or at is None:
+        return False
+    return datetime.now(UTC) - (at if at.tzinfo else at.replace(tzinfo=UTC)) < (
+        STALLED_AFTER
+    )
+
+
 def _progress(
-    rows: list[tuple[datetime | None, datetime | None, bool, bool]], active: bool
+    rows: list[tuple[datetime | None, datetime | None, bool, bool]],
+    active: bool,
+    ending: bool = False,
 ) -> RunProgressPublic:
     """A run's progress from each call's (started, finished, has an error, the judge
     was asked). An error after the judge was asked is a judge error; any other is a
     conversation that stopped. In a run that is no longer ``active`` nothing is queued
-    or running: calls it never finished are only missing from ``finished``."""
+    or running: calls it never finished are only missing from ``finished``. A run
+    just stopped (``ending``) still counts its calls in progress as running."""
     finished = sum(1 for _, done, _, _ in rows if done is not None)
     started = sum(
         1 for start, done, _, _ in rows if start is not None or done is not None
@@ -1044,7 +1157,7 @@ def _progress(
     return RunProgressPublic(
         calls=len(rows),
         queued=len(rows) - started if active else 0,
-        running=started - finished if active else 0,
+        running=started - finished if active or ending else 0,
         started=started,
         finished=finished,
         errors=sum(1 for _, _, error, _ in rows if error),
@@ -1076,7 +1189,9 @@ def run_status(*, session: Session, run: Run) -> RunStatusPublic:
         id=run.id,
         status=run.status,
         status_detail=run.status_detail,
-        progress=_progress(rows, run.status in (RunStatus.PENDING, RunStatus.RUNNING)),
+        progress=_progress(
+            rows, run.status in (RunStatus.PENDING, RunStatus.RUNNING), _ending(run)
+        ),
         created_at=run.created_at,
         started_at=run.started_at,
         completed_at=run.completed_at,
@@ -1181,10 +1296,13 @@ def run_timing(calls: list[TestCaseResult]) -> RunTimingPublic | None:
 
 
 def _counts(
-    calls: list[TestCaseResult], totals: list[RuleTotalPublic], active: bool
+    calls: list[TestCaseResult],
+    totals: list[RuleTotalPublic],
+    active: bool,
+    ending: bool = False,
 ) -> TestRunCountsPublic:
     return TestRunCountsPublic(
-        **_progress(_call_rows(calls), active).model_dump(),
+        **_progress(_call_rows(calls), active, ending).model_dump(),
         rules_failed=sum(1 for t in totals if t.failed),
         critical_failed=sum(1 for t in totals if t.failed and t.critical),
         flaky=sum(1 for t in totals if t.flaky),
@@ -1434,6 +1552,7 @@ def run_views(
                     fact.calls,
                     _rule_totals(fact.verdicts, {}),
                     run.status in (RunStatus.PENDING, RunStatus.RUNNING),
+                    _ending(run),
                 ),
                 caller_messages=_messages(fact.calls),
                 cost_usd=messages_price(_messages(fact.calls)),

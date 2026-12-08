@@ -77,6 +77,15 @@ What was settled about scenarios, test runs and the gate, and what is still open
   and an on-demand run that lost calls and found no failure reads `incomplete`. Every
   call says where its time went (agent, caller, judge, Connexity's server), and counts
   the platform's "too many requests" answers.
+- A run can be stopped through MCP (Dmytro, 2026-12-08;
+  `plans/2026-12-08-stop-test-run.md`): `run_scenarios` with `stop`. The stop marks the
+  run `cancelled` in its row, so it works whichever server process gets it. The
+  process running the run reads the row every 5 seconds and then sets the run's
+  cancel event: calls in progress end at their next turn, without verdicts, and keep
+  their cost. Each call also reads the row as it gets its slot, so none starts after
+  the stop. Finished calls keep their verdicts. A stopped run gives no result and counts
+  in no version's results. Its calls in progress count as running for 2 minutes after
+  the stop. There is no stop in the web app.
 - Tool arguments are checked against the tools' own schemas (Dmytro, 2026-11-20;
   `plans/2026-11-20-tool-schemas-in-simulations.md`). Retell documents no rejection of
   arguments that break a schema: it only guides the agent's model, which a text run

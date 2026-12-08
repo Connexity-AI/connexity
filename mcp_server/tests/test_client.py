@@ -1363,6 +1363,41 @@ async def test_run_scenarios_sends_one_scope_and_the_repeats() -> None:
 
 
 @pytest.mark.asyncio
+async def test_run_scenarios_with_stop_sends_it_and_reads_where_the_run_stood() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert request.url.path.endswith("/agents/a1/test-runs")
+        assert json.loads(request.content) == {"all": False, "stop": "r1"}
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "run_id": "r1",
+                    "calls": 6,
+                    "stopped": {
+                        "finished": 2,
+                        "ending": 1,
+                        "dropped": 3,
+                        "caller_messages": 14,
+                        "cost_usd": 0.7,
+                    },
+                },
+                **ANSWER,
+            },
+        )
+
+    result = await _call(
+        handler,
+        lambda client: run_scenarios(
+            client, workspace_id=WORKSPACE_ID, agent_id="a1", stop="r1"
+        ),
+    )
+
+    assert result.data.stopped is not None
+    assert (result.data.stopped.dropped, result.data.stopped.cost_usd) == (3, 0.7)
+
+
+@pytest.mark.asyncio
 async def test_get_usage_sends_the_period_and_keeps_units_with_dollars() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.method == "GET"

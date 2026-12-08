@@ -169,6 +169,8 @@ const Result: FC<{ run: TestRunPublic }> = ({ run }) => {
   }
   if (run.status === 'failed')
     return <span className="text-ink-muted">Stopped: {run.status_detail ?? 'the run failed'}</span>;
+  if (run.status === 'cancelled')
+    return <span className="text-ink-muted">{run.status_detail ?? 'Stopped'}</span>;
   const stopped = run.totals?.stopped ?? 0;
   const judged = (run.totals?.judged_calls ?? 0) > 0;
   return (

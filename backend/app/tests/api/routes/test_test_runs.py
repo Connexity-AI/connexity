@@ -1399,8 +1399,13 @@ def test_a_run_in_progress_keeps_saying_it_is_alive(
 
     async def beat_twice() -> None:
         done = asyncio.Event()
-        with patch.object(runner, "HEARTBEAT_SECONDS", 0.01):
-            beating = asyncio.create_task(runner._heartbeat(uuid.UUID(run_id), done))
+        with (
+            patch.object(runner, "HEARTBEAT_SECONDS", 0.01),
+            patch.object(runner, "STOP_CHECK_SECONDS", 0.01),
+        ):
+            beating = asyncio.create_task(
+                runner._heartbeat(uuid.UUID(run_id), done, asyncio.Event())
+            )
             await asyncio.sleep(0.1)
             done.set()
             await beating
