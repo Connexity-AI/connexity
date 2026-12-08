@@ -21,10 +21,20 @@ from sqlmodel import Session
 
 from app import crud
 from app.crud.call_list import CallFilters
-from app.models.call_screen import CallScreenEntry, KeyValue
-from app.models.mcp import McpReadCall, McpReadCalls, McpReadTurn
+from app.crud.test_run import calls_of_runs, verdicts_of_runs
+from app.models.call_screen import CallScreenEntry, CallScreenPublic, KeyValue
+from app.models.enums import RuleOutcome
+from app.models.mcp import (
+    McpReadCall,
+    McpReadCalls,
+    McpReadSimulated,
+    McpReadTurn,
+    McpReadVerdict,
+)
+from app.models.run import Run
+from app.models.test_case_result import TestCaseResult
 from app.services.call_list import _item
-from app.services.call_screen import call_screen
+from app.services.call_screen import call_screen, simulated_call_screen
 
 MAX_CALLS = 50
 # About 15,000 tokens of English, and no more than about 20,000 in any script: under
@@ -92,3 +102,80 @@ def read_calls(
     stopped_early = len(calls) < len(rows)
     next_offset = offset + len(calls) if (more or stopped_early) else None
     return McpReadCalls(calls=calls, matching=tiles.calls), next_offset
+
+
+def _failed(calls: list[TestCaseResult], run: Run, session: Session) -> set[uuid.UUID]:
+    """The calls where a rule failed, critical or not, or a code check found
+    something (Dmytro, 2026-12-08). A failure resting on a default fake is not
+    evidence and does not count."""
+    failed = {
+        verdict.test_case_result_id
+        for verdict in verdicts_of_runs(session=session, run_ids=[run.id]).get(
+            run.id, []
+        )
+        if verdict.outcome is RuleOutcome.FAILED and verdict.mark is None
+    }
+    return failed | {call.id for call in calls if call.check_findings}
+
+
+def _simulated(screen: CallScreenPublic, repeat: int) -> McpReadCall:
+    simulated = screen.simulated
+    assert simulated is not None
+    return McpReadCall(
+        id=screen.id,
+        agent_id=screen.agent_id,
+        agent_name=screen.agent_name,
+        started_at=screen.started_at,
+        result=screen.result,
+        version=screen.version,
+        findings=[finding.text for finding in screen.findings],
+        # One turn per timeline entry: a verdict's entries are its turns' positions.
+        conversation=[_turn(entry) for entry in screen.entries],
+        simulated=McpReadSimulated(
+            run_id=simulated.run_id,
+            scenario_name=simulated.scenario_name,
+            repeat=repeat,
+            verdicts=[
+                McpReadVerdict(
+                    key=v.key,
+                    text=v.text,
+                    critical=v.critical,
+                    outcome=v.outcome,
+                    reason=v.reason,
+                    mark=v.mark,
+                    turns=v.entry_indexes,
+                )
+                for v in simulated.verdicts
+            ],
+            stopped=simulated.stopped,
+        ),
+    )
+
+
+def read_run_calls(
+    *, session: Session, run: Run, failed_only: bool, offset: int, limit: int
+) -> tuple[McpReadCalls, int | None]:
+    """A page of a test run's simulated calls in full, in the order they were made
+    (scenario, then repeat), and where the next page starts (None when this was the
+    last). With ``failed_only``, only the calls where something failed."""
+    rows = calls_of_runs(session=session, run_ids=[run.id])[run.id]
+    if failed_only:
+        failed = _failed(rows, run, session)
+        rows = [row for row in rows if row.id in failed]
+    page = rows[offset : offset + min(limit, MAX_CALLS)]
+    calls: list[McpReadCall] = []
+    size = 0
+    for row in page:
+        call = _simulated(
+            simulated_call_screen(session=session, result=row, run=run),
+            row.repetition_index + 1,
+        )
+        length = len(call.model_dump_json().encode())
+        if calls and size + length > MAX_BYTES:
+            break
+        calls.append(call)
+        size += length
+    end = offset + len(calls)
+    return McpReadCalls(calls=calls, matching=len(rows)), (
+        end if end < len(rows) else None
+    )

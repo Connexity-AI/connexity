@@ -2287,8 +2287,9 @@ export class McpService {
   /**
    * Read Workspace Calls
    *
-   * Many calls in full, with `list_calls`' filters. Declared before the single-call
-   * route, whose id would otherwise swallow the word "read".
+   * Many calls in full, with `list_calls`' filters; or, with `test_run_id`, a test
+   * run's simulated calls. Declared before the single-call route, whose id would
+   * otherwise swallow the word "read".
    */
   public static readWorkspaceCalls<ThrowOnError extends boolean = false>(
     options: Options<McpReadWorkspaceCallsData, ThrowOnError>

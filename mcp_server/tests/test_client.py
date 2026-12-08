@@ -752,6 +752,61 @@ async def test_read_calls_sends_the_filters_and_reads_conversations() -> None:
 
 
 @pytest.mark.asyncio
+async def test_read_calls_reads_a_test_runs_simulated_calls() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == f"/api/v1/mcp/workspaces/{WORKSPACE_ID}/calls/read"
+        assert dict(request.url.params) == {"test_run_id": "r1", "failed_only": "true"}
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "calls": [
+                        {
+                            "id": "s1",
+                            "agent_id": "a1",
+                            "agent_name": "Front desk",
+                            "started_at": "2026-12-08T10:00:00Z",
+                            "result": "failed",
+                            "conversation": [
+                                {"speaker": "caller", "text": "How much is it?"},
+                                {"speaker": "agent", "text": "About 80."},
+                            ],
+                            "simulated": {
+                                "run_id": "r1",
+                                "scenario_name": "Price pushback",
+                                "repeat": 2,
+                                "verdicts": [
+                                    {
+                                        "key": "no-quote",
+                                        "critical": True,
+                                        "outcome": "failed",
+                                        "reason": "Gave a price.",
+                                        "turns": [1],
+                                    }
+                                ],
+                            },
+                        }
+                    ],
+                    "matching": 1,
+                },
+                **ANSWER,
+            },
+        )
+
+    result = await _call(
+        handler,
+        lambda client: read_calls(
+            client, workspace_id=WORKSPACE_ID, test_run_id="r1", failed_only=True
+        ),
+    )
+
+    simulated = result.data.calls[0].simulated
+    assert simulated is not None
+    assert (simulated.scenario_name, simulated.repeat) == ("Price pushback", 2)
+    assert simulated.verdicts[0].turns == [1]
+
+
+@pytest.mark.asyncio
 async def test_get_call_reads_one_call() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == f"/api/v1/mcp/workspaces/{WORKSPACE_ID}/calls/c1"

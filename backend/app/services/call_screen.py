@@ -375,6 +375,7 @@ def simulated_call_screen(
                     critical=v.critical,
                     outcome=v.outcome,
                     reason=v.reason,
+                    mark=v.mark,
                     entry_indexes=entries_of(v.turns or []),
                 )
                 for v in verdicts

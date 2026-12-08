@@ -34,9 +34,11 @@ from app.models.enums import (
     FindingEffect,
     FirstTurn,
     Platform,
+    RuleOutcome,
     SpecCheckType,
     SpecRuleTouches,
     TaskKind,
+    VerdictMark,
 )
 from app.models.issue_list import IssueListItemPublic, IssueTilesPublic
 from app.models.issue_page import IssuePagePublic, NotCountedPublic
@@ -825,6 +827,41 @@ class McpReadTurn(BaseModel):
         return {key: value for key, value in handler(self).items() if value is not None}
 
 
+class McpReadVerdict(BaseModel):
+    """One rule a simulated call was judged on."""
+
+    key: str
+    text: str | None = Field(default=None, description="The rule, as the run judged it")
+    critical: bool = False
+    outcome: RuleOutcome
+    reason: str | None = Field(default=None, description="The judge's reason")
+    mark: VerdictMark | None = Field(
+        default=None,
+        description="default_fake: it rests on a tool the scenario did not fake, so it "
+        "is not evidence",
+    )
+    turns: list[int] = Field(
+        default_factory=list,
+        description="Positions in `conversation` (from 0) the verdict rests on",
+    )
+
+
+class McpReadSimulated(BaseModel):
+    """What makes a call simulated: the run and scenario it belongs to, and its
+    verdicts."""
+
+    run_id: uuid.UUID
+    scenario_name: str
+    repeat: int = Field(description="Which repeat of the scenario, from 1")
+    verdicts: list[McpReadVerdict] = Field(
+        default_factory=list, description="Failed first"
+    )
+    stopped: str | None = Field(
+        default=None,
+        description="Why the conversation stopped before it could be judged",
+    )
+
+
 class McpReadCall(BaseModel):
     id: uuid.UUID = Field(description="Pass to `get_call` for timings and findings")
     agent_id: uuid.UUID
@@ -842,6 +879,9 @@ class McpReadCall(BaseModel):
     conversation: list[McpReadTurn] = Field(
         description="In order. Empty when the call has no transcript yet"
     )
+    simulated: McpReadSimulated | None = Field(
+        default=None, description="Set on a simulated call of a test run"
+    )
 
 
 class McpReadCalls(BaseModel):
@@ -849,7 +889,10 @@ class McpReadCalls(BaseModel):
         description="Newest first. A page stops at a size limit, not at a round "
         "number: go on with `next_cursor`"
     )
-    matching: int = Field(description="Calls matching the filters in the period")
+    matching: int = Field(
+        description="Calls matching the filters in the period; with `test_run_id`, the "
+        "run's calls that match"
+    )
 
 
 class McpCalls(BaseModel):

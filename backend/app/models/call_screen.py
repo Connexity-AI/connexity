@@ -11,7 +11,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.models.enums import CallCheckStatus, CheckKind, LatencyPartKind, RuleOutcome
+from app.models.enums import (
+    CallCheckStatus,
+    CheckKind,
+    LatencyPartKind,
+    RuleOutcome,
+    VerdictMark,
+)
 from app.models.trace import TurnTaking
 from app.services.grading import GRADING_MIN_AGENT_WORDS
 
@@ -134,6 +140,11 @@ class SimulatedVerdictPublic(BaseModel):
     critical: bool = False
     outcome: RuleOutcome
     reason: str | None = None
+    mark: VerdictMark | None = Field(
+        default=None,
+        description="Set when the verdict is not evidence: default_fake, it rests on "
+        "a tool the scenario did not fake",
+    )
     entry_indexes: list[int] = Field(
         default_factory=list, description="The timeline entries the verdict rests on"
     )

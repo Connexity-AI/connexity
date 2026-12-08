@@ -7570,6 +7570,10 @@ export type McpReadCall = {
    * In order. Empty when the call has no transcript yet
    */
   conversation: Array<McpReadTurn>;
+  /**
+   * Set on a simulated call of a test run
+   */
+  simulated?: McpReadSimulated | null;
 };
 
 /**
@@ -7585,9 +7589,44 @@ export type McpReadCalls = {
   /**
    * Matching
    *
-   * Calls matching the filters in the period
+   * Calls matching the filters in the period; with `test_run_id`, the run's calls that match
    */
   matching: number;
+};
+
+/**
+ * McpReadSimulated
+ *
+ * What makes a call simulated: the run and scenario it belongs to, and its
+ * verdicts.
+ */
+export type McpReadSimulated = {
+  /**
+   * Run Id
+   */
+  run_id: string;
+  /**
+   * Scenario Name
+   */
+  scenario_name: string;
+  /**
+   * Repeat
+   *
+   * Which repeat of the scenario, from 1
+   */
+  repeat: number;
+  /**
+   * Verdicts
+   *
+   * Failed first
+   */
+  verdicts?: Array<McpReadVerdict>;
+  /**
+   * Stopped
+   *
+   * Why the conversation stopped before it could be judged
+   */
+  stopped?: string | null;
 };
 
 /**
@@ -7597,6 +7636,45 @@ export type McpReadCalls = {
  */
 export type McpReadTurn = {
   [key: string]: unknown;
+};
+
+/**
+ * McpReadVerdict
+ *
+ * One rule a simulated call was judged on.
+ */
+export type McpReadVerdict = {
+  /**
+   * Key
+   */
+  key: string;
+  /**
+   * Text
+   *
+   * The rule, as the run judged it
+   */
+  text?: string | null;
+  /**
+   * Critical
+   */
+  critical?: boolean;
+  outcome: RuleOutcome;
+  /**
+   * Reason
+   *
+   * The judge's reason
+   */
+  reason?: string | null;
+  /**
+   * default_fake: it rests on a tool the scenario did not fake, so it is not evidence
+   */
+  mark?: VerdictMark | null;
+  /**
+   * Turns
+   *
+   * Positions in `conversation` (from 0) the verdict rests on
+   */
+  turns?: Array<number>;
 };
 
 /**
@@ -10064,6 +10142,10 @@ export type SimulatedVerdictPublic = {
    * Reason
    */
   reason?: string | null;
+  /**
+   * Set when the verdict is not evidence: default_fake, it rests on a tool the scenario did not fake
+   */
+  mark?: VerdictMark | null;
   /**
    * Entry Indexes
    *
@@ -16955,7 +17037,7 @@ export type McpReadWorkspaceCallsData = {
     /**
      * Period
      */
-    period?: '7d' | '30d' | '90d';
+    period?: '7d' | '30d' | '90d' | null;
     /**
      * Issue Id
      */
@@ -16964,6 +17046,14 @@ export type McpReadWorkspaceCallsData = {
      * Version
      */
     version?: string | null;
+    /**
+     * Test Run Id
+     */
+    test_run_id?: string | null;
+    /**
+     * Failed Only
+     */
+    failed_only?: boolean;
     /**
      * Cursor
      */

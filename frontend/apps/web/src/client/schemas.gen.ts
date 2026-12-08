@@ -11006,6 +11006,17 @@ export const McpReadCallSchema = {
       title: 'Conversation',
       description: 'In order. Empty when the call has no transcript yet',
     },
+    simulated: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/McpReadSimulated',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description: 'Set on a simulated call of a test run',
+    },
   },
   type: 'object',
   required: ['id', 'agent_id', 'agent_name', 'started_at', 'result', 'conversation'],
@@ -11026,7 +11037,8 @@ export const McpReadCallsSchema = {
     matching: {
       type: 'integer',
       title: 'Matching',
-      description: 'Calls matching the filters in the period',
+      description:
+        "Calls matching the filters in the period; with `test_run_id`, the run's calls that match",
     },
   },
   type: 'object',
@@ -11034,10 +11046,119 @@ export const McpReadCallsSchema = {
   title: 'McpReadCalls',
 } as const;
 
+export const McpReadSimulatedSchema = {
+  properties: {
+    run_id: {
+      type: 'string',
+      format: 'uuid',
+      title: 'Run Id',
+    },
+    scenario_name: {
+      type: 'string',
+      title: 'Scenario Name',
+    },
+    repeat: {
+      type: 'integer',
+      title: 'Repeat',
+      description: 'Which repeat of the scenario, from 1',
+    },
+    verdicts: {
+      items: {
+        $ref: '#/components/schemas/McpReadVerdict',
+      },
+      type: 'array',
+      title: 'Verdicts',
+      description: 'Failed first',
+    },
+    stopped: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Stopped',
+      description: 'Why the conversation stopped before it could be judged',
+    },
+  },
+  type: 'object',
+  required: ['run_id', 'scenario_name', 'repeat'],
+  title: 'McpReadSimulated',
+  description:
+    'What makes a call simulated: the run and scenario it belongs to, and its\nverdicts.',
+} as const;
+
 export const McpReadTurnSchema = {
   type: 'object',
   title: 'McpReadTurn',
   description: "One step of a call's conversation: something said, or a tool call.",
+} as const;
+
+export const McpReadVerdictSchema = {
+  properties: {
+    key: {
+      type: 'string',
+      title: 'Key',
+    },
+    text: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Text',
+      description: 'The rule, as the run judged it',
+    },
+    critical: {
+      type: 'boolean',
+      title: 'Critical',
+      default: false,
+    },
+    outcome: {
+      $ref: '#/components/schemas/RuleOutcome',
+    },
+    reason: {
+      anyOf: [
+        {
+          type: 'string',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      title: 'Reason',
+      description: "The judge's reason",
+    },
+    mark: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/VerdictMark',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description:
+        'default_fake: it rests on a tool the scenario did not fake, so it is not evidence',
+    },
+    turns: {
+      items: {
+        type: 'integer',
+      },
+      type: 'array',
+      title: 'Turns',
+      description: 'Positions in `conversation` (from 0) the verdict rests on',
+    },
+  },
+  type: 'object',
+  required: ['key', 'outcome'],
+  title: 'McpReadVerdict',
+  description: 'One rule a simulated call was judged on.',
 } as const;
 
 export const McpRefusedAgentSchema = {
@@ -14661,6 +14782,18 @@ export const SimulatedVerdictPublicSchema = {
         },
       ],
       title: 'Reason',
+    },
+    mark: {
+      anyOf: [
+        {
+          $ref: '#/components/schemas/VerdictMark',
+        },
+        {
+          type: 'null',
+        },
+      ],
+      description:
+        'Set when the verdict is not evidence: default_fake, it rests on a tool the scenario did not fake',
     },
     entry_indexes: {
       items: {
