@@ -122,6 +122,9 @@ do not approve them: a person who disagrees asks you to change one.
 
 ## Reading a run
 
+- **What was said:** `read_calls` with the run's id as `test_run_id` reads its calls'
+  conversations in full, and `failed_only` the ones where something failed. Read the
+  turns a failed verdict points at before you suggest a change to the agent.
 - **`rules`** has every judged rule's totals across repeats: failed first, critical
   first.
   - "Didn't come up" is not counted.

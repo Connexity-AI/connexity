@@ -168,8 +168,9 @@ TOOLS: dict[str, ToolEntry] = {
     ),
     "read_calls": ToolEntry(
         "calls_and_issues",
-        "Many calls in full at once, to analyse a period's calls: what was said and "
-        "every tool call with its arguments and result.",
+        "Many calls in full at once, to analyse a period's calls or a test run's "
+        "simulated calls: what was said and every tool call with its arguments and "
+        "result.",
         "calls",
     ),
     "get_call": ToolEntry(
@@ -177,7 +178,8 @@ TOOLS: dict[str, ToolEntry] = {
         "One call in full: every turn and tool call in order, where the wait before "
         "each agent answer went, what was found (a slow response with its wait part "
         "by part; a broken spec rule with its probability, or an LLM's moment and "
-        "reason), and whether it is graded.",
+        "reason), and whether it is graded. A simulated call shows its scenario and "
+        "verdicts, each pointing at its turns.",
         "calls",
     ),
     "get_dashboard": ToolEntry(

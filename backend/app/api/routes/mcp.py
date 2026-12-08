@@ -47,7 +47,7 @@ from app.crud.issue_page import (
     latest_agent_version,
 )
 from app.crud.latency import agent_gap_percentiles
-from app.crud.test_run import DEAD_AFTER
+from app.crud.test_run import DEAD_AFTER, simulated_call
 from app.crud.usage import caller_messages
 from app.models import (
     Agent,
@@ -92,6 +92,7 @@ from app.models.enums import (
     CallCheckStatus,
     ClarificationState,
     IssueState,
+    RuleOutcome,
     RunStatus,
     TaskKind,
     VersionVerdict,
@@ -225,8 +226,8 @@ from app.services.billing_state import (
 from app.services.billing_usage import PeriodKey, agency_usage
 from app.services.call_list import workspace_calls
 from app.services.call_read import MAX_CALLS as MAX_READ_CALLS
-from app.services.call_read import read_calls
-from app.services.call_screen import call_screen
+from app.services.call_read import read_calls, read_run_calls
+from app.services.call_screen import call_screen, simulated_call_screen
 from app.services.checks.base import Check, ModelCheck
 from app.services.checks.code.slow_response import SLOW_RESPONSE
 from app.services.checks.engine import current_mode
@@ -681,20 +682,51 @@ def read_workspace_calls(
     agent_id: uuid.UUID | None = Query(default=None),
     result: CallCheckStatus | None = Query(default=None),
     category: str | None = Query(default=None, max_length=64),
-    period: Literal["7d", "30d", "90d"] = "30d",
+    period: Literal["7d", "30d", "90d"] | None = None,
     issue_id: uuid.UUID | None = Query(default=None),
     version: str | None = Query(default=None, max_length=64),
+    test_run_id: uuid.UUID | None = Query(default=None),
+    failed_only: bool = False,
     cursor: str | None = Query(default=None, max_length=255),
     limit: int = Query(default=MAX_READ_CALLS, ge=1, le=MAX_READ_CALLS),
 ) -> McpAnswer[McpReadCalls]:
-    """Many calls in full, with `list_calls`' filters. Declared before the single-call
-    route, whose id would otherwise swallow the word "read"."""
+    """Many calls in full, with `list_calls`' filters; or, with `test_run_id`, a test
+    run's simulated calls. Declared before the single-call route, whose id would
+    otherwise swallow the word "read"."""
     offset = _decode_cursor(cursor)
+    if test_run_id is not None:
+        given = [
+            name
+            for name, value in (
+                ("query", query),
+                ("result", result),
+                ("category", category),
+                ("period", period),
+                ("issue_id", issue_id),
+                ("version", version),
+            )
+            if value is not None
+        ]
+        return _read_run_calls(
+            session, workspace, test_run_id, agent_id, given, failed_only, offset, limit
+        )
+    if failed_only:
+        raise HTTPException(
+            status_code=422,
+            detail=McpErrorDetail(
+                error="`failed_only` goes with `test_run_id`",
+                next_steps=[
+                    "For a run's failed simulated calls, pass its `test_run_id` too. "
+                    "For real calls, filter with `result` instead."
+                ],
+                guide=GUIDE_CALLS,
+            ).model_dump(),
+        )
     page, next_offset = read_calls(
         session=session,
         company_id=workspace.id,
         filters=CallFilters(
-            period=period,
+            period=period or "30d",
             agent_id=agent_id,
             result=result,
             category=category,
@@ -747,6 +779,100 @@ def read_workspace_calls(
     )
 
 
+def _read_run_calls(
+    session: SessionDep,
+    workspace: Company,
+    run_id: uuid.UUID,
+    agent_id: uuid.UUID | None,
+    given: list[str],
+    failed_only: bool,
+    offset: int,
+    limit: int,
+) -> McpAnswer[McpReadCalls]:
+    """`read_calls` with `test_run_id`: the run's simulated calls in full."""
+    if given:
+        raise HTTPException(
+            status_code=422,
+            detail=McpErrorDetail(
+                error=f"{', '.join(f'`{g}`' for g in given)} filter real calls, not a "
+                "test run",
+                next_steps=[
+                    "Call `read_calls` with `test_run_id` alone (and `failed_only` for "
+                    "the calls where something failed). Nothing was read."
+                ],
+                guide=GUIDE_CALLS,
+            ).model_dump(),
+        )
+    run = crud_test_run.run_in_company(
+        session=session, company_id=workspace.id, run_id=run_id
+    )
+    if run is None:
+        raise HTTPException(
+            status_code=404,
+            detail=McpErrorDetail(
+                error="Run not found in this workspace",
+                next_steps=["Call `get_test_runs` for the agent's runs and their ids."],
+                guide=GUIDE_SCENARIOS,
+            ).model_dump(),
+        )
+    if agent_id is not None and agent_id != run.agent_id:
+        raise HTTPException(
+            status_code=422,
+            detail=McpErrorDetail(
+                error="This run belongs to another agent",
+                next_steps=["Call `read_calls` with `test_run_id` and no `agent_id`."],
+                guide=GUIDE_SCENARIOS,
+            ).model_dump(),
+        )
+    page, next_offset = read_run_calls(
+        session=session, run=run, failed_only=failed_only, offset=offset, limit=limit
+    )
+    next_steps: list[str] = []
+    if next_offset is not None:
+        next_steps.append(
+            "This page stopped at its size limit or its count. Call `read_calls` "
+            "again with the same `test_run_id` and `failed_only`, and `cursor` set to "
+            "`next_cursor`, until there is no `next_cursor`."
+        )
+    if not page.calls and offset == 0:
+        next_steps.append(
+            "No call in this run had a failed rule or a finding. Read the whole run "
+            "without `failed_only`, or its results with `get_test_runs`."
+            if failed_only
+            else "The run has no simulated calls."
+        )
+    else:
+        next_steps.append(
+            "Before changing the agent, read the turns each failed verdict points at "
+            "(`turns`), and say what the agent said there. For one call on its own, "
+            "call `get_call` with its `id`."
+        )
+    return McpAnswer[McpReadCalls](
+        data=page,
+        rules=[
+            "Simulated calls of one test run, in the order they were made: scenario, "
+            "then repeat. A simulated caller talked to the agent in text, every tool "
+            "faked; nothing here counts as production.",
+            "Each call is its conversation in order: a turn has `speaker` and `text`; "
+            "a tool call has `tool`, `status`, `arguments` and `result`.",
+            "Each verdict's `turns` are positions in that call's `conversation`, from "
+            "0. A verdict with `mark` default_fake rests on a tool the scenario did "
+            "not fake: it is not evidence.",
+            "`failed_only` keeps the calls where a rule failed, critical or not, or a "
+            "code check found something; a failure resting on a default fake does "
+            "not count.",
+            f"A page holds as many calls as fit in one answer, at most {MAX_READ_CALLS}. "
+            "It can be fewer than `limit`; `next_cursor` is the only sign that more "
+            "remain.",
+            "Secrets in tool arguments and results are masked; never ask Connexity "
+            "for them.",
+        ],
+        next_steps=next_steps,
+        guide=GUIDE_SCENARIOS,
+        next_cursor=_encode_cursor(next_offset) if next_offset is not None else None,
+    )
+
+
 @router.get(
     "/workspaces/{workspace_id}/calls/{call_id}",
     response_model=McpAnswer[CallScreenPublic],
@@ -755,6 +881,16 @@ def get_call(
     session: SessionDep, workspace: McpWorkspaceDep, call_id: uuid.UUID
 ) -> McpAnswer[CallScreenPublic]:
     call = crud.get_call(session=session, call_id=call_id, company_id=workspace.id)
+    if call is None:
+        # A simulated call is read by its own id, as on its call page.
+        found = simulated_call(
+            session=session, call_id=call_id, company_id=workspace.id
+        )
+        if found is not None:
+            result, run = found
+            return _simulated_call_answer(
+                simulated_call_screen(session=session, result=result, run=run)
+            )
     screen = call_screen(session=session, call=call) if call is not None else None
     if screen is None:
         raise HTTPException(
@@ -764,7 +900,8 @@ def get_call(
                 if call is None
                 else "This call has no transcript yet",
                 next_steps=[
-                    "Call `list_calls` to find the call; pass its `id`.",
+                    "Call `list_calls` to find the call, or `get_test_runs` for a "
+                    "simulated one; pass its `id`.",
                 ],
                 guide=GUIDE_CALLS,
             ).model_dump(),
@@ -811,6 +948,46 @@ def get_call(
         ],
         next_steps=next_steps,
         guide=GUIDE_CALLS,
+    )
+
+
+_SIMULATED_RULES = [
+    "A simulated call: a scenario's simulated caller talked to the agent in text, "
+    "every tool faked. It has no recording, timing or caller, and nothing on it counts "
+    "as production.",
+    "The timeline is in order: turns (agent or caller) and tool calls with their "
+    "arguments and result; secret-looking values are masked.",
+    "Each verdict in `simulated.verdicts` points at the entries it rests on "
+    "(`entry_indexes`): quote those entries when you report it. A verdict with `mark` "
+    "default_fake rests on a tool the scenario did not fake: it is not evidence.",
+    "Findings are what code checks found in the conversation, worst first; say "
+    "whether a rule or a model found each.",
+]
+
+
+def _simulated_call_answer(screen: CallScreenPublic) -> McpAnswer[CallScreenPublic]:
+    simulated = screen.simulated
+    assert simulated is not None
+    next_steps: list[str] = []
+    if simulated.stopped:
+        next_steps.append(
+            f"The conversation stopped before it was judged: {simulated.stopped}"
+        )
+    failed = [v for v in simulated.verdicts if v.outcome is RuleOutcome.FAILED]
+    if failed:
+        next_steps.append(
+            f"{len(failed)} {'rule' if len(failed) == 1 else 'rules'} failed: read the "
+            "entries each verdict points at before deciding what to change in the agent."
+        )
+    next_steps.append(
+        f"The run's results are in `get_test_runs` with run_id {simulated.run_id}; "
+        f"`read_calls` with test_run_id {simulated.run_id} reads all of its calls."
+    )
+    return McpAnswer[CallScreenPublic](
+        data=screen,
+        rules=_SIMULATED_RULES,
+        next_steps=next_steps,
+        guide=GUIDE_SCENARIOS,
     )
 
 
@@ -3792,6 +3969,11 @@ def _run_steps(
             f"{counts.flaky} {'rule is' if counts.flaky == 1 else 'rules are'} flaky "
             "(`flaky`): it passed in some repeats and failed in others. Look at both."
         )
+    if counts.rules_failed:
+        steps.append(
+            "Read what was said in the failing calls: `read_calls` with test_run_id "
+            f"{run.id} and `failed_only`. Each failed verdict points at its turns."
+        )
     defaults = sorted({tool for call in run.calls for tool in call.default_fakes})
     if defaults:
         steps.append(
@@ -4118,8 +4300,9 @@ def _verdict_steps(results: VersionResultsPublic) -> list[str]:
             )
         return [
             f"{name} failed in {by}{when}: {'; '.join(why)}.",
-            "For each, open a failing simulated call (`get_test_runs` with the run's "
-            "`run_id`) and read the reason. If the scenario is wrong, fix it with "
+            "For each, read the failing simulated calls in full (`read_calls` with the "
+            "run's id as `test_run_id` and `failed_only`) and the turns each failed "
+            "verdict points at. If the scenario is wrong, fix it with "
             "`write_scenarios`; otherwise tell the person what failed and what you "
             "suggest, with the call's link. Connexity never changes the agent.",
             "After the agent is changed, run every scenario again with `run_scenarios`.",

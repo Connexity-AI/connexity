@@ -45,6 +45,28 @@ turn has `speaker` and `text`; a tool call has `tool`, `status`, `arguments` and
 
 For one call's timings and the events its findings point at, use `get_call`.
 
+## A test run's simulated calls
+
+`read_calls` with `test_run_id` (from `get_test_runs`) reads a test run's simulated
+calls instead of real ones, in the same shape, page by page.
+
+- **In the order they were made:** scenario, then repeat. `matching` counts the run's
+  calls that match.
+- **`failed_only`** keeps the calls where a rule failed, critical or not, or a code
+  check found something. A failure that rests on a default fake does not count. Read
+  these first.
+- **Each call has `simulated`:** its run, scenario and repeat, why it stopped if it
+  did, and its verdicts. A verdict's `turns` are positions in the call's
+  `conversation`, from 0: quote those turns when you report it. A verdict marked
+  `default_fake` is not evidence.
+- **It goes alone,** or with `agent_id`, `failed_only`, `cursor` and `limit`. The
+  filters for real calls are refused with it.
+- **Nothing in it counts as production.** A simulated caller talked to the agent in
+  text, every tool faked; there is no recording, timing or caller.
+
+`get_call` takes a simulated call's id too, from `get_test_runs` or `read_calls`. Its
+verdicts point at timeline entries (`entry_indexes`).
+
 ## One call
 
 Call `get_call` with the call's `id` from `list_calls`. It answers the call's timeline in

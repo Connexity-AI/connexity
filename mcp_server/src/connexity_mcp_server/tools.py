@@ -256,6 +256,8 @@ async def read_calls(
     period: str | None = None,
     issue_id: str | None = None,
     version: str | None = None,
+    test_run_id: str | None = None,
+    failed_only: bool | None = None,
     cursor: str | None = None,
     limit: int | None = None,
 ) -> ReadCallsResult:
@@ -269,6 +271,8 @@ async def read_calls(
             period=period,
             issue_id=issue_id,
             version=version,
+            test_run_id=test_run_id,
+            failed_only=failed_only,
             cursor=cursor,
             limit=limit,
         )

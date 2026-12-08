@@ -305,6 +305,36 @@ class CallFinding(BaseModel):
     )
 
 
+class SimulatedVerdict(BaseModel):
+    key: str
+    text: str | None = Field(default=None, description="The rule, as the run judged it")
+    critical: bool = False
+    outcome: str = Field(description="passed, failed or did_not_come_up")
+    reason: str | None = Field(default=None, description="The judge's reason")
+    mark: str | None = Field(
+        default=None,
+        description="default_fake: it rests on a tool the scenario did not fake, so it "
+        "is not evidence",
+    )
+    entry_indexes: list[int] = Field(
+        default_factory=list, description="The entries the verdict rests on"
+    )
+
+
+class SimulatedLine(BaseModel):
+    """Set on a simulated call: the run and scenario it belongs to."""
+
+    run_id: str
+    scenario_name: str
+    verdicts: list[SimulatedVerdict] = Field(
+        default_factory=list, description="Failed first"
+    )
+    stopped: str | None = Field(
+        default=None,
+        description="Why the conversation stopped before it could be judged",
+    )
+
+
 class CallDetail(BaseModel):
     id: str
     agent_id: str
@@ -320,6 +350,10 @@ class CallDetail(BaseModel):
     )
     entries: list[CallEntry] = Field(default_factory=list)
     findings: list[CallFinding] = Field(default_factory=list)
+    simulated: SimulatedLine | None = Field(
+        default=None,
+        description="Set on a simulated call: no recording, no timing, no caller",
+    )
 
 
 class Issue(BaseModel):
@@ -1025,6 +1059,34 @@ class ReadTurn(BaseModel):
     )
 
 
+class ReadVerdict(BaseModel):
+    key: str
+    text: str | None = Field(default=None, description="The rule, as the run judged it")
+    critical: bool = False
+    outcome: str = Field(description="passed, failed or did_not_come_up")
+    reason: str | None = Field(default=None, description="The judge's reason")
+    mark: str | None = Field(
+        default=None,
+        description="default_fake: it rests on a tool the scenario did not fake, so it "
+        "is not evidence",
+    )
+    turns: list[int] = Field(
+        default_factory=list,
+        description="Positions in `conversation` (from 0) the verdict rests on",
+    )
+
+
+class ReadSimulated(BaseModel):
+    run_id: str
+    scenario_name: str
+    repeat: int = Field(description="Which repeat of the scenario, from 1")
+    verdicts: list[ReadVerdict] = Field(default_factory=list, description="Failed first")
+    stopped: str | None = Field(
+        default=None,
+        description="Why the conversation stopped before it could be judged",
+    )
+
+
 class ReadCall(BaseModel):
     id: str = Field(description="Pass to `get_call` for timings and findings")
     agent_id: str
@@ -1040,6 +1102,9 @@ class ReadCall(BaseModel):
     conversation: list[ReadTurn] = Field(
         default_factory=list,
         description="In order. Empty when the call has no transcript yet",
+    )
+    simulated: ReadSimulated | None = Field(
+        default=None, description="Set on a simulated call of a test run"
     )
 
 

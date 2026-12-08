@@ -94,6 +94,16 @@ def run_of_agent(
     return run
 
 
+def run_in_company(
+    *, session: Session, company_id: uuid.UUID, run_id: uuid.UUID
+) -> Run | None:
+    """A run of scenarios in the company."""
+    run = session.get(Run, run_id)
+    if run is None or run.company_id != company_id or run.scope is None:
+        return None
+    return run
+
+
 def calls_of_runs(
     *, session: Session, run_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, list[TestCaseResult]]:

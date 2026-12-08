@@ -553,7 +553,7 @@ def build_application(settings: Settings | None = None) -> FastAPI:
     @mcp_server.tool(annotations=READ_ONLY)
     async def get_call(
         workspace_id: WorkspaceId,
-        call_id: Annotated[str, Field(description="The call, from `list_calls`.")],
+        call_id: Annotated[str, Field(description="The call, from `list_calls`, or a simulated call from `get_test_runs`.")],
     ) -> GetCallResult:
         """One call in full: its timeline in order (agent and caller turns, and tool
         calls with arguments and result, secrets masked) and what the checks found,
@@ -564,7 +564,9 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         answer gives its `latency` parts when the platform reported them, and the call
         the agent version's `turn_taking` settings. It says whether the call is graded: one where the agent spoke fewer
         than 10 words is never judged against the spec, and with nothing found it is
-        not_graded and counts in no score. Find the call_id with list_calls."""
+        not_graded and counts in no score. Find the call_id with list_calls. A
+        simulated call's id, from `get_test_runs`, opens that call: its scenario and
+        run, and each verdict with the entries it rests on."""
         return await _get_call(
             client=backend_client, workspace_id=workspace_id, call_id=call_id
         )
@@ -613,6 +615,8 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         period: Period = None,
         issue_id: Annotated[str | None, Field(description="Only the calls this issue was found on.")] = None,
         version: Annotated[str | None, Field(description="Only calls on this agent version, from `get_agent`'s versions.")] = None,
+        test_run_id: Annotated[str | None, Field(description="Instead of real calls, read this test run's simulated calls, from `get_test_runs`. Goes alone, or with `agent_id`, `failed_only`, `cursor` and `limit`.")] = None,
+        failed_only: Annotated[bool | None, Field(description="With `test_run_id`: only the calls where a rule failed or a check found something.")] = None,
         cursor: Cursor = None,
         limit: Annotated[int | None, Field(description="The most calls in one answer, 1 to 50. A page may hold fewer: it also stops at a size limit.")] = None,
     ) -> ReadCallsResult:
@@ -624,7 +628,10 @@ def build_application(settings: Settings | None = None) -> FastAPI:
         argument, instead of one `get_call` per call. A page holds as many calls as
         fit in one answer, usually 10 to 15: keep calling with `next_cursor` until
         there is none. Use `list_calls` when you only need the list, and `get_call`
-        for one call's timings and the events its findings point at."""
+        for one call's timings and the events its findings point at. With
+        `test_run_id`, it reads a test run's simulated calls instead, in the order they
+        were made, each with its scenario and verdicts pointing at their turns;
+        `failed_only` keeps the calls where something failed."""
         return await _read_calls(
             client=backend_client,
             workspace_id=workspace_id,
@@ -635,6 +642,8 @@ def build_application(settings: Settings | None = None) -> FastAPI:
             period=period,
             issue_id=issue_id,
             version=version,
+            test_run_id=test_run_id,
+            failed_only=failed_only,
             cursor=cursor,
             limit=limit,
         )

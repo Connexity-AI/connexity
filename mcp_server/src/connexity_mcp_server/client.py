@@ -184,6 +184,8 @@ class ConnexityBackendClient:
         period: str | None = None,
         issue_id: str | None = None,
         version: str | None = None,
+        test_run_id: str | None = None,
+        failed_only: bool | None = None,
         cursor: str | None = None,
         limit: int | None = None,
     ) -> dict[str, Any]:
@@ -197,6 +199,8 @@ class ConnexityBackendClient:
                 "period": period,
                 "issue_id": issue_id,
                 "version": version,
+                "test_run_id": test_run_id,
+                "failed_only": "true" if failed_only else None,
                 "cursor": cursor,
                 "limit": limit,
             }.items()
