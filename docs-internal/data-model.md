@@ -83,6 +83,7 @@ erDiagram
 | `rule_verdict` | `test_run.py` | A rule the scenario lists, judged in one simulated call: Passed, Failed or Didn't come up, with the reason, the turns, whether the rule was critical in the run's spec version, and the ids of the clarifications in force on the rule when the run started, which the judge read with it. | New in 10.1292; `clarification_ids` in 105.12 |
 | `ingest_token` | `ingest_token.py` | A company's credential for sending traces. Only a hash of the token is stored. | New in slice 1.2 |
 | `oauth_client`, `oauth_authorization_code`, `oauth_refresh_token` | `oauth.py` | The OAuth server that MCP clients authenticate against. | The start |
+| `retell_request_slot` | `retell_slot.py` | One of the few playground requests a Retell connection may have open at once: the hash of the API key, the slot's number, and who holds it until when. Shared by every workspace and backend instance on the key, so no `company_id`; returned by no route. See [`testing.md`](./testing.md). | New in 0067 |
 
 ## Conventions
 

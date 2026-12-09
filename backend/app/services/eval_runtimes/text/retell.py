@@ -36,6 +36,7 @@ from app.models.test_case import TestCase
 from app.services.cost_tracker import TestCaseTokenAccumulator
 from app.services.eval_runtimes.base import RuntimeRunArgs
 from app.services.eval_runtimes.text.base import (
+    STOPPED_MARKER,
     TextAgentTurnConfig,
     TextAgentTurnContext,
     TextRuntimeBase,
@@ -93,6 +94,9 @@ class RetellPlaygroundState:
     current_node_id: str | None = None
     component_id: str | None = None
     call_ended: bool = False
+    # Time this conversation's requests waited for a free Retell slot; left out of
+    # its time limit (Dmytro, 2026-12-09).
+    queued_ms: int = 0
 
 
 @dataclass(frozen=True)
@@ -190,7 +194,9 @@ class RetellRuntime(TextRuntimeBase):
                     index=0,
                     role=TurnRole.ASSISTANT,
                     content=(
-                        "[agent_error] "
+                        STOPPED_MARKER
+                        if initial_result.stopped
+                        else "[agent_error] "
                         f"{initial_result.error_message or 'Retell playground setup failed'}"
                     ),
                 )
@@ -312,6 +318,7 @@ class RetellRuntime(TextRuntimeBase):
 
         started = time.perf_counter()
         timeout_ms = config.timeout_per_test_case_ms
+        queued_before = agent_config.playground_state.queued_ms
 
         while True:
             if cancel_event is not None and cancel_event.is_set():
@@ -320,12 +327,14 @@ class RetellRuntime(TextRuntimeBase):
                     self.build_conversation_turn(
                         index=len(transcript),
                         role=TurnRole.ASSISTANT,
-                        content="[platform: the run was stopped]",
+                        content=STOPPED_MARKER,
                     )
                 )
                 break
 
-            elapsed_ms = int((time.perf_counter() - started) * 1000)
+            elapsed_ms = int((time.perf_counter() - started) * 1000) - (
+                agent_config.playground_state.queued_ms - queued_before
+            )
             if elapsed_ms >= timeout_ms:
                 logger.warning(
                     "TestCase %s stopped: timeout %sms elapsed",
@@ -448,6 +457,16 @@ class RetellRuntime(TextRuntimeBase):
             tool_mocks=agent_config.tool_mocks,
             version=agent_config.version,
         )
+        agent_config.playground_state.queued_ms += result.queued_ms
+        if result.stopped:
+            context.transcript.append(
+                self.build_conversation_turn(
+                    index=len(context.transcript),
+                    role=TurnRole.ASSISTANT,
+                    content=STOPPED_MARKER,
+                )
+            )
+            return False
         if not result.success:
             logger.warning(
                 "Retell agent-playground-completion failed for test_case %s: %s",

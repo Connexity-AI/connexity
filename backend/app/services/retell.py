@@ -1,14 +1,27 @@
 import asyncio
+import hashlib
 import logging
+import random
 import time
-from collections import deque
+import uuid
+import weakref
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from contextvars import ContextVar
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Literal
 
 import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import SQLAlchemyError
+from sqlmodel import Session, col, select
+
+from app.core.config import settings
+from app.core.db import engine
+from app.models.retell_slot import RetellRequestSlot
 
 logger = logging.getLogger(__name__)
 
@@ -21,43 +34,146 @@ PLAYGROUND_THROTTLED: ContextVar[list[int] | None] = ContextVar(
     "retell_playground_throttled", default=None
 )
 _RETELL_PLAYGROUND_BACKOFF_SECONDS = (1.0, 2.0, 4.0)
+# The most one playground request may take, well inside a slot's lease.
+_RETELL_PLAYGROUND_REQUEST_SECONDS = 30.0
+
+# A run sets its stop here; a request still waiting for a slot gives up when it is set.
+PLAYGROUND_STOP: ContextVar[asyncio.Event | None] = ContextVar(
+    "retell_playground_stop", default=None
+)
 
 
-class RequestPacer:
-    """Lets at most ``limit`` requests start in any ``window`` seconds, per key.
+class PlaygroundStopped(Exception):
+    """The run was stopped while its request waited for a slot."""
 
-    Retell allows 8 playground completions per 2 seconds per organization; a run of
-    many simulated calls would start more than that at once. Requests over the limit
-    wait their turn here instead of being refused by Retell (Dmytro, 2026-11-20: "we
-    can just throttle them 8 requests per two seconds"). It paces this process only:
-    another server, or someone using Retell's own playground, shares the same limit,
-    so a refusal is still retried.
+
+class OpenRequestCap:
+    """At most ``RETELL_PLAYGROUND_OPEN`` playground requests per Retell connection
+    are waiting for an answer at any moment; the next waits here until one is answered
+    (Dmytro, 2026-12-09, replacing a start rate of 8 per 2 seconds: Retell refused in
+    step with how many requests were open, not with how fast they started).
+
+    The count is held in the database, one row per slot, so every run, every workspace
+    on the same key and every backend instance share it. A connection is its API key;
+    only the key's hash is stored. A slot is leased: one held by a process that died
+    frees itself after ``LEASE_SECONDS``. Within a process requests queue on a
+    semaphore first, so only as many as the cap ever look in the database, and they
+    look from a worker thread, never blocking the event loop.
     """
 
-    def __init__(self, limit: int, window: float) -> None:
-        self.limit = limit
-        self.window = window
+    LEASE_SECONDS = 60.0
+    # How long a waiting request sleeps before it looks again, jittered so waiters
+    # do not all look at once.
+    POLL_SECONDS = (0.2, 0.6)
+
+    def __init__(self) -> None:
         self.enabled = True
-        self._starts: dict[str, deque[float]] = {}
+        self._seeded: set[tuple[str, int]] = set()
+        self._local: weakref.WeakKeyDictionary[
+            asyncio.AbstractEventLoop, dict[tuple[str, int], asyncio.Semaphore]
+        ] = weakref.WeakKeyDictionary()
 
-    async def wait(self, key: str) -> None:
+    @asynccontextmanager
+    async def slot(self, api_key: str) -> AsyncIterator[float]:
+        """Hold one slot of ``api_key``'s connection; yields the seconds spent waiting.
+
+        Raises ``PlaygroundStopped`` when the run (``PLAYGROUND_STOP``) is stopped
+        before a slot is free."""
         if not self.enabled:
+            yield 0.0
             return
-        starts = self._starts.setdefault(key, deque())
-        while True:
-            now = time.monotonic()
-            while starts and now - starts[0] >= self.window:
-                starts.popleft()
-            if len(starts) < self.limit:
-                # No await between the check and here, so two requests never take
-                # the same slot.
-                starts.append(now)
-                return
-            await asyncio.sleep(self.window - (now - starts[0]))
+        key_hash = hashlib.sha256(api_key.encode()).hexdigest()
+        holder = uuid.uuid4().hex
+        limit = settings.RETELL_PLAYGROUND_OPEN
+        stop = PLAYGROUND_STOP.get()
+        began = time.perf_counter()
+        local = self._semaphore(key_hash, limit)
+        async with local:
+            while True:
+                if stop is not None and stop.is_set():
+                    raise PlaygroundStopped
+                taken = await asyncio.to_thread(self._take, key_hash, holder, limit)
+                if taken is not None:
+                    break
+                await asyncio.sleep(random.uniform(*self.POLL_SECONDS))
+            try:
+                yield time.perf_counter() - began
+            finally:
+                await asyncio.to_thread(self._give_back, key_hash, taken, holder)
+
+    def _semaphore(self, key_hash: str, limit: int) -> asyncio.Semaphore:
+        per_loop = self._local.setdefault(asyncio.get_running_loop(), {})
+        return per_loop.setdefault((key_hash, limit), asyncio.Semaphore(limit))
+
+    def _take(self, key_hash: str, holder: str, limit: int) -> int | None:
+        try:
+            with Session(engine) as session:
+                if (key_hash, limit) not in self._seeded:
+                    session.execute(
+                        pg_insert(RetellRequestSlot)
+                        .values(
+                            [{"key_hash": key_hash, "slot": n} for n in range(limit)]
+                        )
+                        .on_conflict_do_nothing()
+                    )
+                    session.commit()
+                    self._seeded.add((key_hash, limit))
+                # Slots above the setting are left alone, so lowering it takes effect.
+                free = (
+                    select(col(RetellRequestSlot.slot))
+                    .where(
+                        col(RetellRequestSlot.key_hash) == key_hash,
+                        col(RetellRequestSlot.slot) < limit,
+                        or_(
+                            col(RetellRequestSlot.held_until).is_(None),
+                            col(RetellRequestSlot.held_until) < func.now(),
+                        ),
+                    )
+                    .order_by(col(RetellRequestSlot.slot))
+                    .limit(1)
+                    .with_for_update(skip_locked=True)
+                    .scalar_subquery()
+                )
+                taken = session.execute(
+                    update(RetellRequestSlot)
+                    .where(
+                        col(RetellRequestSlot.key_hash) == key_hash,
+                        col(RetellRequestSlot.slot) == free,
+                    )
+                    .values(
+                        held_until=func.now() + timedelta(seconds=self.LEASE_SECONDS),
+                        holder=holder,
+                    )
+                    .returning(col(RetellRequestSlot.slot))
+                ).scalar_one_or_none()
+                session.commit()
+        except SQLAlchemyError:
+            logger.warning("Could not take a Retell request slot", exc_info=True)
+            taken = None
+        if taken is None:
+            # Seed again on the next look, in case the rows were removed.
+            self._seeded.discard((key_hash, limit))
+        return taken
+
+    def _give_back(self, key_hash: str, slot: int, holder: str) -> None:
+        try:
+            with Session(engine) as session:
+                session.execute(
+                    update(RetellRequestSlot)
+                    .where(
+                        col(RetellRequestSlot.key_hash) == key_hash,
+                        col(RetellRequestSlot.slot) == slot,
+                        col(RetellRequestSlot.holder) == holder,
+                    )
+                    .values(held_until=None, holder=None)
+                )
+                session.commit()
+        except SQLAlchemyError:
+            # Its lease frees it.
+            logger.warning("Could not give back a Retell request slot", exc_info=True)
 
 
-# Retell's documented limit for agent playground completions, per organization.
-PLAYGROUND_PACER = RequestPacer(limit=8, window=2.0)
+PLAYGROUND_CAP = OpenRequestCap()
 
 
 class RetellAgentSummary(BaseModel):
@@ -81,7 +197,12 @@ class RetellChatMessage(BaseModel):
 class RetellAgentPlaygroundCompletionResult(BaseModel):
     success: bool
     messages: list[RetellChatMessage] = Field(default_factory=list)
+    # From when the request left Connexity: time waiting for a slot is in
+    # ``queued_ms``, not here.
     latency_ms: int | None = None
+    queued_ms: int = 0
+    # The run was stopped while the request waited for a slot; nothing was sent.
+    stopped: bool = False
     error_message: str | None = None
     current_state: str | None = None
     current_node_id: str | None = None
@@ -549,6 +670,16 @@ def _parse_retell_chat_messages(raw_messages: Any) -> list[RetellChatMessage]:
     return out
 
 
+def _network_detail(exc: httpx.HTTPError | TimeoutError) -> str:
+    if isinstance(exc, httpx.HTTPError):
+        return str(exc)
+    return f"no answer within {_RETELL_PLAYGROUND_REQUEST_SECONDS:.0f} seconds"
+
+
+def _latency_ms(started: float, queued: float) -> int:
+    return int(max(time.perf_counter() - started - queued, 0.0) * 1000)
+
+
 async def create_retell_agent_playground_completion(
     *,
     api_key: str,
@@ -579,33 +710,47 @@ async def create_retell_agent_playground_completion(
         body["component_id"] = component_id
 
     started = time.perf_counter()
+    queued = 0.0
     response: httpx.Response | None = None
-    network_error: httpx.HTTPError | None = None
+    network_error: httpx.HTTPError | TimeoutError | None = None
     for attempt in range(1, _RETELL_PLAYGROUND_MAX_ATTEMPTS + 1):
-        # One organization per key: every request, a retry included, takes a slot.
-        await PLAYGROUND_PACER.wait(api_key)
+        # One connection per key: every request, a retry included, holds a slot until
+        # Retell answers; a retry's wait comes after the slot is given back.
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    f"https://api.retellai.com/agent-playground-completion/{retell_agent_id}",
-                    headers={
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    params={"version": version} if version is not None else None,
-                    json=body,
-                    timeout=15.0,
-                )
+            async with PLAYGROUND_CAP.slot(api_key) as waited:
+                queued += waited
+                async with (
+                    asyncio.timeout(_RETELL_PLAYGROUND_REQUEST_SECONDS),
+                    httpx.AsyncClient() as client,
+                ):
+                    response = await client.post(
+                        f"https://api.retellai.com/agent-playground-completion/{retell_agent_id}",
+                        headers={
+                            "Authorization": f"Bearer {api_key}",
+                            "Content-Type": "application/json",
+                        },
+                        params={"version": version} if version is not None else None,
+                        json=body,
+                        timeout=15.0,
+                    )
             network_error = None
-        except httpx.HTTPError as exc:
+        except PlaygroundStopped:
+            return RetellAgentPlaygroundCompletionResult(
+                success=False,
+                stopped=True,
+                latency_ms=0,
+                queued_ms=int((time.perf_counter() - started) * 1000),
+                error_message="the run was stopped",
+            )
+        except (httpx.HTTPError, TimeoutError) as exc:
             network_error = exc
             response = None
             if attempt >= _RETELL_PLAYGROUND_MAX_ATTEMPTS:
-                latency_ms = int((time.perf_counter() - started) * 1000)
                 return RetellAgentPlaygroundCompletionResult(
                     success=False,
-                    latency_ms=latency_ms,
-                    error_message=f"Network error: {exc}",
+                    latency_ms=_latency_ms(started, queued),
+                    queued_ms=int(queued * 1000),
+                    error_message=f"Network error: {_network_detail(exc)}",
                 )
             wait_seconds = _RETELL_PLAYGROUND_BACKOFF_SECONDS[
                 min(attempt - 1, len(_RETELL_PLAYGROUND_BACKOFF_SECONDS) - 1)
@@ -658,19 +803,22 @@ async def create_retell_agent_playground_completion(
 
         break
 
-    latency_ms = int((time.perf_counter() - started) * 1000)
+    latency_ms = _latency_ms(started, queued)
+    queued_ms = int(queued * 1000)
 
     if network_error is not None:
         return RetellAgentPlaygroundCompletionResult(
             success=False,
             latency_ms=latency_ms,
-            error_message=f"Network error: {network_error}",
+            queued_ms=queued_ms,
+            error_message=f"Network error: {_network_detail(network_error)}",
         )
 
     if response is None:
         return RetellAgentPlaygroundCompletionResult(
             success=False,
             latency_ms=latency_ms,
+            queued_ms=queued_ms,
             error_message="Retell playground request did not return a response",
         )
 
@@ -678,6 +826,7 @@ async def create_retell_agent_playground_completion(
         return RetellAgentPlaygroundCompletionResult(
             success=False,
             latency_ms=latency_ms,
+            queued_ms=queued_ms,
             error_message=(
                 "Retell agent-playground-completion returned "
                 f"{response.status_code}: {_retell_response_detail(response)}"
@@ -690,6 +839,7 @@ async def create_retell_agent_playground_completion(
         return RetellAgentPlaygroundCompletionResult(
             success=False,
             latency_ms=latency_ms,
+            queued_ms=queued_ms,
             error_message=f"Malformed Retell response: {exc}",
         )
 
@@ -697,6 +847,7 @@ async def create_retell_agent_playground_completion(
         return RetellAgentPlaygroundCompletionResult(
             success=False,
             latency_ms=latency_ms,
+            queued_ms=queued_ms,
             error_message="Retell agent-playground-completion returned invalid JSON",
         )
 
@@ -711,6 +862,7 @@ async def create_retell_agent_playground_completion(
         success=True,
         messages=_parse_retell_chat_messages(payload.get("messages")),
         latency_ms=latency_ms,
+        queued_ms=queued_ms,
         current_state=(
             str(payload["current_state"])
             if payload.get("current_state") is not None
