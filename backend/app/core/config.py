@@ -214,6 +214,9 @@ class Settings(BaseSettings):
     # Simulated calls a run makes at once (Dmytro, 2026-11-20). How far it can go is
     # set by the platform's and the simulation model's rate limits.
     SIMULATION_CONCURRENCY: int = Field(default=25, ge=1, le=200)
+    # Playground requests per Retell connection waiting for an answer at once, across
+    # every run, workspace and backend instance (Dmytro, 2026-12-09).
+    RETELL_PLAYGROUND_OPEN: int = Field(default=5, ge=1, le=100)
 
     # Judge-specific
     JUDGE_MAX_TOKENS: int = 4096

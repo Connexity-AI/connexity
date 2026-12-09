@@ -219,6 +219,7 @@ from app.models.readiness import (  # noqa: F401
 )
 
 # ── Run ────────────────────────────────────────────────────────────
+from app.models.retell_slot import RetellRequestSlot  # noqa: F401
 from app.models.run import (  # noqa: F401
     Run,
     RunBase,

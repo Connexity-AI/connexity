@@ -117,7 +117,7 @@ from app.services.eval_runtimes import (
     get_runtime,
 )
 from app.services.eval_runtimes.types import TestCaseRunResult
-from app.services.retell import PLAYGROUND_THROTTLED
+from app.services.retell import PLAYGROUND_STOP, PLAYGROUND_THROTTLED
 from app.services.rule_context import (
     RuleWithClarifications,
     rules_with_clarifications,
@@ -682,6 +682,8 @@ async def _simulate(
         judge_tokens: dict[str, int] = {}
         throttled = [0]
         PLAYGROUND_THROTTLED.set(throttled)
+        # A request still waiting for a Retell slot gives up when the run is stopped.
+        PLAYGROUND_STOP.set(stop)
         try:
             with Session(engine) as session:
                 out = await runtime.run_test_case(

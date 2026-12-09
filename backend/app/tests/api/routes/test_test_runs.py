@@ -6,7 +6,8 @@ mocked (plan `plans/2026-11-17-text-runner.md`)."""
 import asyncio
 import json
 import uuid
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -1419,17 +1420,19 @@ def test_a_run_in_progress_keeps_saying_it_is_alive(
 
 
 @pytest.mark.provider_versions
-def test_a_runs_requests_to_retell_go_through_the_pacer(
+def test_a_runs_requests_to_retell_each_hold_a_slot(
     client: TestClient, db: Session, caller: AsyncMock
 ) -> None:
     user, agent, keys = _ready(db, client)
     _scenarios(client, user, agent, _price(keys))
     waited: list[str] = []
 
-    async def wait(key: str) -> None:
+    @asynccontextmanager
+    async def slot(key: str) -> AsyncIterator[float]:
         waited.append(key)
+        yield 0.0
 
-    with patch("app.services.retell.PLAYGROUND_PACER.wait", new=wait):
+    with patch("app.services.retell.PLAYGROUND_CAP.slot", new=slot):
         _made(
             client,
             user,

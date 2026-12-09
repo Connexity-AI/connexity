@@ -14,7 +14,7 @@ from app.main import app
 from app.models.category import SEED as CATEGORY_SEED
 from app.models.category import Category
 from app.services.n8n import N8nError
-from app.services.retell import PLAYGROUND_PACER
+from app.services.retell import PLAYGROUND_CAP
 from app.services.retell_versions import RetellReadError
 from app.tests.utils.client import WorkspaceClient
 from app.tests.utils.platform_reads import recorded_version
@@ -146,13 +146,13 @@ def _paying_is_not_set_up(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _no_playground_pacing() -> Generator[None, None, None]:
-    """Requests to Retell's playground are paced to its limit of 8 per 2 seconds.
+def _no_playground_cap() -> Generator[None, None, None]:
+    """Requests to Retell's playground take one of a few slots per connection.
 
-    Tests answer those requests themselves and make many at once; waiting for the
-    limit would only slow them. The pacer has its own test, which turns it back on.
+    Tests answer those requests themselves and make many at once; waiting for a slot
+    would only slow them. The cap has its own tests, which turn it back on.
     """
-    with patch.object(PLAYGROUND_PACER, "enabled", False):
+    with patch.object(PLAYGROUND_CAP, "enabled", False):
         yield
 
 

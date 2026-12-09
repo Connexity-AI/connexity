@@ -93,8 +93,11 @@ do not approve them: a person who disagrees asks you to change one.
     and cost so far. Poll with `status_only` until none is `running`.
   - The run's status is `cancelled`, with who stopped it. A stopped run gives no
     result and counts in no version's results. Run again with `run_scenarios`.
-- **A run makes up to 25 simulated calls at once.** `throttled` counts the platform's
-  "too many requests" answers; the calls wait and go on.
+- **A run makes up to 25 simulated calls at once.** Their requests to Retell wait
+  their turn: a Retell connection has a few open at a time, shared with every other run
+  on it. A big run takes longer, but waiting loses no call and does not count toward
+  the 10-minute limit. `throttled` counts the platform's "too many requests" answers,
+  which should be near zero; the calls wait and go on.
 - **No real tool runs:**
   - each tool call is answered by the scenario's fake result;
   - a tool the scenario does not fake answers that it is not available in this test,

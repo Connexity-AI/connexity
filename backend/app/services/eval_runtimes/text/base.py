@@ -34,6 +34,9 @@ from app.services.user_simulator import UserSimulator
 
 logger = logging.getLogger(__name__)
 
+# The last turn of a conversation ended because its run was stopped.
+STOPPED_MARKER = "[platform: the run was stopped]"
+
 
 @dataclass(frozen=True)
 class TextAgentTurnConfig:
@@ -350,7 +353,7 @@ class TextRuntimeBase(EvalRuntime):
                     self.build_conversation_turn(
                         index=len(transcript),
                         role=TurnRole.ASSISTANT,
-                        content="[platform: the run was stopped]",
+                        content=STOPPED_MARKER,
                         latency_ms=None,
                     )
                 )
