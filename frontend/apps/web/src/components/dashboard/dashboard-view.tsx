@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -141,6 +141,44 @@ const Strip: FC<{ onboarding: NonNullable<DashboardPublic['onboarding']> }> = ({
   );
 };
 
+// A version label's width, estimated from its characters (13 px monospace), and the
+// space kept between two labels in a row.
+const LABEL_CHAR_PX = 8;
+const LABEL_GAP_PX = 8;
+const LABEL_ROW_PX = 18;
+
+// `left` is the label's left edge in pixels once the row's width is known, kept inside
+// the row; until then the label is centred on its day.
+type MarkLabel = { i: number; text: string; title: string; row: number; left?: number };
+
+/** The version marks of each day as one label ("37 · 39"); a label that would touch
+ * the one before it in a row goes to the next row (Dmytro, 2026-12-19). */
+const markLabels = (
+  marks: { i: number; day: string; version: string; agent_name: string }[],
+  n: number,
+  width: number
+): MarkLabel[] => {
+  const byDay = new Map<number, typeof marks>();
+  for (const mark of marks) byDay.set(mark.i, [...(byDay.get(mark.i) ?? []), mark]);
+  const ends: number[] = [];
+  return [...byDay.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([i, same]) => {
+      const text = [...new Set(same.map((mark) => mark.version))].join(' · ');
+      const title = same
+        .map((mark) => `${mark.agent_name} moved to ${mark.version} on ${dayLabel(mark.day)}`)
+        .join('\n');
+      if (width <= 0) return { i, text, title, row: 0 };
+      const size = text.length * LABEL_CHAR_PX;
+      const centre = ((i + 0.5) / n) * width;
+      const left = Math.max(0, Math.min(centre - size / 2, width - size));
+      let row = ends.findIndex((end) => end + LABEL_GAP_PX <= left);
+      if (row === -1) row = ends.length;
+      ends[row] = left + size;
+      return { i, text, title, row, left };
+    });
+};
+
 const Chart: FC<{ dashboard: DashboardPublic }> = ({ dashboard }) => {
   const days = dashboard.days;
   const n = days.length || 1;
@@ -152,6 +190,22 @@ const Chart: FC<{ dashboard: DashboardPublic }> = ({ dashboard }) => {
   const marks = dashboard.marks
     .map((mark) => ({ ...mark, i: index.get(mark.day) }))
     .filter((mark): mark is typeof mark & { i: number } => mark.i !== undefined);
+  const lines = [...new Set(marks.map((mark) => mark.i))];
+  const labelsRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  // Measured before the first paint, so labels never show overlapping first.
+  useLayoutEffect(() => {
+    const element = labelsRef.current;
+    if (!element) return;
+    setWidth(element.getBoundingClientRect().width);
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setWidth(entry.contentRect.width);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const labels = markLabels(marks, n, width);
+  const rows = Math.max(1, ...labels.map((label) => label.row + 1));
   const gap = n > 60 ? 1 : n > 14 ? 3 : 8;
   return (
     <div className="flex min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-surface-1 p-6">
@@ -205,24 +259,30 @@ const Chart: FC<{ dashboard: DashboardPublic }> = ({ dashboard }) => {
             ))}
           </div>
           <div className="pointer-events-none absolute top-0 right-0 bottom-0 left-8">
-            {marks.map((mark) => (
+            {lines.map((i) => (
               <div
-                key={`${mark.agent_name}-${mark.version}`}
+                key={i}
                 className="absolute top-0 bottom-0 border-l border-dashed border-ink-muted opacity-70"
-                style={{ left: `${((mark.i + 0.5) / n) * 100}%` }}
+                style={{ left: `${((i + 0.5) / n) * 100}%` }}
               />
             ))}
           </div>
         </div>
-        <div className="relative ml-8 h-[18px]">
-          {marks.map((mark) => (
+        <div ref={labelsRef} className="relative ml-8" style={{ height: rows * LABEL_ROW_PX }}>
+          {labels.map((label) => (
             <span
-              key={`${mark.agent_name}-${mark.version}`}
-              title={`${mark.agent_name} moved to ${mark.version} on ${dayLabel(mark.day)}`}
-              className="absolute top-0 -translate-x-1/2 cursor-default whitespace-nowrap font-mono text-label font-medium text-ink"
-              style={{ left: `${((mark.i + 0.5) / n) * 100}%` }}
+              key={label.i}
+              title={label.title}
+              className={cn(
+                'absolute cursor-default whitespace-nowrap font-mono text-label leading-[18px] font-medium text-ink',
+                label.left === undefined && '-translate-x-1/2'
+              )}
+              style={{
+                left: label.left ?? `${((label.i + 0.5) / n) * 100}%`,
+                top: label.row * LABEL_ROW_PX,
+              }}
             >
-              {mark.version}
+              {label.text}
             </span>
           ))}
         </div>
